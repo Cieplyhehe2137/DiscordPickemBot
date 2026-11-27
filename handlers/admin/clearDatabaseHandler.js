@@ -5,7 +5,7 @@ const {
   ButtonStyle,
   EmbedBuilder,
 } = require("discord.js");
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logWarn, logError } = require("../../utils/logger");
 const { withGuild } = require("../../utils/guildContext");
 const { runInTransaction } = require("../../utils/runInTransaction");
 

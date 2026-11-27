@@ -1,4 +1,4 @@
-// Konfiguracja lintera dla BOTA - jedna regula, ta sama co na serwerze.
+// Konfiguracja lintera dla BOTA - te same reguly, co na serwerze.
 //
 // PO CO. Serwer ma `npm run lint` z regula no-undef od czasu rozbijania
 // app.js, bo to jedyna kontrola, ktora widzi STATYCZNIE zmienna poza
@@ -19,19 +19,23 @@
 // Zadnego z nich nie wylapaly testy, bo 118 handlerow bota nie ma testow -
 // kazdy potrzebuje atrapy interakcji Discorda.
 //
-// CZEMU no-unused-vars JEST WYLACZONE, a na serwerze jest bledem. Bo w kodzie
-// bota ma 56 trafien w 37 plikach i w 50 przypadkach jest to ta sama rzecz:
-// plik bierze `{ logInfo, logWarn }`, a uzywa jednego z nich. Nic z tego nie
-// psuje sie w dzialaniu. Ostrzezenie, ktorego nikt nie czyta, uczy ignorowania
-// wyjscia lintera - a to kosztuje wiecej niz te 56 nieuzywanych nazw.
+// NO-UNUSED-VARS BYLO TU WYLACZONE I JUZ NIE JEST. Powodem bylo 56 trafien
+// w 35 plikach, z czego 50 to ta sama rzecz: plik bral `{ logInfo, logWarn,
+// logError }`, a uzywal jednego z nich. Nic z tego nie psulo sie w dzialaniu,
+// wiec regula zostala wyciszona, zeby ostrzezenie, ktorego nikt nie czyta,
+// nie uczylo ignorowania wyjscia lintera.
 //
-// Zeby je zobaczyc, gdyby ktos chcial je kiedys posprzatac:
+// Te 56 nazw zostalo usunietych, a regula wlaczona - bo wyciszenie dzialalo
+// w obie strony: ukrywalo tez `const username = interaction.user.username`
+// w handlers/playoffs/submitPlayoffsResultsDropdown.js i cala martwa funkcje
+// formatTimeLeft w commands/setDeadline.js. Dopoki regula milczy, nie ma
+// czym odroznic nieszkodliwej nazwy od zapomnianej roboty.
 //
-//   node server/node_modules/eslint/bin/eslint.js --no-config-lookup \
-//     --config server/tools/noUndef.config.mjs handlers utils commands
+// Reguly nie ma po co powtarzac tutaj: przychodzi z konfiguracji serwera
+// razem z no-undef.
 //
 // LINTER BIERZE SIE Z server/node_modules. Korzen repozytorium nie ma zadnych
-// devDependencies i nie dokladam ich dla jednej reguly: serwer i tak musi byc
+// devDependencies i nie dokladam ich dla dwoch regul: serwer i tak musi byc
 // zainstalowany, zeby API dzialalo, a eslint stoi tam od dawna.
 
 import bazowa from "./server/tools/noUndef.config.mjs";
@@ -53,11 +57,4 @@ export default [
   },
 
   ...bazowa,
-
-  {
-    files: ["**/*.js", "**/*.mjs", "**/*.cjs"],
-    rules: {
-      "no-unused-vars": "off",
-    },
-  },
 ];

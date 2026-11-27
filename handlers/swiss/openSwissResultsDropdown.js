@@ -7,7 +7,7 @@ const {
 } = require("discord.js");
 
 const { withGuild } = require("../../utils/guildContext");
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logError } = require("../../utils/logger");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
 const { getPhaseLimits } = require("../../utils/eventPickemConfig");
 const { getCurrentSwissResults } = require("../../utils/swissRepository");

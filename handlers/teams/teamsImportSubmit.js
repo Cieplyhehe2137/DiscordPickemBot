@@ -1,6 +1,6 @@
 // handlers/teamsImportSubmit.js
 const { PermissionFlagsBits } = require("discord.js");
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logError } = require("../../utils/logger");
 const teamsStore = require("../../utils/teamsStore");
 
 // Wiadomość Discorda ma limit 2000 znaków, a słownik potrafi mieć ich

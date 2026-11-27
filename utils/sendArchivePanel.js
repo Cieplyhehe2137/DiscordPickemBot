@@ -8,7 +8,7 @@ const {
 const fs = require("fs");
 const path = require("path");
 
-const { logInfo, logWarn, logError } = require("./logger");
+const { logInfo, logError } = require("./logger");
 const {
   getGuildConfig,
   getGuildPaths,

@@ -1,5 +1,5 @@
 const { withGuild } = require("../../utils/guildContext");
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logInfo } = require("../../utils/logger");
 const {
   parseStartInputToUtc,
   formatStartLocal,

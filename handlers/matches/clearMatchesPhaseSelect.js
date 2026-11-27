@@ -1,5 +1,5 @@
 // handlers/clearMatchesPhaseSelect.js
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logInfo, logError } = require("../../utils/logger");
 const { PermissionFlagsBits } = require("discord.js");
 const { withGuild } = require("../../utils/guildContext");
 const { runInTransaction } = require("../../utils/runInTransaction");

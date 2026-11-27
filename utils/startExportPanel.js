@@ -7,7 +7,7 @@ const {
   ChannelType,
 } = require("discord.js");
 
-const { logInfo, logWarn, logError } = require("./logger");
+const { logInfo, logError } = require("./logger");
 const { getGuildConfig } = require("./guildRegistry");
 
 const PANEL_TITLE = "📊 Panel eksportowy Pick'Em";

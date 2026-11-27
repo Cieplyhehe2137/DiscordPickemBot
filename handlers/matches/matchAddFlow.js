@@ -6,7 +6,7 @@ const {
   PermissionFlagsBits,
 } = require("discord.js");
 
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logInfo } = require("../../utils/logger");
 const { withGuild } = require("../../utils/guildContext");
 const { getActiveEventId } = require("../../utils/getOpenEventId");
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");

@@ -1,5 +1,5 @@
 const { ActionRowBuilder, StringSelectMenuBuilder } = require("discord.js");
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logError } = require("../../utils/logger");
 const { withGuild } = require("../../utils/guildContext");
 const { isMatchLocked } = require("../../utils/matchLock");
 const { getActiveEventId } = require("../../utils/getOpenEventId");

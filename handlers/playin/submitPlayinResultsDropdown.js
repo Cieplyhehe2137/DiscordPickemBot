@@ -8,7 +8,7 @@ const {
   EmbedBuilder,
 } = require("discord.js");
 
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logInfo, logError } = require("../../utils/logger");
 const { withGuild } = require("../../utils/guildContext");
 const {
   getDraft,

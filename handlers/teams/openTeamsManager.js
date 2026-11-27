@@ -8,7 +8,7 @@ const {
   PermissionFlagsBits,
 } = require("discord.js");
 
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logError } = require("../../utils/logger");
 const teamsState = require("../../utils/teamsState");
 const { listTeams, getTeamNames } = require("../../utils/teamsStore");
 
