@@ -582,9 +582,5 @@ module.exports = {
   assertPredictionsAllowed,
   assertPickemOpen,
   assertActivePredictionPanel,
-  getPredictionEventState,
-  swissStageToPhase,
-  normalizeStage,
   normalizePhase,
-  resolvePanelPhase,
 };

@@ -729,7 +729,6 @@ module.exports = {
   calculateStreaks,
   calculateRecentForm,
   getBoStats,
-  getMapMarginError,
   calculateMapAccuracy,
   calculateTeamStats,
   calculateContrarianStats,

@@ -45,7 +45,7 @@ export function matchWinner(pointsA, pointsB) {
  *
  * Do pokazania przy typie, nie do liczenia przewagi - od tego są punkty.
  */
-export function pickedWinner(predA, predB, resA, resB) {
+function pickedWinner(predA, predB, resA, resB) {
   if (resA === null || resB === null) return false;
 
   return (predA > predB && resA > resB) || (predB > predA && resB > resA);

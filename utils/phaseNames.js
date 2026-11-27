@@ -64,6 +64,5 @@ function normalizePhase(phase) {
 }
 
 module.exports = {
-  ALIASES,
   normalizePhase,
 };

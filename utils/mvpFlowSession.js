@@ -129,7 +129,5 @@ function validateMvpSession({ guildId, userId, eventId }) {
 
 module.exports = {
   setMvpSession,
-  getMvpSession,
-  clearMvpSession,
   validateMvpSession,
 };

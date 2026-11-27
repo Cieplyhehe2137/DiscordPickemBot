@@ -165,5 +165,4 @@ module.exports = {
   listProposals,
   getProposal,
   markResolved,
-  loadEventMatches,
 };

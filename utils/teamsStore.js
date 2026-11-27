@@ -357,6 +357,5 @@ module.exports = {
   toggleTeamActive,
   deleteTeams,
   reorderTeams,
-  replaceTeams,
   importTeamsFromJsonText,
 };

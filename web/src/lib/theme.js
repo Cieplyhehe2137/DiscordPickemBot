@@ -8,7 +8,7 @@
 // Cały motyw to jeden atrybut na <html>: reszta dzieje się w CSS, bo paleta
 // stoi na zmiennych. Nie ma tu żadnej klasy dokładanej do komponentów.
 
-export const THEMES = ["dark", "light"];
+const THEMES = ["dark", "light"];
 
 export const DOMYSLNY = "dark";
 

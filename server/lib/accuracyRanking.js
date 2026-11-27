@@ -40,7 +40,7 @@
 // podróż do bazy.
 
 /** Jaka część rozstrzygniętych meczów wpuszcza do stawki. */
-export const UDZIAL_PROGU = 0.5;
+const UDZIAL_PROGU = 0.5;
 
 function liczba(wartosc) {
   const n = Number(wartosc);
