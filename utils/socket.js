@@ -4,10 +4,6 @@ function setIo(instance) {
   io = instance;
 }
 
-function getIo() {
-  return io;
-}
-
 function emitDashboardRefresh(payload = {}) {
   if (!io) {
     return false;
@@ -20,6 +16,5 @@ function emitDashboardRefresh(payload = {}) {
 
 module.exports = {
   setIo,
-  getIo,
   emitDashboardRefresh,
 };

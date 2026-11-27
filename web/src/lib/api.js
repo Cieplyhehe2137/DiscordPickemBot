@@ -88,10 +88,6 @@ async function apiRequest(path, options = {}) {
   return response.json();
 }
 
-export function getActiveEvents() {
-  return apiRequest("/events/active");
-}
-
 // Pełna lista turniejów - aktywne i zakończone. /events/active odfiltrowuje
 // wszystko poza trwającym turniejem, przez co archiwum było nieosiągalne z UI.
 export function getAllEvents() {
@@ -241,10 +237,6 @@ export function getAdminServers() {
   return apiRequest("/public/servers");
 }
 
-export function getAdminServer(slug) {
-  return apiRequest(`/public/${encodeURIComponent(slug)}`);
-}
-
 export function setAdminEventStatus(slug, status) {
   return apiRequest(`/events/${encodeURIComponent(slug)}/status`, {
     method: "POST",
@@ -323,13 +315,6 @@ export function getAdminDeadline(guildId, phase, stage = null) {
   return apiRequest(
     `/guilds/${encodeURIComponent(guildId)}/deadline?${params.toString()}`,
   );
-}
-
-export function setAdminMatchDeadline(guildId, payload) {
-  return apiRequest(`/guilds/${encodeURIComponent(guildId)}/match-deadline`, {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
 }
 
 // Wyszukiwarka graczy w panelu. Szuka w obrębie SERWERA, do którego
@@ -719,13 +704,6 @@ export function rejectResultProposal(proposalId) {
     `/result-proposals/${encodeURIComponent(proposalId)}/reject`,
     { method: "POST" },
   );
-}
-
-export function setExternalLink(slug, payload) {
-  return apiRequest(`/events/${encodeURIComponent(slug)}/external-link`, {
-    method: "PATCH",
-    body: JSON.stringify(payload),
-  });
 }
 
 // --- Kopie zapasowe ---

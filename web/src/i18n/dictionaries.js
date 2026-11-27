@@ -95,11 +95,6 @@ export function naNowySlownik(f) {
   return () => sluchacze.delete(f);
 }
 
-/** Słownik, jeśli jest już w pamięci. */
-export function slownikGotowy(kod) {
-  return zaladowane.get(normalizeLanguage(kod));
-}
-
 /**
  * Komplet tego, co da się dziś przetłumaczyć.
  *

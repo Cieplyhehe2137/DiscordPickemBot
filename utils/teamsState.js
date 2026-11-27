@@ -90,18 +90,6 @@ function setState(guildId, userId, data) {
 }
 
 /**
- * Czyści zaznaczenie
- */
-function clearSelection(guildId, userId) {
-  const s = getState(guildId, userId);
-
-  s.selectedTeamIds = [];
-  s.selectedTeamId = null;
-
-  return s;
-}
-
-/**
  * Unieważnia cache drużyn
  */
 function invalidateTeams(guildId) {
@@ -128,36 +116,6 @@ function invalidateTeams(guildId) {
 }
 
 /**
- * Czyści stan konkretnego usera
- */
-function clearUser(guildId, userId) {
-  const gid = normalizeId(guildId, "guildId");
-
-  const uid = normalizeId(userId, "userId");
-
-  const guildState = state.get(gid);
-
-  if (!guildState) {
-    return;
-  }
-
-  guildState.delete(uid);
-
-  if (guildState.size === 0) {
-    state.delete(gid);
-  }
-}
-
-/**
- * Czyści cały stan danej guildii
- */
-function resetGuild(guildId) {
-  const gid = normalizeId(guildId, "guildId");
-
-  state.delete(gid);
-}
-
-/**
  * Legacy API
  */
 function get(guildId, userId) {
@@ -172,11 +130,8 @@ module.exports = {
   getState,
   setState,
 
-  clearSelection,
-  clearUser,
 
   invalidateTeams,
-  resetGuild,
 
   get,
   set,
