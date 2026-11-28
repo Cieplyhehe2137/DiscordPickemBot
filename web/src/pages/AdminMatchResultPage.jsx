@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 
 import { apiRequest, getMatch, getMatchExactResult } from "../lib/api.js";
 import BackLink from "../components/BackLink.jsx";
@@ -40,6 +40,13 @@ function AdminMatchResultPage() {
   const t = useT();
 
   const { matchId } = useParams();
+
+  // Panel trzyma wybrany serwer, turniej i sekcje w query stringu, a link
+  // stad go przyniosl. Oddanie go z powrotem sprawia, ze "wroc do panelu"
+  // wraca do tej samej listy meczow, zamiast do pustego ekranu wyboru
+  // serwera - przy wpisywaniu wyniku za wynikiem to byly dwa zbedne
+  // klikniecia za kazdym razem.
+  const location = useLocation();
   const { user, canAccessAdmin, authLoading } = useAuth();
 
   // Strona nie miała żadnej kontroli uprawnień - komponent RequireAdmin,
@@ -363,7 +370,9 @@ function AdminMatchResultPage() {
 
   return (
     <main className="ui-page">
-      <BackLink to="/admin">{t("adminResult.backToPanel")}</BackLink>
+      <BackLink to={`/admin${location.search}`}>
+        {t("adminResult.backToPanel")}
+      </BackLink>
       <div className="ui-section-head">
         <div>
           <span className="ui-kicker">

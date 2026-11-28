@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/useAuth.js";
 import { useConfirm } from "../components/ui/useConfirm.js";
 import { T } from "../i18n/T.jsx";
@@ -235,6 +235,86 @@ export default function AdminPage() {
   const eventLeaderboard = selectedEvent ? eventLeaderboardStan : [];
   const leaderboardError = selectedEvent ? leaderboardErrorStan : "";
 
+  /*
+   * WYBÓR SIEDZI W ADRESIE, NIE TYLKO W STANIE.
+   *
+   * Panel trzymał serwer, turniej i otwartą sekcję wyłącznie w useState.
+   * Wejście na /admin/matches/:id/result odmontowuje ten komponent, więc
+   * powrót zaczynał od zera: klik w serwer, klik w turniej, klik w sekcję -
+   * przy każdym kolejnym wyniku z osobna.
+   *
+   * Teraz te trzy rzeczy stoją w query stringu, a strona wyniku niesie go
+   * ze sobą tam i z powrotem. "Wróć do panelu" wraca w to samo miejsce.
+   *
+   * replace: true - żeby klikanie po sekcjach nie zaśmiecało historii
+   * przeglądarki i żeby strzałka "wstecz" dalej wychodziła z panelu,
+   * a nie cofała po kolejnych zakładkach.
+   */
+  const location = useLocation();
+  const [parametry, setParametry] = useSearchParams();
+
+  // ADRES W TEJ CHWILI. Loadery odtwarzają z niego wybór i robią to za
+  // każdym razem, bo odtworzenie jest idempotentne: ten sam adres daje
+  // ten sam wynik. Pierwsza wersja miała migawkę z chwili wejścia plus
+  // jednorazowy znacznik - i rozsypała się o StrictMode, który w trybie
+  // dev uruchamia efekty dwa razy. Drugie przejście zerowało turniej
+  // i sekcję (pierwsze linie loadServerEvents), a odtworzyć już nie
+  // mogło, bo znacznik stał na true. Sekcja znikała.
+  //
+  // Czytamy z window, a nie z `parametry`, bo tamto trzeba by dopisać do
+  // zależności efektów - i wtedy każde kliknięcie w sekcję (też zapis do
+  // adresu) przeładowywałoby listę serwerów i turniejów.
+  const adresTeraz = () => new URLSearchParams(window.location.search);
+
+  const zapiszWybor = (zmiany) => {
+    const next = new URLSearchParams(parametry);
+
+    for (const [klucz, wartosc] of Object.entries(zmiany)) {
+      if (wartosc === null) next.delete(klucz);
+      else next.set(klucz, String(wartosc));
+    }
+
+    setParametry(next, { replace: true });
+  };
+
+  // Zmiana serwera czyści turniej i sekcję - tak samo, jak robi to efekt
+  // niżej ze stanem. Gdyby adres został ze starym turniejem, odtwarzanie
+  // przy następnym wejściu wskazałoby turniej z innego serwera.
+  const wybierzSerwer = (server) => {
+    setSelectedServer(server);
+
+    zapiszWybor({
+      serwer: server?.guild_id ?? null,
+      event: null,
+      sekcja: null,
+    });
+  };
+
+  const wybierzEvent = (event) => {
+    setSelectedEvent(event);
+
+    zapiszWybor({ event: event?.id ?? null });
+  };
+
+  const wybierzSekcje = (klucz) => {
+    setActiveAdminSection(klucz);
+
+    zapiszWybor({ sekcja: klucz });
+  };
+
+  /*
+   * ODTWARZANIE WYBORU Z ADRESU dzieje się w loaderach niżej, zaraz po
+   * tym, jak przyjdą dane - w loadServers() i loadServerEvents().
+   *
+   * Nie w osobnym useEffect, bo ustawienie stanu synchronicznie w ciele
+   * efektu to kaskada renderów i react-hooks/set-state-in-effect słusznie
+   * tego zabrania. W loaderze, po await, dzieje się to raz na pobranie.
+   *
+   * WAŻNE: efekt reagujący na selectedServer zeruje turniej i sekcję
+   * w STANIE, ale celowo NIE rusza adresu. Gdyby ruszał, kasowałby
+   * właśnie te parametry, z których odtwarzamy. Adres czyści dopiero
+   * kliknięcie użytkownika w inny serwer - wybierzSerwer() wyżej.
+   */
   useEffect(() => {
     if (authLoading || !user || !isAdmin) {
       return;
@@ -246,7 +326,22 @@ export default function AdminPage() {
 
         const data = await getAdminServers();
 
-        setServers(data.servers ?? []);
+        const lista = data.servers ?? [];
+
+        setServers(lista);
+
+        // Wejście z adresem /admin?serwer=... - np. powrót ze strony
+        // wpisywania wyniku. Bez tego panel zaczynałby od pustego wyboru
+        // mimo kompletu danych w adresie.
+        const szukany = adresTeraz().get("serwer");
+
+        if (szukany) {
+          const znaleziony = lista.find(
+            (server) => String(server.guild_id) === szukany,
+          );
+
+          if (znaleziony) setSelectedServer(znaleziony);
+        }
       } catch (err) {
         setServersError(err.message || t("adminPage.serversError"));
       } finally {
@@ -270,7 +365,31 @@ export default function AdminPage() {
 
         const data = await getAdminEvents(selectedServer.guild_id);
 
-        setServerEvents(data.events ?? []);
+        const lista = data.events ?? [];
+
+        setServerEvents(lista);
+
+        // Turniej i sekcja wracają razem z serwerem. Przy ZMIANIE serwera
+        // przez użytkownika tych parametrów już nie ma - wybierzSerwer()
+        // kasuje je z adresu - więc ta gałąź milczy i wybór zostaje pusty,
+        // tak jak dotąd.
+        const szukanyEvent = adresTeraz().get("event");
+
+        if (!szukanyEvent) return;
+
+        const znaleziony = lista.find(
+          (event) => String(event.id) === szukanyEvent,
+        );
+
+        if (!znaleziony) return;
+
+        setSelectedEvent(znaleziony);
+
+        const sekcja = adresTeraz().get("sekcja");
+
+        // Kafelki sekcji są wyłączone bez turnieju, więc sekcję odtwarzamy
+        // tylko razem z nim.
+        if (sekcja) setActiveAdminSection(sekcja);
       } catch (err) {
         setEventsError(err.message || t("adminPage.eventsError"));
         setServerEvents([]);
@@ -1010,7 +1129,7 @@ export default function AdminPage() {
               type="button"
               className="ui-choice__option ui-choice__option--stacked"
               aria-pressed={selectedServer?.guild_id === server.guild_id}
-              onClick={() => setSelectedServer(server)}
+              onClick={() => wybierzSerwer(server)}
             >
               {" "}
               <strong>{server.name}</strong>{" "}
@@ -1041,7 +1160,7 @@ export default function AdminPage() {
                 type="button"
                 className="ui-choice__option ui-choice__option--stacked"
                 aria-pressed={selectedEvent?.id === event.id}
-                onClick={() => setSelectedEvent(event)}
+                onClick={() => wybierzEvent(event)}
               >
                 {" "}
                 <strong>{event.name}</strong>{" "}
@@ -1059,7 +1178,7 @@ export default function AdminPage() {
           type="button"
           className={`ui-card ui-card--interactive ui-tile ${activeAdminSection === "events" ? "ui-card--selected" : ""}`}
           disabled={!selectedEvent}
-          onClick={() => setActiveAdminSection("events")}
+          onClick={() => wybierzSekcje("events")}
         >
           {" "}
           <span>🏆 {t("adminPage.events")}</span>{" "}
@@ -1075,7 +1194,7 @@ export default function AdminPage() {
           type="button"
           className={`ui-card ui-card--interactive ui-tile ${activeAdminSection === "matches" ? "ui-card--selected" : ""}`}
           disabled={!selectedEvent}
-          onClick={() => setActiveAdminSection("matches")}
+          onClick={() => wybierzSekcje("matches")}
         >
           {" "}
           <span>🎯 {t("home.stats.matches")}</span>{" "}
@@ -1091,7 +1210,7 @@ export default function AdminPage() {
           type="button"
           className={`ui-card ui-card--interactive ui-tile ${activeAdminSection === "locks" ? "ui-card--selected" : ""}`}
           disabled={!selectedEvent}
-          onClick={() => setActiveAdminSection("locks")}
+          onClick={() => wybierzSekcje("locks")}
         >
           {" "}
           <span>🔒 {t("adminPage.tile.picking")}</span>{" "}
@@ -1105,9 +1224,9 @@ export default function AdminPage() {
         </button>{" "}
         <button
           type="button"
-          className="ui-card ui-card--interactive ui-tile"
+          className={`ui-card ui-card--interactive ui-tile ${activeAdminSection === "results" ? "ui-card--selected" : ""}`}
           disabled={!selectedEvent}
-          onClick={() => setActiveAdminSection("results")}
+          onClick={() => wybierzSekcje("results")}
         >
           {" "}
           <span>📊 {t("adminPage.tile.results")}</span>{" "}
@@ -1118,7 +1237,7 @@ export default function AdminPage() {
           type="button"
           className={`ui-card ui-card--interactive ui-tile ${activeAdminSection === "phases" ? "ui-card--selected" : ""}`}
           disabled={!selectedEvent}
-          onClick={() => setActiveAdminSection("phases")}
+          onClick={() => wybierzSekcje("phases")}
         >
           {" "}
           <span>🏁 {t("adminPage.tile.phases")}</span>{" "}
@@ -1129,7 +1248,7 @@ export default function AdminPage() {
           type="button"
           className={`ui-card ui-card--interactive ui-tile ${activeAdminSection === "pickemcfg" ? "ui-card--selected" : ""}`}
           disabled={!selectedEvent}
-          onClick={() => setActiveAdminSection("pickemcfg")}
+          onClick={() => wybierzSekcje("pickemcfg")}
         >
           {" "}
           <span>🧩 {t("adminPage.tile.pickemcfg")}</span>{" "}
@@ -1140,7 +1259,7 @@ export default function AdminPage() {
           type="button"
           className={`ui-card ui-card--interactive ui-tile ${activeAdminSection === "mvp" ? "ui-card--selected" : ""}`}
           disabled={!selectedEvent}
-          onClick={() => setActiveAdminSection("mvp")}
+          onClick={() => wybierzSekcje("mvp")}
         >
           {" "}
           <span>⭐ MVP</span>{" "}
@@ -1151,7 +1270,7 @@ export default function AdminPage() {
           type="button"
           className={`ui-card ui-card--interactive ui-tile ${activeAdminSection === "users" ? "ui-card--selected" : ""}`}
           disabled={!selectedEvent}
-          onClick={() => setActiveAdminSection("users")}
+          onClick={() => wybierzSekcje("users")}
         >
           {" "}
           <span>🔎 {t("adminPage.tile.users")}</span>{" "}
@@ -1162,7 +1281,7 @@ export default function AdminPage() {
           type="button"
           className={`ui-card ui-card--interactive ui-tile ${activeAdminSection === "ops" ? "ui-card--selected" : ""}`}
           disabled={!selectedEvent}
-          onClick={() => setActiveAdminSection("ops")}
+          onClick={() => wybierzSekcje("ops")}
         >
           {" "}
           <span>🛠️ {t("adminPage.tile.ops")}</span>{" "}
@@ -1173,7 +1292,7 @@ export default function AdminPage() {
           type="button"
           className={`ui-card ui-card--interactive ui-tile ${activeAdminSection === "roster" ? "ui-card--selected" : ""}`}
           disabled={!selectedEvent}
-          onClick={() => setActiveAdminSection("roster")}
+          onClick={() => wybierzSekcje("roster")}
         >
           {" "}
           <span>🏷️ {t("adminPage.tile.roster")}</span>{" "}
@@ -1184,7 +1303,7 @@ export default function AdminPage() {
           type="button"
           className={`ui-card ui-card--interactive ui-tile ${activeAdminSection === "activity" ? "ui-card--selected" : ""}`}
           disabled={!selectedServer}
-          onClick={() => setActiveAdminSection("activity")}
+          onClick={() => wybierzSekcje("activity")}
         >
           {" "}
           <span>🔔 {t("adminPage.tile.activity")}</span>{" "}
@@ -1195,7 +1314,7 @@ export default function AdminPage() {
           type="button"
           className={`ui-card ui-card--interactive ui-tile ${activeAdminSection === "pickstats" ? "ui-card--selected" : ""}`}
           disabled={!selectedEvent}
-          onClick={() => setActiveAdminSection("pickstats")}
+          onClick={() => wybierzSekcje("pickstats")}
         >
           {" "}
           <span>📈 {t("adminPage.tile.pickStats")}</span>{" "}
@@ -1206,7 +1325,7 @@ export default function AdminPage() {
           type="button"
           className={`ui-card ui-card--interactive ui-tile ${activeAdminSection === "teams" ? "ui-card--selected" : ""}`}
           disabled={!selectedServer}
-          onClick={() => setActiveAdminSection("teams")}
+          onClick={() => wybierzSekcje("teams")}
         >
           {" "}
           <span>👥 {t("adminPage.tile.teams")}</span>{" "}
@@ -1550,7 +1669,7 @@ export default function AdminPage() {
 
                   <Link
                     className="ui-btn ui-btn--sm"
-                    to={`/admin/matches/${match.id}/result`}
+                    to={`/admin/matches/${match.id}/result${location.search}`}
                   >
                     📝 {t("adminPage.results.setResult")}
                   </Link>
@@ -1953,7 +2072,7 @@ export default function AdminPage() {
                 <div className="ui-actions">
                   <Link
                     className="ui-btn ui-btn--sm"
-                    to={`/admin/matches/${match.id}/result`}
+                    to={`/admin/matches/${match.id}/result${location.search}`}
                   >
                     {match.ui_status === "FINAL"
                       ? `✏️ ${t("adminPage.results.edit")}`
