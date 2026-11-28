@@ -343,7 +343,7 @@ function EventPage() {
 
             Zwykły link, nie fetch: przeglądarka ma sama zapisać plik,
             a pierwsze pobranie potrafi trwać kilka sekund. */}
-        {!loading && !error && event?.event?.is_archived && (
+        {!loading && !error && Boolean(event?.event?.is_archived) && (
           <a
             className="ui-btn ui-btn--accent event-page__archive"
             href={eventArchiveUrl(slug)}
@@ -369,10 +369,33 @@ function EventPage() {
               </small>
             </div>
 
+            {/* NIE jest to ta sama liczba, co "Uczestnicy" w nagłówku,
+                i dlatego nie nazywa się tak samo. Nagłówek liczy
+                countParticipants(): każdego, kto oddał JAKIKOLWIEK typ,
+                czyli sumę pięciu tabel typów. Ten kafelek liczy
+                DISTINCT user_id z samego match_predictions, bo z tego
+                samego zapytania idą "Oddane typy" obok - i "Średnia
+                punktów" dalej, liczona po match_points.
+
+                Zmierzone na PGL Major Singapore 2026: 182 kontra 136.
+                Różnicę robi 46 osób, które wytypowały wyłącznie fazy
+                (drużyny na 3-0, 0-3 i awans) i ani jednego meczu - a to
+                normalna droga w tym turnieju, bo typowanie faz jest
+                otwarte, zanim powstaną mecze.
+
+                Obie liczby są prawdziwe; nieprawdziwa była jedna nazwa
+                na obie. Przypis pokazuje je razem, żeby nie trzeba było
+                szukać wyjaśnienia poza stroną. */}
             <div className="ui-stat">
-              <span>👥 {t("event.stat.participants")}</span>
+              <span>👥 {t("event.stat.matchParticipants")}</span>
 
               <strong>{eventStats?.participants ?? 0}</strong>
+
+              <small>
+                {t("event.stat.ofAllParticipants", {
+                  count: event.stats?.participants ?? 0,
+                })}
+              </small>
             </div>
 
             <div className="ui-stat">

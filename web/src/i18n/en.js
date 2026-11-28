@@ -742,7 +742,11 @@ const en = {
     other: "{count} picks",
   },
   "event.stat.matches": "Matches",
-  "event.stat.participants": "Players",
+  "event.stat.matchParticipants": "Match pickers",
+  "event.stat.ofAllParticipants": {
+    one: "of {count} player",
+    other: "of {count} players",
+  },
   "event.stat.predictions": "Predictions made",
   "event.stat.mapPredictions": "Map predictions",
   "event.stat.averagePoints": "Average points",
