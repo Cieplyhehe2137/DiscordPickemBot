@@ -806,7 +806,12 @@ const pl = {
     many: "{count} typów",
   },
   "event.stat.matches": "Mecze",
-  "event.stat.participants": "Uczestnicy",
+  "event.stat.matchParticipants": "Typujący mecze",
+  "event.stat.ofAllParticipants": {
+    one: "z {count} uczestnika",
+    few: "z {count} uczestników",
+    many: "z {count} uczestników",
+  },
   "event.stat.predictions": "Oddane typy",
   "event.stat.mapPredictions": "Typy map",
   "event.stat.averagePoints": "Średnia punktów",

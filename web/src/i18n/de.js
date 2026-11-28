@@ -742,7 +742,11 @@ const de = {
     other: "{count} Tipps",
   },
   "event.stat.matches": "Spiele",
-  "event.stat.participants": "Teilnehmer",
+  "event.stat.matchParticipants": "Match-Tipper",
+  "event.stat.ofAllParticipants": {
+    one: "von {count} Teilnehmer",
+    other: "von {count} Teilnehmern",
+  },
   "event.stat.predictions": "Abgegebene Tipps",
   "event.stat.mapPredictions": "Map-Tipps",
   "event.stat.averagePoints": "Durchschnittspunkte",

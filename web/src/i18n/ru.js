@@ -785,7 +785,12 @@ const ru = {
     many: "{count} прогнозов",
   },
   "event.stat.matches": "Матчи",
-  "event.stat.participants": "Участники",
+  "event.stat.matchParticipants": "Прогнозисты матчей",
+  "event.stat.ofAllParticipants": {
+    one: "из {count} участника",
+    few: "из {count} участников",
+    many: "из {count} участников",
+  },
   "event.stat.predictions": "Сделано прогнозов",
   "event.stat.mapPredictions": "Прогнозы на карты",
   "event.stat.averagePoints": "Среднее число очков",

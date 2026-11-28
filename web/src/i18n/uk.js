@@ -785,7 +785,12 @@ const uk = {
     many: "{count} прогнозів",
   },
   "event.stat.matches": "Матчі",
-  "event.stat.participants": "Учасники",
+  "event.stat.matchParticipants": "Прогнозисти матчів",
+  "event.stat.ofAllParticipants": {
+    one: "з {count} учасника",
+    few: "з {count} учасників",
+    many: "з {count} учасників",
+  },
   "event.stat.predictions": "Зроблено прогнозів",
   "event.stat.mapPredictions": "Прогнози на карти",
   "event.stat.averagePoints": "Середня кількість балів",
