@@ -10,6 +10,19 @@
 //
 // Aliasy SQL zostawione po polsku - to jezyk zapytania, a nie nazewnictwo kodu,
 // i ich zmiana byla by ryzykiem bez zysku.
+//
+// LICZYMY SZESC TABEL, NIE PIEC. mvp_predictions bylo tu pominiete, choc
+// naglowek strony turnieju opisuje te liczbe jako wszystkich, ktorzy oddali
+// jakikolwiek typ. Zmierzone na produkcji 2026-11-28: na pieciu turniejach
+// roznice robi jeden - ESL Pro League Season 24, 55 zamiast 57, bo dwie
+// osoby wytypowaly tylko MVP i nic poza tym.
+//
+// Te same dwie tabele doszly do findNameFromPicks, i to nie dla symetrii:
+// mvp_scores wchodzi do klasyfikacji (server/lib/leaderboardData.js laczy
+// je z pozostalymi), wiec gracz typujacy wylacznie MVP moze stanac
+// w rankingu. Bez galezi MVP w szukaniu nazwy pokazalby sie tam surowym
+// identyfikatorem Discorda - dokladnie tym, co opisuje komentarz przy
+// resolveDisplayName na dole tego pliku.
 
 export function createParticipantQueries(pool) {
   // w roznych tabelach i inaczej leci ER_CANT_AGGREGATE_NCOLLATIONS.
@@ -24,27 +37,43 @@ export function createParticipantQueries(pool) {
   // Tu chodzi o jednego gracza, wiec kazda galaz ma LIMIT 1 - w rankingu
   // to samo robi zlaczenie po calej liscie.
   async function findNameFromPicks(eventId, userId) {
+    // Nazwa nie wszedzie stoi w tych samych kolumnach, wiec kazda tabela
+    // niesie wlasne wyrazenie. Sprawdzone w information_schema na
+    // produkcji 2026-11-28:
+    //
+    //   osiem tabel faz   displayname I username
+    //   mvp_predictions   tylko username    (nick z chwili typowania)
+    //   mvp_scores        tylko displayname
+    //
+    // Jednolity `COALESCE(displayname, username)` dla wszystkich wywalilby
+    // sie na tabelach MVP bledem o nieznanej kolumnie.
     const TABLES = [
-      "swiss_predictions",
-      "swiss_scores",
-      "playoffs_predictions",
-      "playoffs_scores",
-      "playin_predictions",
-      "playin_scores",
-      "doubleelim_predictions",
-      "doubleelim_scores",
+      { tabela: "swiss_predictions", nazwa: "COALESCE(displayname, username)" },
+      { tabela: "swiss_scores", nazwa: "COALESCE(displayname, username)" },
+      { tabela: "playoffs_predictions", nazwa: "COALESCE(displayname, username)" },
+      { tabela: "playoffs_scores", nazwa: "COALESCE(displayname, username)" },
+      { tabela: "playin_predictions", nazwa: "COALESCE(displayname, username)" },
+      { tabela: "playin_scores", nazwa: "COALESCE(displayname, username)" },
+      { tabela: "doubleelim_predictions", nazwa: "COALESCE(displayname, username)" },
+      { tabela: "doubleelim_scores", nazwa: "COALESCE(displayname, username)" },
+
+      // MVP na koncu, bo to najslabsze zrodlo nazwy: mvp_predictions ma
+      // surowy username z Discorda, a nie nick wyswietlany. Kolejnosc ma
+      // znaczenie - bierzemy pierwsza niepusta.
+      { tabela: "mvp_scores", nazwa: "displayname" },
+      { tabela: "mvp_predictions", nazwa: "username" },
     ];
 
     // Kazda galaz w nawiasach - bez nich MySQL nie przyjmuje LIMIT wewnatrz
     // skladnika UNION i wywala blad skladni.
     const branches = TABLES.map(
-      (table) => `
-        (SELECT CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4)
+      ({ tabela, nazwa }) => `
+        (SELECT CAST(${nazwa} AS CHAR CHARACTER SET utf8mb4)
                   COLLATE utf8mb4_unicode_ci AS nazwa
-           FROM \`${table}\`
+           FROM \`${tabela}\`
           WHERE event_id = ?
             AND CAST(user_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci = ?
-            AND COALESCE(displayname, username) IS NOT NULL
+            AND ${nazwa} IS NOT NULL
           LIMIT 1)`,
     ).join(" UNION ALL ");
 
@@ -100,9 +129,12 @@ export function createParticipantQueries(pool) {
         UNION
         SELECT CAST(user_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci
           FROM doubleelim_predictions WHERE event_id = ${warunek}
+        UNION
+        SELECT CAST(user_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci
+          FROM mvp_predictions WHERE event_id = ${warunek}
       ) typujacy
       `,
-      [wartosc, wartosc, wartosc, wartosc, wartosc],
+      [wartosc, wartosc, wartosc, wartosc, wartosc, wartosc],
     );
 
     return Number(row?.uczestnicy || 0);
