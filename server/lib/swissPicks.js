@@ -32,6 +32,9 @@
 // CZYSTY, bez importu bazy - reguła daje się sprawdzić testem bez niej.
 
 import { teamKey } from "./teamLogos.js";
+// Ta sama funkcja stala w obu plikach liczacych typy fazowe, znak w znak.
+// Opis dwoch umow rozbioru listy druzyn stoi w teamListText.js.
+import { splitTeamsCsv as lista } from "./teamListText.js";
 
 /** Ile drużyn pokazać w każdej grupie, zanim dojdą pominięte trafienia. */
 const ILE_POKAZAC = 5;
@@ -51,17 +54,6 @@ const GRUPY = [
   { kind: "zero_three", pole: "pick_0_3", poprawne: "correct_0_3" },
   { kind: "advancing", pole: "advancing", poprawne: "correct_advancing" },
 ];
-
-/** Lista drużyn z pola tekstowego: "B8, BetBoom". */
-function lista(wartosc) {
-  if (!wartosc) return [];
-
-  return String(wartosc)
-    .replace(/[[\]"]+/g, "")
-    .split(/[;,]+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
 
 function procent(ile, z) {
   return z > 0 ? Math.round((100 * ile) / z) : 0;

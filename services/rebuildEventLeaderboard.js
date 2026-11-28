@@ -102,4 +102,3 @@ ${UNION_SQL}
   return { skipped: false, rows: rows.length };
 };
 
-module.exports.SOURCES = SOURCES;

@@ -138,7 +138,7 @@ function majaCzescWspolna(a, b) {
 }
 
 /** Ile minut roznicy startu jeszcze uznajemy za ten sam mecz. */
-export const OKNO_MINUT = 150;
+const OKNO_MINUT = 150;
 
 function naMilisekundy(wartosc) {
   if (!wartosc) return null;
@@ -237,7 +237,7 @@ export function matchesOurMatch({ nasz, rekord, oknoMinut = OKNO_MINUT } = {}) {
 }
 
 /** Gorna granica zdrowego rozsadku, gdy kandydat jest tylko jeden. */
-export const DOBA_MINUT = 24 * 60;
+const DOBA_MINUT = 24 * 60;
 
 /**
  * Znajduje ICH rekord odpowiadajacy NASZEMU meczowi.

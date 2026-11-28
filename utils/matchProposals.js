@@ -178,6 +178,5 @@ function matchProviderResults({
 
 module.exports = {
   normalizeTeamName,
-  buildTeamResolver,
   matchProviderResults,
 };

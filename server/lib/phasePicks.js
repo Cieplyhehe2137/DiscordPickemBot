@@ -47,7 +47,7 @@ import { PHASE_ORDER } from "./phasePoints.js";
  * Ta tablica jest jedynym miejscem, które wie, z czego składa się faza -
  * zapytanie w trasie i podpisy na stronie idą za nią, a nie obok niej.
  */
-export const PHASE_GROUPS = {
+const PHASE_GROUPS = {
   playin: ["teams"],
   swiss: ["three_zero", "zero_three", "advancing"],
   doubleelim: [

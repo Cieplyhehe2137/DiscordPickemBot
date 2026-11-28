@@ -1,6 +1,6 @@
 // handlers/submitDoubleElimResultsDropdown.js
 
-const { logInfo, logWarn, logError, logger } = require("../../utils/logger");
+const { logInfo, logError, logger } = require("../../utils/logger");
 const { PermissionFlagsBits } = require("discord.js");
 const { withGuild } = require("../../utils/guildContext");
 const {

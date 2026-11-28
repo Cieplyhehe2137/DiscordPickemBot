@@ -15,6 +15,14 @@
 //
 // Test pilnuje tego warunku, bo taka awaria nie wywala niczego i nie widac
 // jej na zrzucie ekranu.
+//
+// CZEGO TEN PLIK NIE SPRAWDZA. Warunek jednego odnosnika jest tu pilnowany
+// z nazwy: w Rivals.jsx (przypadek odwrotny - dwa cele, wiec BEZ
+// modyfikatora) i w wierszu decyzji w PlayerProfilePage.jsx. Dwa pliki,
+// ktore faktycznie uzywaja `ui-row-item--link` - AllTimePage.jsx
+// i LeaderboardPage.jsx - nie sa objete. Stal tu pomocnik majacy je
+// znalezc, ale nigdy nie zostal podlaczony do zadnego testu, wiec zostal
+// usuniety; samo jego istnienie sugerowalo ochrone, ktorej nie bylo.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -25,24 +33,6 @@ const KORZEN = path.join(__dirname, "..");
 
 function czytaj(wzgledna) {
   return fs.readFileSync(path.join(KORZEN, wzgledna), "utf8");
-}
-
-/** Pliki frontu, ktore w ogole rysuja wiersz listy. */
-function plikiZWierszami() {
-  const katalogi = ["web/src/pages", "web/src/components", "web/src/components/admin"];
-  const znalezione = [];
-
-  for (const k of katalogi) {
-    for (const nazwa of fs.readdirSync(path.join(KORZEN, k))) {
-      if (!nazwa.endsWith(".jsx")) continue;
-
-      const wzgledna = `${k}/${nazwa}`;
-
-      if (czytaj(wzgledna).includes("ui-row-item")) znalezione.push(wzgledna);
-    }
-  }
-
-  return znalezione;
 }
 
 test("rozciagniety odnosnik nadal stoi w arkuszu", () => {

@@ -130,6 +130,4 @@ function createPandascoreProvider({ token, fetchImpl = fetch } = {}) {
 
 module.exports = {
   createPandascoreProvider,
-  normalizePandascoreMatch,
-  BASE_URL,
 };

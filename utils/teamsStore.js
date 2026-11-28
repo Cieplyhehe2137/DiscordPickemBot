@@ -1,6 +1,4 @@
 // utils/teamsStore.js
-const fs = require("fs");
-const path = require("path");
 const { withGuild } = require("./guildContext");
 const { logInfo } = require("./logger");
 const { runInTransaction } = require("./runInTransaction");
@@ -351,39 +349,13 @@ async function importTeamsFromJsonText(source, jsonText) {
   return replaceTeams(source, names);
 }
 
-async function migrateTeamsJsonToDb(source) {
-  const filePath = path.join(__dirname, "..", "teams.json");
-  if (!fs.existsSync(filePath)) {
-    throw new Error("TEAMS_JSON_NOT_FOUND");
-  }
-
-  const raw = fs.readFileSync(filePath, "utf8");
-  const names = parseTeamsJsonText(raw);
-
-  const podsumowanie = await replaceTeams(source, names);
-
-  logInfo("teams", "Migrated teams.json -> DB", {
-    guildId: typeof source === "string" ? source : source?.guildId,
-    count: podsumowanie.imported,
-    rosterRowsRemoved: podsumowanie.rosterRowsRemoved,
-  });
-
-  return podsumowanie;
-}
-
-// alias dla starego kodu
-const toggleTeam = toggleTeamActive;
-
 module.exports = {
   listTeams,
   getTeamNames,
   addTeam,
   renameTeam,
   toggleTeamActive,
-  toggleTeam,
   deleteTeams,
   reorderTeams,
-  replaceTeams,
   importTeamsFromJsonText,
-  migrateTeamsJsonToDb,
 };

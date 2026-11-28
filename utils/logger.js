@@ -456,7 +456,6 @@ module.exports = {
   logWarn,
   logError,
 
-  logInteraction,
 
   logCommandStart,
   logCommandSuccess,

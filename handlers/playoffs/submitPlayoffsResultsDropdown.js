@@ -1,6 +1,6 @@
 // handlers/submitPlayoffsResultsDropdown.js
 
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logInfo, logError } = require("../../utils/logger");
 const { withGuild } = require("../../utils/guildContext");
 const {
   getDraft,
@@ -62,7 +62,6 @@ module.exports = async (interaction) => {
 
   const guildId = interaction.guildId;
   const adminId = interaction.user.id;
-  const username = interaction.user.username;
   const cacheKey = `${guildId}:${adminId}`;
 
   const local = getCache(cacheKey) || {};

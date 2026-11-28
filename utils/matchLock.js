@@ -135,7 +135,6 @@ module.exports = {
   DEFAULT_ZONE,
   DOMYSLNY_LOCK_BEFORE_SEC,
   getLockBeforeSec,
-  startUtcFromDb,
   isMatchStarted,
   isMatchLocked,
   formatStartLocal,

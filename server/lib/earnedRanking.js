@@ -37,7 +37,7 @@
  * zarobionych ma 193 z 409 typujacych, wiec polowa tabeli bylaby pusta
  * w tresci, a pelna w wierszach.
  */
-export const MIN_EARNED_HITS = 1;
+const MIN_EARNED_HITS = 1;
 
 function number(value) {
   const n = Number(value);

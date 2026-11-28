@@ -20,6 +20,9 @@
 // CZYSTY I BEZ IMPORTÓW POZA teamKey - regułę da się sprawdzić bez bazy.
 
 import { teamKey } from "./teamLogos.js";
+// Ta sama funkcja stala w obu plikach liczacych typy fazowe, znak w znak.
+// Opis dwoch umow rozbioru listy druzyn stoi w teamListText.js.
+import { splitTeamsCsv as lista } from "./teamListText.js";
 
 /** Trzy rzeczy, które typuje się o drużynie w fazie Swiss. */
 const GRUPY = [
@@ -27,16 +30,6 @@ const GRUPY = [
   { pole: "pick_3_0", poprawne: "correct_3_0", nazwa: "three_zero" },
   { pole: "pick_0_3", poprawne: "correct_0_3", nazwa: "zero_three" },
 ];
-
-function lista(wartosc) {
-  if (!wartosc) return [];
-
-  return String(wartosc)
-    .replace(/[[\]"]+/g, "")
-    .split(/[;,]+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
 
 function procent(ile, z) {
   return z > 0 ? Math.round((100 * ile) / z) : null;

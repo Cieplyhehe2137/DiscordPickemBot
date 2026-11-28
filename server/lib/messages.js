@@ -20,7 +20,7 @@
 // Nie zmieniamy tekstów w guardzie, bo Discord renderuje je poprawnie -
 // czyścimy je dopiero na granicy HTTP.
 
-export const WEB_PHASE_NAMES = {
+const WEB_PHASE_NAMES = {
   SWISS: "Swiss",
   SWISS_STAGE1: "Swiss Stage 1",
   SWISS_STAGE2: "Swiss Stage 2",

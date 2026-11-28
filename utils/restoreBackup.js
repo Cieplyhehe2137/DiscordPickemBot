@@ -114,10 +114,6 @@ function parseInsertTable(stmt) {
   return m ? m[1] : null;
 }
 
-function isDdlStatement(stmt) {
-  return /^CREATE\s+TABLE/i.test(stmt);
-}
-
 // Które tabele w tej bazie są w ogóle przypisane do gildii. Restore dotyka
 // wyłącznie ich - i przy czyszczeniu, i przy wstawianiu.
 async function getGuildScopedTables(connection, dbName) {
@@ -179,27 +175,6 @@ async function clearGuildData(connection, guildId, tables) {
 
 async function execStatement(connection, stmt) {
   await connection.query(stmt);
-}
-
-// Wystawione do testów - klasyfikacja instrukcji decyduje o tym, co restore
-// czyści i wstawia, więc musi dać się sprawdzić bez dotykania bazy.
-function classifyDump(dumpText) {
-  const statements = splitSqlStatements(dumpText)
-    .map(stripLeadingComments)
-    .filter((s) => s && !shouldSkipStatement(s));
-
-  const inserts = [];
-  const ddl = [];
-  const other = [];
-
-  for (const s of statements) {
-    const table = parseInsertTable(s);
-    if (table) inserts.push({ stmt: s, table });
-    else if (isDdlStatement(s)) ddl.push(s);
-    else other.push(s);
-  }
-
-  return { statements, inserts, ddl, other };
 }
 
 // =====================================================
@@ -308,6 +283,3 @@ module.exports = async function restoreBackup(sqlFilePath, opts = {}) {
   }
 };
 
-// Wystawione do testów - klasyfikacja instrukcji decyduje o tym, co restore
-// czyści i wstawia, więc musi dać się sprawdzić bez dotykania bazy.
-module.exports.classifyDump = classifyDump;

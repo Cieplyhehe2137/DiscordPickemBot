@@ -6,23 +6,6 @@ const {
 const { DateTime } = require("luxon");
 const { withGuild } = require("../utils/guildContext");
 
-function formatTimeLeft(deadlineUTCDate) {
-  const now = DateTime.utc();
-  const dl = DateTime.fromJSDate(deadlineUTCDate);
-  const diff = dl.diff(now, ["days", "hours", "minutes"]).toObject();
-
-  const d = Math.max(0, Math.floor(diff.days || 0));
-  const h = Math.max(0, Math.floor(diff.hours || 0));
-  const m = Math.max(1, Math.ceil(diff.minutes || 0));
-
-  const parts = [];
-  if (d) parts.push(`${d} d`);
-  if (h) parts.push(`${h} h`);
-  parts.push(`${m} min`);
-
-  return parts.join(" ");
-}
-
 module.exports = {
   data: new SlashCommandBuilder()
     .setName("set_deadline")

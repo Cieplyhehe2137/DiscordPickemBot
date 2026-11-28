@@ -3,7 +3,7 @@
 const { PermissionFlagsBits } = require("discord.js");
 const { withGuild } = require("../../utils/guildContext");
 const { getMatchById, setMatchLock } = require("../../utils/matchesStore");
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logInfo, logError } = require("../../utils/logger");
 const { isMatchLocked } = require("../../utils/matchLock");
 
 function hasAdminPerms(interaction) {

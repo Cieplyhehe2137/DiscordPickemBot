@@ -324,10 +324,6 @@ function sprawdzWynik(phase, limity, wybory) {
 module.exports = {
   FAZY,
   DOMYSLNE,
-  ETYKIETY_GRUP,
-  jestFaza,
-  grupyFazy,
-  czyOpcjonalna,
   getEventPickemConfig,
   getPhaseLimits,
   setEventPickemConfig,

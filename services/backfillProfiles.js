@@ -172,7 +172,6 @@ async function backfillProfiles({
 
 module.exports = {
   backfillProfiles,
-  znajdzBrakujacych,
   DOMYSLNY_LIMIT,
   ODSTEP_MS,
   ODSWIEZ_PO_DNIACH,

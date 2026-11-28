@@ -49,7 +49,6 @@ function makeSlug(name) {
 }
 
 module.exports = {
-  ZONE,
   parseAutoStartInput,
   makeSlug,
 };

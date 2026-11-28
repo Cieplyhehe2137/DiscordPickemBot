@@ -363,6 +363,4 @@ module.exports.ensureTournamentTables = ensureTournamentTables;
 
 module.exports.ensureTournamentAuditLog = ensureTournamentAuditLog;
 
-module.exports.ensureMvpTables = ensureMvpTables;
 
-module.exports.ensurePendingMatchEditsTable = ensurePendingMatchEditsTable;

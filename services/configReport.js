@@ -253,5 +253,4 @@ async function buildConfigReport({
 
 module.exports = {
   buildConfigReport,
-  KANALY,
 };

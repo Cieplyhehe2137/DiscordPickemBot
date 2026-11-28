@@ -6,7 +6,7 @@ const {
   ActionRowBuilder,
 } = require("discord.js");
 
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logError } = require("../../utils/logger");
 const { withGuild } = require("../../utils/guildContext");
 const userState = require("../../utils/matchUserState");
 const { maxMapsFromBo } = require("../../utils/mapLabels");

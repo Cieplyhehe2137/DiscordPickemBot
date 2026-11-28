@@ -6,7 +6,7 @@ const {
   PermissionFlagsBits,
 } = require("discord.js");
 
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logError } = require("../../utils/logger");
 const adminState = require("../../utils/matchAdminState");
 const { withGuild } = require("../../utils/guildContext");
 const { maxMapsFromBo } = require("../../utils/mapLabels");

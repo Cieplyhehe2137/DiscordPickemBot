@@ -1,5 +1,5 @@
 const userState = require("../../utils/matchUserState");
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logInfo, logError } = require("../../utils/logger");
 const { withGuild } = require("../../utils/guildContext");
 const { getMatchById } = require("../../utils/matchesStore");
 const { maxMapsFromBo } = require("../../utils/mapLabels");

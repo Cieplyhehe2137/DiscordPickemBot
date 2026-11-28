@@ -1,5 +1,5 @@
 // handlers/teamsAddSubmit.js
-const { logInfo, logWarn, logError } = require("../../utils/logger");
+const { logError } = require("../../utils/logger");
 const {
   ActionRowBuilder,
   ButtonBuilder,
