@@ -15,23 +15,11 @@ const {
 } = require("../../utils/matchModalText");
 const { getMatchById } = require("../../utils/matchesStore");
 const hasAdminPerms = require("../../utils/canManageGuild");
+const requireGuild = require("../../utils/requireGuild");
 
 /* ======================
    GUARDS
 ====================== */
-
-function requireGuild(interaction) {
-  if (!interaction.guildId) {
-    interaction
-      .reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      })
-      .catch(() => {});
-    return false;
-  }
-  return true;
-}
 
 /* ======================
    DEFAULTS (DB)

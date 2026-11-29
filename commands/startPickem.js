@@ -8,21 +8,7 @@ const {
 
 const { withGuild } = require("../utils/guildContext");
 const hasAdminPerms = require("../utils/canManageGuild");
-
-// ======================================================
-// SLUG
-// ======================================================
-
-function makeSlug(name) {
-  return String(name || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ł/g, "l")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
-}
+const makeSlug = require("../utils/makeSlug");
 
 // ======================================================
 // COMMAND

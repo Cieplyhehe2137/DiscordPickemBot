@@ -20,25 +20,11 @@ const { getMatchById } = require("../../utils/matchesStore");
 const { emitDashboardRefresh } = require("../../utils/socket");
 const { runInTransaction } = require("../../utils/runInTransaction");
 const hasAdminPerms = require("../../utils/canManageGuild");
+const requireGuild = require("../../utils/requireGuild");
 
 /* ======================
    GUARDS
 ====================== */
-
-function requireGuild(interaction) {
-  if (!interaction.guildId) {
-    interaction
-      .reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      })
-      .catch(() => {});
-
-    return false;
-  }
-
-  return true;
-}
 
 /* ======================
    SCORE VALIDATION

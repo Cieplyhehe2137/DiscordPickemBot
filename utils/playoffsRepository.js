@@ -6,14 +6,7 @@
 // instead of duplicating it, matching the pattern already used for Swiss
 // (utils/swissRepository.js).
 
-function toArr(s) {
-  return !s
-    ? []
-    : String(s)
-        .split(",")
-        .map((v) => v.trim())
-        .filter(Boolean);
-}
+const toArr = require("./splitCsvList");
 
 async function getCurrentPlayoffs(pool, guildId, eventId) {
   const [rows] = await pool.query(

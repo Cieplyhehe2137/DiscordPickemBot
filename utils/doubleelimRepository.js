@@ -7,14 +7,7 @@
 // results" read to display already-saved state, same as
 // utils/swissRepository.js / utils/playoffsRepository.js.
 
-function toArr(s) {
-  return !s
-    ? []
-    : String(s)
-        .split(",")
-        .map((v) => v.trim())
-        .filter(Boolean);
-}
+const toArr = require("./splitCsvList");
 
 async function getCurrentDoubleElimResults(pool, guildId, eventId) {
   const [rows] = await pool.query(
