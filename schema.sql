@@ -484,6 +484,21 @@ CREATE TABLE `phase_schedule_state` (
 -- ============================================================
 -- playin_predictions
 -- ============================================================
+-- NIEUŻYWANA od 2026-11-29. Nic nie zapisuje do tej tabeli i nic z niej
+-- nie czyta; na produkcji ma zero wierszy, przy czterech zakończonych
+-- turniejach.
+--
+-- Historia: zapisywała ją tylko komenda /end_tournament, a turnieje
+-- kończone są panelem (POST /api/events/:slug/end-tournament), który
+-- czyści tabele typów i nie archiwizuje niczego. Czytał ją wyłącznie
+-- handlers/stats/showMyCareer.js - handler nieosiągalny z Discorda,
+-- usunięty jako martwy.
+--
+-- Kariera gracza na stronie liczona jest z żywych tabel przez
+-- server/lib/playerCareer.js i tej tabeli nie dotyka.
+--
+-- Zostawiona, bo skasowanie tabeli z bazy to decyzja do podjęcia
+-- osobno, a pusta tabela nic nie kosztuje.
 CREATE TABLE `player_event_history` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `guild_id` varchar(32) NOT NULL,
