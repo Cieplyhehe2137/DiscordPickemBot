@@ -3,7 +3,6 @@ const {
   TextInputBuilder,
   TextInputStyle,
   ActionRowBuilder,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { logError } = require("../../utils/logger");
@@ -15,6 +14,7 @@ const {
   scoreFieldLabel,
 } = require("../../utils/matchModalText");
 const { getMatchById } = require("../../utils/matchesStore");
+const hasAdminPerms = require("../../utils/canManageGuild");
 
 /* ======================
    GUARDS
@@ -31,14 +31,6 @@ function requireGuild(interaction) {
     return false;
   }
   return true;
-}
-
-function hasAdminPerms(interaction) {
-  const perms = interaction.memberPermissions;
-  return (
-    perms?.has(PermissionFlagsBits.Administrator) ||
-    perms?.has(PermissionFlagsBits.ManageGuild)
-  );
 }
 
 /* ======================

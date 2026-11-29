@@ -1,14 +1,11 @@
 // handlers/restoreBackupSelector.js
+const isAdmin = require("../../utils/isAdmin");
+
 const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  PermissionFlagsBits,
 } = require("discord.js");
-
-function isAdmin(interaction) {
-  return interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
-}
 
 function isSafeFilename(name) {
   return typeof name === "string" && /^[\w.-]+\.(sql|json)$/.test(name);

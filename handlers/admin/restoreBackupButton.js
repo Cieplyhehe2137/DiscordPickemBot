@@ -3,13 +3,9 @@ const fs = require("fs");
 const {
   ActionRowBuilder,
   StringSelectMenuBuilder,
-  PermissionFlagsBits,
 } = require("discord.js");
 const { getGuildPaths, ensureGuildDirs } = require("../../utils/guildRegistry");
-
-function isAdmin(interaction) {
-  return interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
-}
+const isAdmin = require("../../utils/isAdmin");
 
 function getBackupFiles(guildId) {
   ensureGuildDirs(guildId);

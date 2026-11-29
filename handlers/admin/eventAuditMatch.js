@@ -1,13 +1,10 @@
-const { EmbedBuilder, PermissionFlagsBits } = require("discord.js");
+const { EmbedBuilder } = require("discord.js");
 
 const { withGuild } = require("../../utils/guildContext");
 const { getActiveEventId } = require("../../utils/getOpenEventId");
 const { logError } = require("../../utils/logger");
 const { isMatchLocked } = require("../../utils/matchLock");
-
-function isAdmin(interaction) {
-  return interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
-}
+const isAdmin = require("../../utils/isAdmin");
 
 module.exports = async function eventAuditMatch(interaction) {
   if (!isAdmin(interaction)) {

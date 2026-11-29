@@ -3,12 +3,12 @@ const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { logInfo, logWarn, logError } = require("../../utils/logger");
 const teamsState = require("../../utils/teamsState");
 const { deleteTeams, listTeams } = require("../../utils/teamsStore");
+const isAdmin = require("../../utils/isAdmin");
 
 function getSelectedIds(st) {
   if (Array.isArray(st?.selectedTeamIds)) return st.selectedTeamIds;
@@ -45,9 +45,7 @@ module.exports = async function teamsDeleteConfirm(interaction) {
       });
     }
 
-    if (
-      !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)
-    ) {
+    if (!isAdmin(interaction)) {
       return interaction.reply({
         content: "⛔ Tylko administracja.",
         ephemeral: true,

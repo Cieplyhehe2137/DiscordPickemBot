@@ -12,6 +12,7 @@ const {
 const { withGuild } = require("../utils/guildContext");
 const { getOpenEventId } = require("../utils/getOpenEventId");
 const { logInfo, logWarn, logError } = require("../utils/logger");
+const hasAdminPerms = require("../utils/canManageGuild");
 
 const ADMIN_USER_ID = process.env.PICKEM_ADMIN_ID || null;
 
@@ -120,9 +121,7 @@ module.exports = {
 
       const isEnvAdmin = ADMIN_USER_ID && ADMIN_USER_ID === interaction.user.id;
 
-      const hasManageGuild =
-        interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ||
-        interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
+      const hasManageGuild = hasAdminPerms(interaction);
 
       if (!(isGuildOwner || isEnvAdmin || hasManageGuild)) {
         return interaction.reply({

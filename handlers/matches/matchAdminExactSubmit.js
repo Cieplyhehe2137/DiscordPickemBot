@@ -5,7 +5,6 @@ const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { logError } = require("../../utils/logger");
@@ -20,6 +19,7 @@ const {
 const { getMatchById } = require("../../utils/matchesStore");
 const { emitDashboardRefresh } = require("../../utils/socket");
 const { runInTransaction } = require("../../utils/runInTransaction");
+const hasAdminPerms = require("../../utils/canManageGuild");
 
 /* ======================
    GUARDS
@@ -38,15 +38,6 @@ function requireGuild(interaction) {
   }
 
   return true;
-}
-
-function hasAdminPerms(interaction) {
-  const perms = interaction.memberPermissions;
-
-  return (
-    perms?.has(PermissionFlagsBits.Administrator) ||
-    perms?.has(PermissionFlagsBits.ManageGuild)
-  );
 }
 
 /* ======================

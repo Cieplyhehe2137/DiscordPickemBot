@@ -1,7 +1,7 @@
 // handlers/teamsImportSubmit.js
-const { PermissionFlagsBits } = require("discord.js");
 const { logError } = require("../../utils/logger");
 const teamsStore = require("../../utils/teamsStore");
+const isAdmin = require("../../utils/isAdmin");
 
 // Wiadomość Discorda ma limit 2000 znaków, a słownik potrafi mieć ich
 // trzydzieści - wyliczenie wszystkiego zjadłoby całą odpowiedź.
@@ -26,9 +26,7 @@ module.exports = async function teamsImportSubmit(interaction) {
     }
 
     // tylko admin
-    if (
-      !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)
-    ) {
+    if (!isAdmin(interaction)) {
       return interaction.reply({
         content: "⛔ Tylko administracja.",
         ephemeral: true,

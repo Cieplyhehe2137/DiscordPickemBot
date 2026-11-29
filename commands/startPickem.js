@@ -7,6 +7,7 @@ const {
 } = require("discord.js");
 
 const { withGuild } = require("../utils/guildContext");
+const hasAdminPerms = require("../utils/canManageGuild");
 
 // ======================================================
 // SLUG
@@ -46,10 +47,7 @@ module.exports = {
     // UPRAWNIENIA
     // ==================================================
 
-    if (
-      !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) &&
-      !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)
-    ) {
+    if (!hasAdminPerms(interaction)) {
       return interaction.reply({
         content: "🚫 Nie masz uprawnień do użycia tej komendy.",
         ephemeral: true,

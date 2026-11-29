@@ -1,14 +1,10 @@
 const {
   ActionRowBuilder,
   StringSelectMenuBuilder,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { logError } = require("../../utils/logger");
-
-function isAdmin(interaction) {
-  return interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
-}
+const isAdmin = require("../../utils/isAdmin");
 
 function buildMenu(customId) {
   switch (customId) {

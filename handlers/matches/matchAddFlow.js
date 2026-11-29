@@ -3,7 +3,6 @@ const {
   StringSelectMenuBuilder,
   ButtonBuilder,
   ButtonStyle,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { logInfo } = require("../../utils/logger");
@@ -12,6 +11,7 @@ const { getActiveEventId } = require("../../utils/getOpenEventId");
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { nextMatchNumber } = require("../../utils/matchNumbers");
 const openAddMatch = require("./openAddMatch");
+const hasAdminPerms = require("../../utils/canManageGuild");
 
 const PAGE_SIZE = 24;
 const state = new Map(); // `${guildId}:${userId}`
@@ -34,14 +34,6 @@ function requireGuild(interaction) {
     return false;
   }
   return true;
-}
-
-function hasAdminPerms(interaction) {
-  const perms = interaction.memberPermissions;
-  return (
-    perms?.has(PermissionFlagsBits.Administrator) ||
-    perms?.has(PermissionFlagsBits.ManageGuild)
-  );
 }
 
 /* ======================

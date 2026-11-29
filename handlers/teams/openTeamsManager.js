@@ -5,16 +5,12 @@ const {
   ButtonBuilder,
   ButtonStyle,
   StringSelectMenuBuilder,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { logError } = require("../../utils/logger");
 const teamsState = require("../../utils/teamsState");
 const { listTeams, getTeamNames } = require("../../utils/teamsStore");
-
-function isAdmin(interaction) {
-  return interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
-}
+const isAdmin = require("../../utils/isAdmin");
 
 function chunk25(arr, page = 0) {
   const p = Math.max(0, Number(page) || 0);

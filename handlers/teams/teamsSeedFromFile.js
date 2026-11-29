@@ -1,6 +1,6 @@
 // handlers/teamsSeedFromFile.js
-const { PermissionFlagsBits } = require("discord.js");
 const { logError } = require("../../utils/logger");
+const isAdmin = require("../../utils/isAdmin");
 const {
   readTeamsJsonFallback,
   seedFromNames,
@@ -10,9 +10,7 @@ const {
 module.exports = async function teamsSeedFromFile(interaction) {
   try {
     // 🔐 admin only
-    if (
-      !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)
-    ) {
+    if (!isAdmin(interaction)) {
       return interaction.reply({
         content: "⛔ Tylko administracja.",
         ephemeral: true,
