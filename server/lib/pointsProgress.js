@@ -9,15 +9,7 @@
 // zapytania kosztowałoby kolejną podróż do bazy, a te w tym projekcie
 // kosztują około 165 ms sztuka.
 
-function liczbaAlbo(wartosc, zapasowa = 0) {
-  if (wartosc === null || wartosc === undefined || wartosc === "") {
-    return zapasowa;
-  }
-
-  const n = Number(wartosc);
-
-  return Number.isFinite(n) ? n : zapasowa;
-}
+import { numberOrZero as liczbaAlbo } from "./num.js";
 
 /**
  * Zamienia wiersze meczów w ciąg punktów narastająco.

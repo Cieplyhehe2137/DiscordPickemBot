@@ -38,15 +38,7 @@
 // wpadłby tu jako „nikt nie trafił", czyli jako największa niespodzianka
 // w historii serwisu.
 
-function liczbaAlbo(wartosc, zapasowa = null) {
-  if (wartosc === null || wartosc === undefined || wartosc === "") {
-    return zapasowa;
-  }
-
-  const n = Number(wartosc);
-
-  return Number.isFinite(n) ? n : zapasowa;
-}
+import { numberOrNull as liczbaAlbo } from "./num.js";
 
 /**
  * Rozkłada jeden wiersz meczu na to, co potrzebne do oceny niespodzianki.

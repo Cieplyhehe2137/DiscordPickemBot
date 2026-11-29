@@ -13,17 +13,10 @@
 // rodzaj rozjazdu, który w tym projekcie już raz wyszedł przy stawkach
 // punktowych (patrz nagłówek rules/scoring.js).
 //
-// CZYSTY, BEZ IMPORTÓW - regułę da się sprawdzić bez bazy.
+// CZYSTY - nie dotyka bazy ani sieci, więc regułę da się sprawdzić w teście
+// bez żadnego dublera. Jedyny import to funkcja liczbowa, też czysta.
 
-function liczbaAlbo(wartosc, zapasowa = null) {
-  if (wartosc === null || wartosc === undefined || wartosc === "") {
-    return zapasowa;
-  }
-
-  const n = Number(wartosc);
-
-  return Number.isFinite(n) ? n : zapasowa;
-}
+import { numberOrNull as liczbaAlbo } from "./num.js";
 
 function zwyciezca(a, b) {
   if (a === null || b === null) return null;
