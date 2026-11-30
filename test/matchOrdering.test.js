@@ -149,6 +149,109 @@ test("stan liczy sie z predictions_allowed, nie z samej etykiety", async () => {
 });
 
 /* ===============================
+   STRONA: NIEOBSTAWIONE PRZODEM
+   =============================== */
+
+// Drugi klucz, dolozony 2026-11-30 z propozycji uzytkownika: wsrod meczow
+// OTWARTYCH te bez mojego typu ("Do wytypowania") stoja nad tymi, ktore juz
+// obstawilem ("Wytypowano"). Pierwszy klucz - stan meczu - zostaje bez zmian.
+
+test("wsrod otwartych nieobstawione ida przed obstawionymi", async () => {
+  const { sortMatches } = await zaladuj();
+
+  const wynik = sortMatches([
+    mecz(1, "open", { prediction_status: "complete" }),
+    mecz(2, "open", { prediction_status: "empty" }),
+    mecz(3, "open", { prediction_status: "complete" }),
+    mecz(4, "open", { prediction_status: "empty" }),
+  ]);
+
+  // Najpierw nieobstawione po numerze, potem obstawione po numerze.
+  assert.deepEqual(
+    wynik.map((m) => m.match_no),
+    [2, 4, 1, 3],
+  );
+});
+
+test("typ niekompletny liczy sie jako 'jest co zrobic'", async () => {
+  const { sortMatches } = await zaladuj();
+
+  // Rozpoczety i nieskonczony typ wymaga ruchu tak samo jak zaden, wiec
+  // stoi w tej samej grupie co "empty" - a nie przy "complete".
+  const wynik = sortMatches([
+    mecz(1, "open", { prediction_status: "complete" }),
+    mecz(2, "open", { prediction_status: "partial" }),
+  ]);
+
+  assert.deepEqual(
+    wynik.map((m) => m.match_no),
+    [2, 1],
+  );
+});
+
+test("stan typu NIE przestawia meczow zablokowanych i rozstrzygnietych", async () => {
+  const { sortMatches } = await zaladuj();
+
+  // Tam nie da sie juz nic wytypowac. Wyciaganie "bez typu" do gory byloby
+  // przestawianiem bez powodu, a zepchneloby w dol wlasnie te mecze, ktore
+  // gracz obstawil i chce sprawdzic.
+  const wynik = sortMatches([
+    mecz(1, "finished", { prediction_status: "complete" }),
+    mecz(2, "finished", { prediction_status: "empty" }),
+    mecz(3, "locked", { prediction_status: "complete" }),
+    mecz(4, "locked", { prediction_status: "empty" }),
+  ]);
+
+  // Czysto po numerze w obrebie grupy, jak dotad.
+  assert.deepEqual(
+    wynik.map((m) => m.match_no),
+    [3, 4, 1, 2],
+  );
+});
+
+test("niezalogowany widzi liste dokladnie jak dotad", async () => {
+  const { sortMatches } = await zaladuj();
+
+  // API oddaje gosciowi prediction_status "empty" na KAZDYM meczu
+  // (matchQueries.js: `WHEN ? IS NULL THEN 'empty'`), wiec nowy klucz
+  // wychodzi wszedzie taki sam i nie moze niczego przestawic.
+  const gosc = [
+    mecz(3, "open", { prediction_status: "empty" }),
+    mecz(1, "open", { prediction_status: "empty" }),
+    mecz(2, "open", { prediction_status: "empty" }),
+  ];
+
+  assert.deepEqual(
+    sortMatches(gosc).map((m) => m.match_no),
+    [1, 2, 3],
+  );
+
+  // To samo dla listy, w ktorej tego pola nie ma w ogole.
+  const bezPola = [mecz(3, "open"), mecz(1, "open"), mecz(2, "open")];
+
+  assert.deepEqual(
+    sortMatches(bezPola).map((m) => m.match_no),
+    [1, 2, 3],
+  );
+});
+
+test("stan meczu nadal bije stan typu", async () => {
+  const { sortMatches } = await zaladuj();
+
+  // Nieobstawiony mecz rozstrzygniety NIE moze wskoczyc nad obstawiony
+  // otwarty - inaczej na gorze listy ladowalaby przeszlosc.
+  const wynik = sortMatches([
+    mecz(1, "finished", { prediction_status: "empty" }),
+    mecz(9, "open", { prediction_status: "complete" }),
+  ]);
+
+  assert.deepEqual(
+    wynik.map((m) => m.match_no),
+    [9, 1],
+  );
+});
+
+/* ===============================
    BOT
    =============================== */
 

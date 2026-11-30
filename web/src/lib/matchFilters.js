@@ -79,17 +79,56 @@ function tenSamEtap(a, b) {
 const KOLEJNOSC_STANOW = { open: 0, locked: 1, finished: 2 };
 
 /**
- * Mecze ułożone stanem, a w obrębie stanu po numerze.
+ * Czy ten mecz nadal czeka na ruch TEGO gracza.
+ *
+ * Zwraca 0 dla "jest co zrobić" i 1 dla "typ kompletny", bo tak układa się
+ * rosnąco w komparatorze.
+ *
+ * UWAGA NA DWA RÓŻNE "STANY". `matchState` wyżej to stan MECZU - ten sam dla
+ * wszystkich. To tutaj jest stan MOJEGO TYPU, więc lista układa się inaczej
+ * każdemu zalogowanemu. Nazwy w interfejsie: "Do wytypowania" i "Wytypowano".
+ *
+ * "Typ niekompletny" (`partial`) liczy się jako "jest co zrobić" - rozpoczęty
+ * i nieskończony typ wymaga ruchu dokładnie tak samo jak żaden.
+ *
+ * Niezalogowany gość dostaje z API `prediction_status: "empty"` na KAŻDYM
+ * meczu (matchQueries.js: `WHEN ? IS NULL THEN 'empty'`), więc wszystkie
+ * wychodzą 0 i ten klucz nie przestawia mu niczego. Tak samo zachowa się
+ * lista bez tego pola - stąd porównanie do "complete", a nie do "empty".
+ */
+function czekaNaRuch(match) {
+  return match?.prediction_status === "complete" ? 1 : 0;
+}
+
+/**
+ * Mecze ułożone stanem, w obrębie stanu nieobstawione przodem, a dalej
+ * po numerze.
  *
  * Nie zmienia zawartości listy - samą kolejność. Filtr po stanie działa
  * dalej tak samo i nadal pozwala zawęzić widok do jednej grupy.
  */
 export function sortMatches(matches) {
   return [...(matches || [])].sort((a, b) => {
-    const sa = KOLEJNOSC_STANOW[matchState(a)] ?? 9;
-    const sb = KOLEJNOSC_STANOW[matchState(b)] ?? 9;
+    const stanA = matchState(a);
+    const stanB = matchState(b);
+
+    const sa = KOLEJNOSC_STANOW[stanA] ?? 9;
+    const sb = KOLEJNOSC_STANOW[stanB] ?? 9;
 
     if (sa !== sb) return sa - sb;
+
+    // Tylko wśród OTWARTYCH. Na zablokowanym i rozstrzygniętym meczu nie da
+    // się już nic wytypować, więc wyciąganie tam "bez typu" do góry byłoby
+    // przestawianiem listy bez powodu - a zepchnęłoby w dół właśnie te mecze,
+    // które gracz obstawił i chce sprawdzić.
+    //
+    // `stanA === stanB` w tym miejscu, więc jedno sprawdzenie wystarcza.
+    if (stanA === "open") {
+      const ra = czekaNaRuch(a);
+      const rb = czekaNaRuch(b);
+
+      if (ra !== rb) return ra - rb;
+    }
 
     // Numer meczu bywa pusty - takie mecze lądują na końcu swojej grupy.
     //
