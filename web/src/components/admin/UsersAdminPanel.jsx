@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+import AdminPickForm from "./AdminPickForm.jsx";
 import Ladowanie from "../Ladowanie.jsx";
 import { getAdminUserAudit, searchAdminUsers } from "../../lib/api.js";
 import { groupLabel, humanPhase } from "../../lib/phaseLabels.js";
@@ -41,7 +42,7 @@ function Wynik({ kto, punkty, opis }) {
 }
 
 /** Jeden mecz: typ, wynik, punkty i mapy. */
-function WierszMeczu({ mecz, slug }) {
+function WierszMeczu({ mecz, slug, userId, onZapisano }) {
   const t = useT();
 
   // Kolor niesie trafienie, ale nie sam: obok stoi slowny stan, wiec wiersz
@@ -150,6 +151,16 @@ function WierszMeczu({ mecz, slug }) {
         </div>
       )}
 
+      {/* Wpisanie typu za gracza - na wypadek meczu, który wystartował
+          później, niż stoi w harmonogramie, i zamknął typowanie komuś,
+          kto zdążyłby. Na samym dole wiersza, bo to akcja rzadka i nie
+          powinna konkurować wzrokiem z tym, co gracz obstawił sam. */}
+      <AdminPickForm
+        slug={slug}
+        userId={userId}
+        mecz={mecz}
+        onZapisano={onZapisano}
+      />
     </div>
   );
 }
@@ -344,6 +355,21 @@ function UsersAdminPanel({ slug }) {
     [slug, t],
   );
 
+  // Po wpisaniu typu za gracza audyt musi pokazać nową wartość - razem
+  // z punktami, bo przy meczu z wynikiem serwer właśnie przeliczył mecz.
+  //
+  // Bez zerowania stanu, inaczej niż `otworz`: wiersz ma się odświeżyć
+  // w miejscu, a nie zniknąć na czas zapytania i przewinąć listę do góry.
+  const przeladujAudyt = useCallback(async () => {
+    if (!wybrany) return;
+
+    try {
+      setAudyt(await getAdminUserAudit(slug, wybrany.user_id));
+    } catch (err) {
+      setAudytBlad(err.message || t("common.error"));
+    }
+  }, [slug, wybrany, t]);
+
   if (wybrany) {
     const s = audyt?.summary;
 
@@ -480,7 +506,13 @@ function UsersAdminPanel({ slug }) {
 
                 <div className="ui-stack ui-stack--tight">
                   {wiersze.map((mecz) => (
-                    <WierszMeczu key={mecz.match_id} mecz={mecz} slug={slug} />
+                    <WierszMeczu
+                      key={mecz.match_id}
+                      mecz={mecz}
+                      slug={slug}
+                      userId={wybrany.user_id}
+                      onZapisano={przeladujAudyt}
+                    />
                   ))}
                 </div>
               </>

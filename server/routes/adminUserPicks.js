@@ -86,6 +86,15 @@ export function registerAdminUserPickRoutes(
         //
         // Złączenie po slugu, a nie samo `WHERE m.id = ?`: uprawnienia są
         // rozstrzygane z turnieju w adresie, więc mecz musi do niego należeć.
+        //
+        // CAST NA guild_id NIE JEST OZDOBĄ. Ta kolumna ma w bazie TRZY różne
+        // kolacje, zależnie od tabeli (utf8mb4_0900_ai_ci, _general_ci,
+        // _unicode_ci). Porównanie `e.guild_id = m.guild_id` wprost kończy
+        // się błędem 1267 "Illegal mix of collations" - sprawdzone na żywym
+        // serwerze: trasa oddawała 500 na KAŻDE żądanie, a testy na atrapach
+        // tego nie widziały, bo atrapa nie ma kolacji. Ten sam zabieg stoi
+        // w server/lib/participants.js i wszędzie, gdzie guild_id albo
+        // user_id spotykają się z innej tabeli.
 
         const [[match]] = await pool.query(
           `
@@ -100,7 +109,10 @@ export function registerAdminUserPickRoutes(
           FROM matches m
           JOIN events e
             ON e.id = m.event_id
-           AND e.guild_id = m.guild_id
+           AND CAST(e.guild_id AS CHAR CHARACTER SET utf8mb4)
+                 COLLATE utf8mb4_unicode_ci
+             = CAST(m.guild_id AS CHAR CHARACTER SET utf8mb4)
+                 COLLATE utf8mb4_unicode_ci
           WHERE m.id = ?
             AND e.slug = ?
           LIMIT 1

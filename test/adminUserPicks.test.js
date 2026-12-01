@@ -219,6 +219,52 @@ test("zapytanie o mecz wiaze go ze slugiem, nie bierze samego id", async () => {
   assert.deepEqual(pytanie.params, ["604", "pgl"]);
 });
 
+test("guild_id w zlaczeniu jest rzutowany na jedna kolacje", () => {
+  // TO NIE JEST OZDOBA. Kolumna guild_id ma w tej bazie TRZY rozne kolacje,
+  // zaleznie od tabeli: utf8mb4_0900_ai_ci, _general_ci i _unicode_ci.
+  // Porownanie `e.guild_id = m.guild_id` wprost konczy sie bledem MySQL
+  // 1267 "Illegal mix of collations" i trasa oddaje 500 na KAZDE zadanie.
+  //
+  // Zmierzone na zywym serwerze 2026-12-01: pierwsza wersja tej trasy
+  // odpowiadala 500 na wszystko poza sprawdzeniem formatu identyfikatora.
+  // Testy na atrapach tego nie zobaczyly - atrapa nie ma kolacji - i wyszlo
+  // to dopiero przy sprawdzaniu w przegladarce.
+  //
+  // Dlatego ten test czyta SAM TEKST zapytania. Nie da sie tego sprawdzic
+  // inaczej bez prawdziwej bazy z rozjechanymi kolacjami.
+  const fs = require("node:fs");
+  const path = require("node:path");
+
+  const tresc = fs.readFileSync(
+    path.join(__dirname, "..", "server", "routes", "adminUserPicks.js"),
+    "utf8",
+  );
+
+  // Komentarze precz - naglowek CYTUJE zle porownanie, zeby wyjasnic,
+  // czego nie wolno, i bez tego test wywracalby sie o wlasne wyjasnienie.
+  // (Tak wlasnie wywrocil sie za pierwszym razem.)
+  const kod = tresc
+    .split(/\r?\n/)
+    .filter((l) => !l.trim().startsWith("//"))
+    .join("\n");
+
+  const gole = /\b[a-z]\.guild_id\s*=\s*[a-z]\.guild_id\b/.test(kod);
+
+  assert.equal(
+    gole,
+    false,
+    "guild_id porownany wprost z kolumna innej tabeli - MySQL odrzuci to " +
+      "bledem 1267 i trasa odda 500 na kazde zadanie",
+  );
+
+  assert.ok(
+    kod.includes("CAST(e.guild_id AS CHAR CHARACTER SET utf8mb4)"),
+    "zlaczenie po guild_id musi rzutowac obie strony na utf8mb4_unicode_ci",
+  );
+
+  assert.ok(kod.includes("CAST(m.guild_id AS CHAR CHARACTER SET utf8mb4)"));
+});
+
 test("odmawia, gdy gracz jest nieznany", async () => {
   const { uchwyt, slad } = await postaw({ nazwaZTypow: null, profil: null });
 
