@@ -936,6 +936,8 @@ const ru = {
   "server.eventTeamsTableMissing":
     "Таблицы event_teams нет — выполните миграцию 0014_event_teams.sql.",
   "server.matchNotFound": "Матч не найден.",
+  "server.badUserId": "Неверный идентификатор игрока.",
+  "server.unknownUser": "Игрок неизвестен - нет ни одного прогноза и нет профиля на сайте.",
   "server.backupNotFound": "Файл резервной копии не найден.",
   "server.badSwissStage": "Неверный этап Swiss.",
   "server.badStage": "Неверный этап.",

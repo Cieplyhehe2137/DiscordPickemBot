@@ -895,6 +895,8 @@ const de = {
   "server.eventTeamsTableMissing":
     "Die Tabelle event_teams existiert nicht — führe die Migration 0014_event_teams.sql aus.",
   "server.matchNotFound": "Spiel nicht gefunden.",
+  "server.badUserId": "Ungültige Spieler-ID.",
+  "server.unknownUser": "Unbekannter Spieler - keine Tipps und kein Profil auf der Seite.",
   "server.backupNotFound": "Sicherungsdatei nicht gefunden.",
   "server.badSwissStage": "Ungültige Swiss-Etappe.",
   "server.badStage": "Ungültige Etappe.",

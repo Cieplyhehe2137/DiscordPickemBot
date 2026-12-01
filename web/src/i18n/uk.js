@@ -935,6 +935,8 @@ const uk = {
   "server.eventTeamsTableMissing":
     "Таблиці event_teams немає — виконайте міграцію 0014_event_teams.sql.",
   "server.matchNotFound": "Матч не знайдено.",
+  "server.badUserId": "Неправильний ідентифікатор гравця.",
+  "server.unknownUser": "Гравець невідомий - немає жодного прогнозу й немає профілю на сайті.",
   "server.backupNotFound": "Файл резервної копії не знайдено.",
   "server.badSwissStage": "Невірний етап Swiss.",
   "server.badStage": "Невірний етап.",

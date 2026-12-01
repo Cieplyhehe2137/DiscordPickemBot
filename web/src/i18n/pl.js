@@ -955,6 +955,8 @@ const pl = {
   "server.eventTeamsTableMissing":
     "Tabela event_teams nie istnieje — uruchom migrację 0014_event_teams.sql.",
   "server.matchNotFound": "Nie znaleziono meczu.",
+  "server.badUserId": "Nieprawidłowy identyfikator gracza.",
+  "server.unknownUser": "Nie znam tego gracza - nie ma ani jednego typu, ani profilu na stronie.",
   "server.backupNotFound": "Nie znaleziono pliku kopii zapasowej.",
   "server.badSwissStage": "Nieprawidłowy etap Swiss.",
   "server.badStage": "Nieprawidłowy etap.",

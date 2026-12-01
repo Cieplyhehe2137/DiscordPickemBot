@@ -37,6 +37,7 @@ import { registerMyPicksRoutes } from "./routes/myPicks.js";
 import { registerMatchExactRoutes } from "./routes/matchExact.js";
 import { registerPlayerProfileRoutes } from "./routes/playerProfile.js";
 import { registerAdminUserRoutes } from "./routes/adminUsers.js";
+import { registerAdminUserPickRoutes } from "./routes/adminUserPicks.js";
 import { registerHeadToHeadRoutes } from "./routes/headToHead.js";
 import { registerRivalsRoutes } from "./routes/rivals.js";
 import { registerTeamRoutes } from "./routes/teams.js";
@@ -109,6 +110,11 @@ const { setIo, emitDashboardRefresh } = require("../utils/socket");
 const resultProposalsStore = require("../utils/resultProposalsStore");
 const { getResultProvider } = require("../utils/resultProviders");
 const { runInTransaction } = require("../utils/runInTransaction");
+// Dziennik działań administratora (tournament_audit_log). Do tej pory pisał
+// do niego wyłącznie bot; serwer potrzebuje go od trasy wpisującej typ za
+// gracza - to jedyne miejsce, którym da się zmienić czyjąś pozycję
+// w klasyfikacji bez jego wiedzy.
+const { logTournamentAction } = require("../utils/logTournamentAction");
 const { parseMatchList } = require("../utils/parseMatchList");
 const {
   isWinnerCorrect,
@@ -754,6 +760,20 @@ registerAdminUserRoutes(app, {
   pool,
   requireGuildAdmin,
   guildIdFromEventSlug,
+});
+
+// Wpisanie typu ZA GRACZA (server/routes/adminUserPicks.js). Osobny plik,
+// bo adminUsers.js wyłącznie czyta, a to jest jedyny zapis w tej rodzinie
+// tras - i jedyny w serwisie, który zmienia czyjąś klasyfikację bez jego
+// udziału. Reguły poprawności i sam zapis dzieli z trasą gracza.
+registerAdminUserPickRoutes(app, {
+  pool,
+  requireGuildAdmin,
+  guildIdFromEventSlug,
+  runInTransaction,
+  recalculateMatchPoints,
+  logTournamentAction,
+  findNameFromPicks,
 });
 
 // Pojedynek dwoch graczy (server/routes/headToHead.js). Dostaje sama pule,
