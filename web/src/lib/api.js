@@ -337,6 +337,25 @@ export function getAdminUserAudit(eventSlug, userId) {
   );
 }
 
+// Wpisanie typu ZA GRACZA - na wypadek meczu, który wystartował później,
+// niż stoi w harmonogramie, i zamknął typowanie komuś, kto zdążyłby.
+//
+// `prediction` ma ten sam kształt co przy typowaniu własnym: w Bo1
+// { winner, score_a, score_b }, w Bo3/Bo5 { series, maps }. To nie jest
+// zbieg okoliczności - obie trasy sprawdzają je tą samą funkcją na
+// serwerze, więc panel nie może zapisać typu, którego nie zapisałby gracz.
+export function saveAdminUserPick(eventSlug, userId, matchId, prediction) {
+  return apiRequest(
+    `/events/${encodeURIComponent(eventSlug)}/admin/users/` +
+      `${encodeURIComponent(userId)}/matches/` +
+      `${encodeURIComponent(matchId)}/prediction`,
+    {
+      method: "POST",
+      body: JSON.stringify(prediction),
+    },
+  );
+}
+
 export function getAdminMatches(eventSlug) {
   return apiRequest(`/events/${encodeURIComponent(eventSlug)}/matches`);
 }

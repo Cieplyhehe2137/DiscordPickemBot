@@ -37,6 +37,7 @@ import { registerMyPicksRoutes } from "./routes/myPicks.js";
 import { registerMatchExactRoutes } from "./routes/matchExact.js";
 import { registerPlayerProfileRoutes } from "./routes/playerProfile.js";
 import { registerAdminUserRoutes } from "./routes/adminUsers.js";
+import { registerAdminUserPickRoutes } from "./routes/adminUserPicks.js";
 import { registerHeadToHeadRoutes } from "./routes/headToHead.js";
 import { registerRivalsRoutes } from "./routes/rivals.js";
 import { registerTeamRoutes } from "./routes/teams.js";
@@ -109,6 +110,11 @@ const { setIo, emitDashboardRefresh } = require("../utils/socket");
 const resultProposalsStore = require("../utils/resultProposalsStore");
 const { getResultProvider } = require("../utils/resultProviders");
 const { runInTransaction } = require("../utils/runInTransaction");
+// Dziennik działań administratora (tournament_audit_log). Do tej pory pisał
+// do niego wyłącznie bot; serwer potrzebuje go od trasy wpisującej typ za
+// gracza - to jedyne miejsce, którym da się zmienić czyjąś pozycję
+// w klasyfikacji bez jego wiedzy.
+const { logTournamentAction } = require("../utils/logTournamentAction");
 const { parseMatchList } = require("../utils/parseMatchList");
 const {
   isWinnerCorrect,
@@ -336,18 +342,49 @@ const MySQLStore = MySQLStoreFactory(session);
 // else touching the shared production database.
 const sessionStore = new MySQLStore({ createDatabaseTable: false }, pool);
 
+/*
+ * JAK DŁUGO TRWA ZALOGOWANIE.
+ *
+ * Do 2026-11-30 nie było tu ani `maxAge`, ani `rolling`, co dawało dwa
+ * niezależne powody do wylogowania:
+ *
+ *  1. Bez `maxAge` ciasteczko jest CIASTECZKIEM SESYJNYM - przeglądarka
+ *     kasuje je przy zamknięciu. Wiersz w `sessions` żył dalej, tylko nikt
+ *     nie miał już do niego klucza.
+ *  2. Wiersz i tak wygasał po dobie (domyślne `expiration` w
+ *     express-mysql-session to 86400000 ms), bez przedłużania za korzystanie
+ *     ze strony. Zmierzone na produkcji: wszystkie 24 żywe sesje miały
+ *     termin dokładnie dobę po wydaniu.
+ *
+ * Objawiało się to jako "ciągle muszę się logować od nowa" i bywało mylone
+ * z limitem jednej sesji na osobę. Limitu nie ma i nigdy nie było: sesja to
+ * wiersz w tabeli, nic nie kasuje pozostałych przy logowaniu, a pomiar
+ * pokazał kilka osób z dwiema i trzema sesjami naraz.
+ *
+ * `rolling` przesuwa termin przy każdej odpowiedzi, więc ktoś, kto wchodzi
+ * choć raz na trzydzieści dni, nie zobaczy ekranu logowania. Przedłuża się
+ * też SAM WIERSZ, a nie tylko ciasteczko: express-session woła wtedy
+ * `store.touch`, a express-mysql-session bierze termin z ciasteczka.
+ *
+ * Trzydzieści dni, bo tyle mniej więcej trwa turniej z fazą grupową
+ * i playoffami - przez jeden turniej nie powinno się logować dwa razy.
+ */
+const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
 app.use(
   session({
     store: sessionStore,
     secret: process.env.SESSION_SECRET || "pickem-secret",
     resave: false,
     saveUninitialized: false,
+    rolling: true,
     cookie: {
       // SameSite=None wymaga Secure - przeglądarka odrzuci ciasteczko bez
       // niego, więc front na osobnym hoście działa tylko przy HTTPS na API.
       secure: IS_PRODUCTION || CROSS_ORIGIN_WEB,
       httpOnly: true,
       sameSite: CROSS_ORIGIN_WEB ? "none" : "lax",
+      maxAge: SESSION_MAX_AGE_MS,
     },
   }),
 );
@@ -723,6 +760,20 @@ registerAdminUserRoutes(app, {
   pool,
   requireGuildAdmin,
   guildIdFromEventSlug,
+});
+
+// Wpisanie typu ZA GRACZA (server/routes/adminUserPicks.js). Osobny plik,
+// bo adminUsers.js wyłącznie czyta, a to jest jedyny zapis w tej rodzinie
+// tras - i jedyny w serwisie, który zmienia czyjąś klasyfikację bez jego
+// udziału. Reguły poprawności i sam zapis dzieli z trasą gracza.
+registerAdminUserPickRoutes(app, {
+  pool,
+  requireGuildAdmin,
+  guildIdFromEventSlug,
+  runInTransaction,
+  recalculateMatchPoints,
+  logTournamentAction,
+  findNameFromPicks,
 });
 
 // Pojedynek dwoch graczy (server/routes/headToHead.js). Dostaje sama pule,

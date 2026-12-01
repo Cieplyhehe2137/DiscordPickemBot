@@ -889,6 +889,8 @@ const en = {
   "server.eventTeamsTableMissing":
     "The event_teams table does not exist — run migration 0014_event_teams.sql.",
   "server.matchNotFound": "Match not found.",
+  "server.badUserId": "Invalid player ID.",
+  "server.unknownUser": "Unknown player - no picks and no profile on the site.",
   "server.backupNotFound": "Backup file not found.",
   "server.badSwissStage": "Invalid Swiss stage.",
   "server.badStage": "Invalid stage.",
