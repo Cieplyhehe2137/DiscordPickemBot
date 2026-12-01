@@ -356,6 +356,26 @@ export function saveAdminUserPick(eventSlug, userId, matchId, prediction) {
   );
 }
 
+// To samo dla typów FAZOWYCH: kto pójdzie 3-0, kto awansuje, kto wygra
+// turniej, MVP.
+//
+// `phase` to stage1 | stage2 | stage3 | playin | playoffs | doubleelim | mvp,
+// a `prediction` niesie grupy pod nazwami z konfiguracji turnieju (x3_0,
+// advancing, semifinalists…), bo tymi samymi nazwami posługuje się
+// walidator po stronie serwera. MVP jest wyjątkiem i przyjmuje
+// { candidate_id }.
+export function saveAdminUserPhasePick(eventSlug, userId, phase, prediction) {
+  return apiRequest(
+    `/events/${encodeURIComponent(eventSlug)}/admin/users/` +
+      `${encodeURIComponent(userId)}/phases/` +
+      `${encodeURIComponent(phase)}/prediction`,
+    {
+      method: "POST",
+      body: JSON.stringify(prediction),
+    },
+  );
+}
+
 export function getAdminMatches(eventSlug) {
   return apiRequest(`/events/${encodeURIComponent(eventSlug)}/matches`);
 }

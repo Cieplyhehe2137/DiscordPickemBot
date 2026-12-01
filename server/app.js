@@ -38,6 +38,7 @@ import { registerMatchExactRoutes } from "./routes/matchExact.js";
 import { registerPlayerProfileRoutes } from "./routes/playerProfile.js";
 import { registerAdminUserRoutes } from "./routes/adminUsers.js";
 import { registerAdminUserPickRoutes } from "./routes/adminUserPicks.js";
+import { registerAdminUserPhasePickRoutes } from "./routes/adminUserPhasePicks.js";
 import { registerHeadToHeadRoutes } from "./routes/headToHead.js";
 import { registerRivalsRoutes } from "./routes/rivals.js";
 import { registerTeamRoutes } from "./routes/teams.js";
@@ -772,6 +773,22 @@ registerAdminUserPickRoutes(app, {
   guildIdFromEventSlug,
   runInTransaction,
   recalculateMatchPoints,
+  logTournamentAction,
+  findNameFromPicks,
+});
+
+// To samo dla typow FAZOWYCH (server/routes/adminUserPhasePicks.js): kto
+// pojdzie 3-0, kto awansuje, kto wygra turniej, MVP. Osobny plik, bo to
+// piec innych tabel i inne reguly - liczebnosc grup z konfiguracji
+// turnieju, hierarchia drabinki playoffow i kontrola rosteru.
+registerAdminUserPhasePickRoutes(app, {
+  pool,
+  requireGuildAdmin,
+  guildIdFromEventSlug,
+  getPhaseLimits,
+  sprawdzTyp,
+  loadEventTeamNames,
+  calculateScores,
   logTournamentAction,
   findNameFromPicks,
 });
