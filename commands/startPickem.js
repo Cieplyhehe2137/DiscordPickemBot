@@ -7,21 +7,8 @@ const {
 } = require("discord.js");
 
 const { withGuild } = require("../utils/guildContext");
-
-// ======================================================
-// SLUG
-// ======================================================
-
-function makeSlug(name) {
-  return String(name || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ł/g, "l")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80);
-}
+const hasAdminPerms = require("../utils/canManageGuild");
+const makeSlug = require("../utils/makeSlug");
 
 // ======================================================
 // COMMAND
@@ -46,10 +33,7 @@ module.exports = {
     // UPRAWNIENIA
     // ==================================================
 
-    if (
-      !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) &&
-      !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)
-    ) {
+    if (!hasAdminPerms(interaction)) {
       return interaction.reply({
         content: "🚫 Nie masz uprawnień do użycia tej komendy.",
         ephemeral: true,

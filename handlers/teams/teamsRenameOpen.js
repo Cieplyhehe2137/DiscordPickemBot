@@ -4,14 +4,14 @@ const {
   TextInputBuilder,
   TextInputStyle,
   ActionRowBuilder,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const teamsState = require("../../utils/teamsState");
+const isAdmin = require("../../utils/isAdmin");
 
 module.exports = async function teamsRenameOpen(interaction) {
   // 🔐 admin only
-  if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
+  if (!isAdmin(interaction)) {
     return interaction.reply({
       content: "⛔ Tylko administracja.",
       ephemeral: true,

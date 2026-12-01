@@ -3,19 +3,17 @@ const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { logError } = require("../../utils/logger");
 const teamsState = require("../../utils/teamsState");
 const { renameTeam } = require("../../utils/teamsStore");
+const isAdmin = require("../../utils/isAdmin");
 
 module.exports = async function teamsRenameSubmit(interaction) {
   try {
     // 🔐 admin only
-    if (
-      !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)
-    ) {
+    if (!isAdmin(interaction)) {
       return interaction.reply({
         content: "⛔ Tylko administracja.",
         ephemeral: true,

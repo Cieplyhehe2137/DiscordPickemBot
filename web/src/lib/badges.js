@@ -27,6 +27,8 @@
 // Pamiętać przy dokładaniu nowych: to była czołówka. Cała stawka wypada
 // znacznie słabiej, więc progi są trudniejsze, niż wyglądają.
 
+import { numberOrNull as liczbaAlbo } from "./num.js";
+
 // Poziomy. Nazwa klasy CSS podana wprost, a nie sklejana z numerem -
 // sklejanie sprawia, że nazwa nie występuje w kodzie dosłownie i narzędzie
 // do usuwania martwego CSS kasuje te reguły jako nieużywane.
@@ -161,14 +163,6 @@ const POJEDYNCZE = [
     unit: "",
   },
 ];
-
-function liczbaAlbo(wartosc) {
-  if (wartosc === null || wartosc === undefined || wartosc === "") return null;
-
-  const n = Number(wartosc);
-
-  return Number.isFinite(n) ? n : null;
-}
 
 function zdobyta(wartosc, prog, lowerIsBetter) {
   if (wartosc === null) return false;

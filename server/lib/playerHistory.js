@@ -20,15 +20,7 @@
 // na profilu dotyczy tych 15% i niczego nie udaje: komu nie przysługuje, ten
 // jej po prostu nie widzi.
 
-function liczbaAlbo(wartosc, zapasowa = 0) {
-  if (wartosc === null || wartosc === undefined || wartosc === "") {
-    return zapasowa;
-  }
-
-  const n = Number(wartosc);
-
-  return Number.isFinite(n) ? n : zapasowa;
-}
+import { numberOrZero as liczbaAlbo } from "./num.js";
 
 /**
  * Układa wiersze klasyfikacji w historię startów.

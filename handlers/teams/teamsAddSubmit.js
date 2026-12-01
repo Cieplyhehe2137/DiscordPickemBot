@@ -4,9 +4,9 @@ const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  PermissionFlagsBits,
 } = require("discord.js");
 const { addTeam } = require("../../utils/teamsStore");
+const isAdmin = require("../../utils/isAdmin");
 
 function normalizeName(str) {
   return String(str).trim().replace(/\s+/g, " ");
@@ -23,9 +23,7 @@ module.exports = async function teamsAddSubmit(interaction) {
     }
 
     // tylko admin
-    if (
-      !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)
-    ) {
+    if (!isAdmin(interaction)) {
       return interaction.reply({
         content: "⛔ Tylko administracja.",
         ephemeral: true,

@@ -5,7 +5,6 @@ const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { logError } = require("../../utils/logger");
@@ -20,34 +19,12 @@ const {
 const { getMatchById } = require("../../utils/matchesStore");
 const { emitDashboardRefresh } = require("../../utils/socket");
 const { runInTransaction } = require("../../utils/runInTransaction");
+const hasAdminPerms = require("../../utils/canManageGuild");
+const requireGuild = require("../../utils/requireGuild");
 
 /* ======================
    GUARDS
 ====================== */
-
-function requireGuild(interaction) {
-  if (!interaction.guildId) {
-    interaction
-      .reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      })
-      .catch(() => {});
-
-    return false;
-  }
-
-  return true;
-}
-
-function hasAdminPerms(interaction) {
-  const perms = interaction.memberPermissions;
-
-  return (
-    perms?.has(PermissionFlagsBits.Administrator) ||
-    perms?.has(PermissionFlagsBits.ManageGuild)
-  );
-}
 
 /* ======================
    SCORE VALIDATION

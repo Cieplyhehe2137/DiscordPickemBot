@@ -3,14 +3,10 @@ const {
   StringSelectMenuBuilder,
   ButtonBuilder,
   ButtonStyle,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { withGuild } = require("../../utils/guildContext");
-
-function isAdmin(interaction) {
-  return interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
-}
+const isAdmin = require("../../utils/isAdmin");
 
 module.exports = async function autoStartOpen(interaction) {
   if (!isAdmin(interaction)) {

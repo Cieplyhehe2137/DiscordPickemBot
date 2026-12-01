@@ -2,18 +2,10 @@
 const {
   ActionRowBuilder,
   StringSelectMenuBuilder,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { matchPhaseOptions } = require("../../utils/matchPhases");
-
-function hasAdminPerms(interaction) {
-  const perms = interaction.memberPermissions;
-  return (
-    perms?.has(PermissionFlagsBits.Administrator) ||
-    perms?.has(PermissionFlagsBits.ManageGuild)
-  );
-}
+const hasAdminPerms = require("../../utils/canManageGuild");
 
 module.exports = async function openAddMatch(interaction) {
   const response = {

@@ -1,7 +1,8 @@
 // handlers/teamsExport.js
-const { PermissionFlagsBits, AttachmentBuilder } = require("discord.js");
+const { AttachmentBuilder } = require("discord.js");
 const { logError } = require("../../utils/logger");
 const { getTeamNames } = require("../../utils/teamsStore");
+const isAdmin = require("../../utils/isAdmin");
 
 module.exports = async function teamsExport(interaction) {
   try {
@@ -16,9 +17,7 @@ module.exports = async function teamsExport(interaction) {
     }
 
     // tylko admin
-    if (
-      !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)
-    ) {
+    if (!isAdmin(interaction)) {
       return interaction.reply({
         content: "⛔ Tylko administracja.",
         ephemeral: true,

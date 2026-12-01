@@ -1,17 +1,9 @@
 // handlers/clearMatchesPhaseSelect.js
 const { logInfo, logError } = require("../../utils/logger");
-const { PermissionFlagsBits } = require("discord.js");
 const { withGuild } = require("../../utils/guildContext");
 const { runInTransaction } = require("../../utils/runInTransaction");
 const { getActiveEventId } = require("../../utils/getOpenEventId");
-
-function hasAdminPerms(interaction) {
-  const perms = interaction.memberPermissions;
-  return (
-    perms?.has(PermissionFlagsBits.Administrator) ||
-    perms?.has(PermissionFlagsBits.ManageGuild)
-  );
-}
+const hasAdminPerms = require("../../utils/canManageGuild");
 
 module.exports = async function clearMatchesPhaseSelect(interaction) {
   const guildId = interaction.guildId;

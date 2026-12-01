@@ -24,15 +24,7 @@
 // jednostronne. To jest jedno zdanie, którego serwis nigdy nie powiedział,
 // choć dane na nie leżały od początku.
 
-function liczbaAlbo(wartosc, zapasowa = null) {
-  if (wartosc === null || wartosc === undefined || wartosc === "") {
-    return zapasowa;
-  }
-
-  const n = Number(wartosc);
-
-  return Number.isFinite(n) ? n : zapasowa;
-}
+import { numberOrNull as liczbaAlbo } from "./num.js";
 
 /**
  * Wynik sprowadzony do postaci „wyższy:niższy”.

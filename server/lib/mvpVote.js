@@ -24,15 +24,7 @@
 // pokazać, jak daleko od zwycięzcy było głosowanie, więc zwycięzca nie może
 // z niej wypaść przez to, że nikt na niego nie postawił.
 
-function liczbaAlbo(wartosc, zapasowa = 0) {
-  if (wartosc === null || wartosc === undefined || wartosc === "") {
-    return zapasowa;
-  }
-
-  const n = Number(wartosc);
-
-  return Number.isFinite(n) ? n : zapasowa;
-}
+import { numberOrZero as liczbaAlbo } from "./num.js";
 
 /**
  * Układa wiersze kandydatów w podsumowanie głosowania.

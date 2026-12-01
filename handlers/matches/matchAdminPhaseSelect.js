@@ -3,12 +3,12 @@ const {
   StringSelectMenuBuilder,
   ButtonBuilder,
   ButtonStyle,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { withGuild } = require("../../utils/guildContext");
 const { logError } = require("../../utils/logger");
 const { getActiveEventId } = require("../../utils/getOpenEventId");
+const hasAdminPerms = require("../../utils/canManageGuild");
 
 const PAGE_SIZE = 23;
 
@@ -16,14 +16,6 @@ function safeLabel(str) {
   if (!str) return "mecz";
   const s = String(str);
   return s.length > 100 ? s.slice(0, 97) + "…" : s;
-}
-
-function hasAdminPerms(interaction) {
-  const perms = interaction.memberPermissions;
-  return (
-    perms?.has(PermissionFlagsBits.Administrator) ||
-    perms?.has(PermissionFlagsBits.ManageGuild)
-  );
 }
 
 function getScore(m) {

@@ -3,7 +3,6 @@ const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { withGuild } = require("../../utils/guildContext");
@@ -15,13 +14,7 @@ const {
 } = require("../../utils/matchLock");
 
 const { logError } = require("../../utils/logger");
-
-function isAdmin(interaction) {
-  return (
-    interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
-    interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)
-  );
-}
+const hasAdminPerms = require("../../utils/canManageGuild");
 
 function getMode(match) {
   if (match.lock_override === null) {
@@ -37,7 +30,7 @@ function getMode(match) {
 
 module.exports = async function matchLockSelect(interaction) {
   try {
-    if (!isAdmin(interaction)) {
+    if (!hasAdminPerms(interaction)) {
       return interaction.reply({
         content: "⛔ Brak uprawnień.",
         ephemeral: true,

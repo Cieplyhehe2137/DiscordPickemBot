@@ -12,15 +12,7 @@
 
 // Wartość, której w bazie nie ma. Musi być jawnie, bo Number(null) to ZERO,
 // a nie NaN - mecz bez wyniku przeszedłby jako zakończony remisem 0:0.
-function liczbaAlbo(wartosc, zapasowa = null) {
-  if (wartosc === null || wartosc === undefined || wartosc === "") {
-    return zapasowa;
-  }
-
-  const n = Number(wartosc);
-
-  return Number.isFinite(n) ? n : zapasowa;
-}
+import { numberOrNull as liczbaAlbo } from "./num.js";
 
 /**
  * Kto wygrał pojedynczy mecz: ten, kto wziął za niego więcej punktów.

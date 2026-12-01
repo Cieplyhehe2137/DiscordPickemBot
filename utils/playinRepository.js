@@ -8,14 +8,7 @@
 // utils/swissRepository.js / utils/playoffsRepository.js /
 // utils/doubleelimRepository.js.
 
-function toArr(s) {
-  return !s
-    ? []
-    : String(s)
-        .split(",")
-        .map((v) => v.trim())
-        .filter(Boolean);
-}
+const toArr = require("./splitCsvList");
 
 async function getCurrentPlayinResults(pool, guildId, eventId) {
   const [rows] = await pool.query(

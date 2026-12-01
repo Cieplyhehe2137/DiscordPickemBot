@@ -30,6 +30,8 @@
 // rywala: 8-2 (80%) wyglądało lepiej niż 46-27 (63%), bo mała próba potrafi
 // pokazać każdą liczbę.
 
+import { numberOrNull as liczbaAlbo } from "./num.js";
+
 /** Poniżej tylu rozstrzygniętych meczów różnica jest szumem. */
 export const MIN_ROZSTRZYGNIETYCH = 8;
 
@@ -38,14 +40,6 @@ export const MIN_ROZNICA = 15;
 
 /** Ile drużyn pokazać z każdej strony. */
 export const ILE_NA_STRONE = 5;
-
-function liczbaAlbo(wartosc) {
-  if (wartosc === null || wartosc === undefined || wartosc === "") return null;
-
-  const n = Number(wartosc);
-
-  return Number.isFinite(n) ? n : null;
-}
 
 /**
  * Drużyny, o których społeczność myli się najbardziej.
