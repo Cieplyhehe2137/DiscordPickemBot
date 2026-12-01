@@ -13,6 +13,9 @@
 // Wydzielone z publicPickem.js - tam stoi wywolanie i tam opisana jest
 // umowa o kolejnosci rejestracji.
 
+import { parseMatchPredictionBody } from "../lib/matchPredictionInput.js";
+import { saveMatchPrediction } from "../lib/matchPredictionStore.js";
+
 export function registerPublicPredictionRoutes(
   app,
   {
@@ -153,342 +156,40 @@ export function registerPublicPredictionRoutes(
       }
 
       // ============================================
-      // BEST OF
+      // CO PRZYSZŁO W ŻĄDANIU
       // ============================================
+      //
+      // Komplet reguł poprawności stoi w server/lib/matchPredictionInput.js
+      // - czysta funkcja, bez req i res, więc da się ją testować bez
+      // serwera i bazy. Tę samą funkcję woła trasa admina wpisującego typ
+      // za gracza, żeby oba wejścia do tej samej tabeli miały jedną
+      // definicję poprawnego typu.
 
       const bestOf = Number(match.best_of || 1);
 
-      if (![1, 3, 5].includes(bestOf)) {
-        return res.status(400).json({
-          error: `Nieobsługiwany format BO${bestOf}.`,
-        });
+      const wejscie = parseMatchPredictionBody({ body: req.body, bestOf });
+
+      if (!wejscie.ok) {
+        return res.status(wejscie.status).json(wejscie.odpowiedz);
       }
 
-      const hasSeriesPayload = Boolean(req.body?.series);
-
-      if (bestOf === 1 && hasSeriesPayload) {
-        return res.status(400).json({
-          error: "BO1 nie przyjmuje payloadu serii.",
-        });
-      }
-
-      if (bestOf > 1 && !hasSeriesPayload) {
-        return res.status(400).json({
-          error: `BO${bestOf} wymaga payloadu serii.`,
-        });
-      }
-
-      let predA = null;
-      let predB = null;
-
-      let bo1ExactA = null;
-      let bo1ExactB = null;
-
-      let mapPicks = [];
-
-      // ============================================
-      // BO3 / BO5
-      // ============================================
-
-      if (hasSeriesPayload) {
-        predA = Number(req.body.series.pred_a);
-
-        predB = Number(req.body.series.pred_b);
-
-        if (
-          !Number.isInteger(predA) ||
-          !Number.isInteger(predB) ||
-          predA < 0 ||
-          predB < 0 ||
-          predA === predB
-        ) {
-          return res.status(400).json({
-            error: "Nieprawidłowy typ serii.",
-            code: "server.badSeriesPick",
-          });
-        }
-
-        // ============================================
-        // VALID SERIES SCORE
-        // ============================================
-
-        if (bestOf === 3) {
-          const validBo3 =
-            (predA === 2 && (predB === 0 || predB === 1)) ||
-            (predB === 2 && (predA === 0 || predA === 1));
-
-          if (!validBo3) {
-            return res.status(400).json({
-              error: "BO3 series must be 2:0 / 2:1 / 1:2 / 0:2",
-            });
-          }
-        }
-
-        if (bestOf === 5) {
-          const validBo5 =
-            (predA === 3 && [0, 1, 2].includes(predB)) ||
-            (predB === 3 && [0, 1, 2].includes(predA));
-
-          if (!validBo5) {
-            return res.status(400).json({
-              error: "BO5 series must be 3:x or x:3",
-            });
-          }
-        }
-
-        // ============================================
-        // MAPS
-        // ============================================
-
-        mapPicks = Array.isArray(req.body.maps) ? req.body.maps : [];
-
-        const requiredMaps = predA + predB;
-
-        if (mapPicks.length !== requiredMaps) {
-          return res.status(400).json({
-            error:
-              `Dla wyniku ${predA}:${predB} wymagane są ` +
-              `${requiredMaps} mapy.`,
-          });
-        }
-
-        // ============================================
-        // UNIQUE MAP NUMBERS
-        // ============================================
-
-        const mapNumbers = mapPicks.map((map) => Number(map.map_no));
-
-        const uniqueMapNumbers = new Set(mapNumbers);
-
-        if (uniqueMapNumbers.size !== mapNumbers.length) {
-          return res.status(400).json({
-            error: "Numery map nie mogą się powtarzać.",
-            code: "server.mapNumbersUnique",
-          });
-        }
-
-        // ============================================
-        // MAP NUMBERS 1,2,3...
-        // ============================================
-
-        const expectedMapNumbers = Array.from(
-          {
-            length: mapPicks.length,
-          },
-          (_, index) => index + 1,
-        );
-
-        const actualMapNumbers = mapPicks
-          .map((map) => Number(map.map_no))
-          .sort((a, b) => a - b);
-
-        const hasValidMapNumbers = expectedMapNumbers.every(
-          (mapNo, index) => mapNo === actualMapNumbers[index],
-        );
-
-        if (!hasValidMapNumbers) {
-          return res.status(400).json({
-            error: "Numery map muszą być kolejne: 1, 2, 3...",
-            code: "server.mapNumbersSequential",
-          });
-        }
-
-        // ============================================
-        // MAP SCORE VALIDATION
-        // ============================================
-
-        for (const map of mapPicks) {
-          const mapNo = Number(map.map_no);
-
-          const exactA = Number(map.pred_exact_a);
-
-          const exactB = Number(map.pred_exact_b);
-
-          if (
-            !Number.isInteger(mapNo) ||
-            mapNo < 1 ||
-            mapNo > bestOf ||
-            !validateCs2Score(exactA, exactB)
-          ) {
-            return res.status(400).json({
-              error: `Nieprawidłowy wynik mapy ` + `${mapNo || "?"}.`,
-            });
-          }
-        }
-
-        // ============================================
-        // MAP WINNERS MUST MATCH SERIES
-        // ============================================
-
-        const winsA = mapPicks.filter(
-          (map) => Number(map.pred_exact_a) > Number(map.pred_exact_b),
-        ).length;
-
-        const winsB = mapPicks.filter(
-          (map) => Number(map.pred_exact_b) > Number(map.pred_exact_a),
-        ).length;
-
-        if (winsA !== predA || winsB !== predB) {
-          return res.status(400).json({
-            error: "Wyniki map nie zgadzają się z wynikiem serii.",
-            code: "server.mapsMismatch",
-          });
-        }
-
-        // ============================================
-        // SERIES CANNOT END TOO EARLY
-        // ============================================
-
-        if (!validateSeriesMapOrder(mapPicks, bestOf)) {
-          return res.status(400).json({
-            error: "Seria kończy się za wcześnie względem podanych map.",
-            code: "server.seriesEndsEarly",
-          });
-        }
-      }
-
-      // ============================================
-      // BO1
-      // ============================================
-      else {
-        const { winner, score_a, score_b } = req.body;
-
-        if (!["team_a", "team_b"].includes(winner)) {
-          return res.status(400).json({
-            error: "Nieprawidłowy zwycięzca.",
-            code: "server.badWinner",
-          });
-        }
-
-        const scoreA = Number(score_a);
-        const scoreB = Number(score_b);
-
-        if (!validateCs2Score(scoreA, scoreB)) {
-          return res.status(400).json({
-            error: "Nieprawidłowy wynik CS2.",
-            code: "server.badCs2Score",
-          });
-        }
-
-        if (
-          (winner === "team_a" && scoreA <= scoreB) ||
-          (winner === "team_b" && scoreB <= scoreA)
-        ) {
-          return res.status(400).json({
-            error: "Wybrany zwycięzca nie zgadza się z wynikiem.",
-            code: "server.winnerMismatch",
-          });
-        }
-
-        predA = winner === "team_a" ? 1 : 0;
-
-        predB = winner === "team_b" ? 1 : 0;
-
-        bo1ExactA = scoreA;
-        bo1ExactB = scoreB;
-      }
+      const { predA, predB, bo1ExactA, bo1ExactB, mapPicks } = wejscie;
 
       // ============================================
       // SAVE
       // ============================================
 
-      await runInTransaction(pool, async (conn) => {
-        await conn.query(
-          `
-            INSERT INTO match_predictions (
-              match_id,
-              guild_id,
-              event_id,
-              user_id,
-              pred_a,
-              pred_b,
-              pred_exact_a,
-              pred_exact_b
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-
-            ON DUPLICATE KEY UPDATE
-              pred_a = VALUES(pred_a),
-              pred_b = VALUES(pred_b),
-              pred_exact_a = VALUES(pred_exact_a),
-              pred_exact_b = VALUES(pred_exact_b),
-              updated_at = CURRENT_TIMESTAMP
-            `,
-          [
-            match.id,
-            match.guild_id,
-            match.event_id,
-            user_id,
-            predA,
-            predB,
-
-            bestOf === 1 ? bo1ExactA : null,
-
-            bestOf === 1 ? bo1ExactB : null,
-          ],
-        );
-
-        // ============================================
-        // BO3 / BO5 MAPS
-        // ============================================
-
-        if (bestOf > 1) {
-          await conn.query(
-            `
-              DELETE FROM match_map_predictions
-              WHERE guild_id = ?
-                AND event_id = ?
-                AND match_id = ?
-                AND user_id = ?
-              `,
-            [match.guild_id, match.event_id, match.id, user_id],
-          );
-
-          const values = mapPicks.map((map) => [
-            match.id,
-            match.guild_id,
-            match.event_id,
-            user_id,
-            Number(map.map_no),
-            Number(map.pred_exact_a),
-            Number(map.pred_exact_b),
-          ]);
-
-          if (values.length) {
-            await conn.query(
-              `
-                INSERT INTO match_map_predictions (
-                  match_id,
-                  guild_id,
-                  event_id,
-                  user_id,
-                  map_no,
-                  pred_exact_a,
-                  pred_exact_b
-                )
-                VALUES ?
-                `,
-              [values],
-            );
-          }
-        }
-
-        // ============================================
-        // BO1 CLEANUP
-        // ============================================
-
-        if (bestOf === 1) {
-          await conn.query(
-            `
-              DELETE FROM match_map_predictions
-              WHERE guild_id = ?
-                AND event_id = ?
-                AND match_id = ?
-                AND user_id = ?
-              `,
-            [match.guild_id, match.event_id, match.id, user_id],
-          );
-        }
+      await saveMatchPrediction({
+        pool,
+        runInTransaction,
+        match,
+        userId: user_id,
+        bestOf,
+        predA,
+        predB,
+        bo1ExactA,
+        bo1ExactB,
+        mapPicks,
       });
 
       // ============================================
