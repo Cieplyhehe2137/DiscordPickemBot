@@ -85,6 +85,12 @@ const TAKIE_SAME_NAPRAWDE = new Set([
   // i tak nie sprawdza.
   "adminPage.pickStats.phase.doubleelim",
 
+  // Podpowiedz w polu typu fazowego to NAZWY DRUZYN - "Heroic, Vitality,
+  // G2". Druzyny nazywaja sie tak samo w kazdym jezyku, wiec tlumaczyc
+  // nie ma czego, a sam ksztalt podpowiedzi (przecinki) jest tu
+  // istotniejszy niz slowa.
+  "adminUsers.pickFor.teamsPlaceholder",
+
   // "Exact" to slowo, ktore polska scena CS-a wziela z angielskiego i tak go
   // uzywa - a "Event" po niemiecku brzmi tak samo jak po polsku.
   "myStats.mapExact",

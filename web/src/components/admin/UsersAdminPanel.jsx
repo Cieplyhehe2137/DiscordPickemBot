@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+import AdminPhasePickForm from "./AdminPhasePickForm.jsx";
 import AdminPickForm from "./AdminPickForm.jsx";
 import Ladowanie from "../Ladowanie.jsx";
 import { getAdminUserAudit, searchAdminUsers } from "../../lib/api.js";
@@ -227,7 +228,7 @@ function GrupaFazy({ grupa }) {
 }
 
 /** Jedna faza: etap Swiss, Play-In, drabinka, playoffy albo MVP. */
-function FazaGracza({ faza }) {
+function FazaGracza({ faza, slug, userId, onZapisano }) {
   const t = useT();
 
   return (
@@ -265,6 +266,15 @@ function FazaGracza({ faza }) {
       {faza.groups.map((grupa) => (
         <GrupaFazy grupa={grupa} key={grupa.kind} />
       ))}
+
+      {/* Wpisanie typu fazowego za gracza. Pod grupami, bo to akcja rzadka
+          i nie powinna konkurować wzrokiem z tym, co gracz wskazał sam. */}
+      <AdminPhasePickForm
+        slug={slug}
+        userId={userId}
+        faza={faza}
+        onZapisano={onZapisano}
+      />
     </div>
   );
 }
@@ -472,7 +482,13 @@ function UsersAdminPanel({ slug }) {
 
                 <div className="ui-stack ui-stack--tight">
                   {fazyGracza.map((faza) => (
-                    <FazaGracza faza={faza} key={faza.key} />
+                    <FazaGracza
+                      faza={faza}
+                      key={faza.key}
+                      slug={slug}
+                      userId={wybrany.user_id}
+                      onZapisano={przeladujAudyt}
+                    />
                   ))}
                 </div>
               </>

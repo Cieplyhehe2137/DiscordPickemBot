@@ -43,11 +43,7 @@
 
 import { parseMatchPredictionBody } from "../lib/matchPredictionInput.js";
 import { saveMatchPrediction } from "../lib/matchPredictionStore.js";
-
-/** Identyfikator Discorda: same cyfry, 17-20 znaków. */
-function wygladaJakDiscordId(wartosc) {
-  return /^\d{17,20}$/.test(String(wartosc ?? ""));
-}
+import { wygladaJakDiscordId, znajdzNazweGracza } from "../lib/knownUser.js";
 
 /** Krótki opis typu do dziennika - mieści się w kolumnie na 64 znaki. */
 function doDziennika(matchId, userId, opis) {
@@ -131,25 +127,12 @@ export function registerAdminUserPickRoutes(
         // CZY ZNAMY TEGO GRACZA
         // ============================================
 
-        const nazwaZTypow = await findNameFromPicks(match.event_id, userId);
-
-        let nazwa = nazwaZTypow;
-
-        if (!nazwa) {
-          // Ktoś, kto logował się na stronie, ale jeszcze nie typował.
-          // user_profiles nie ma kolumny guild_id - wiersz jest wspólny.
-          const [[profil]] = await pool.query(
-            `
-            SELECT COALESCE(displayname, username) AS nazwa
-            FROM user_profiles
-            WHERE user_id = ?
-            LIMIT 1
-            `,
-            [userId],
-          );
-
-          nazwa = profil?.nazwa ?? null;
-        }
+        const nazwa = await znajdzNazweGracza({
+          pool,
+          findNameFromPicks,
+          eventId: match.event_id,
+          userId,
+        });
 
         if (!nazwa) {
           return res.status(404).json({
