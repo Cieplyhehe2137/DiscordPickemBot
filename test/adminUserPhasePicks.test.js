@@ -92,7 +92,16 @@ async function postaw({
           },
         }[faza],
       sprawdzTyp,
-      loadEventTeamNames: async () => DRUZYNY,
+      loadAllGuildTeamNames: async () => DRUZYNY,
+
+      // Wariant dla GRACZA, ktory odsiewa druzyny nieaktywne. Trasa admina
+      // nie ma prawa go dotknac - admin poprawia takze etapy zamkniete,
+      // a te z natury zawieraja druzyny, ktore juz odpadly.
+      loadEventTeamNames: async () => {
+        throw new Error(
+          "trasa admina siegnela po liste BEZ nieaktywnych druzyn",
+        );
+      },
       calculateScores: async (...a) => { slad.przeliczenia.push(a); },
       logTournamentAction: async (w) => { slad.dziennik.push(w); },
       findNameFromPicks: async () => nazwa,
@@ -482,6 +491,108 @@ test("MVP: kandydat musi istniec i byc aktywny w tym serwerze", async () => {
   assert.match(pytanie.sql, /guild_id = \?/);
   assert.match(pytanie.sql, /is_active = 1/);
   assert.ok(pytanie.params.includes(EVENT.guild_id));
+});
+
+/* ============================================================
+   DRUZYNY, KTORE JUZ ODPADLY
+   ============================================================ */
+
+test("lista dozwolonych druzyn OBEJMUJE nieaktywne", async (t) => {
+  // Gracz typuje biezacy etap, wiec jemu wystarcza druzyny aktywne.
+  // Admin poprawia takze etapy zamkniete - a typ na Swiss Stage 1 z natury
+  // zawiera druzyny, ktore dzis sa nieaktywne. Zmierzone na PGL Major
+  // Singapore 2026: z DZIESIECIU druzyn w typie gracza na pierwszy etap
+  // siedem bylo juz nieaktywnych, wiec zapis tego samego typu z powrotem
+  // konczyl sie odmowa.
+  //
+  // Atrapa `loadEventTeamNames` w postaw() rzuca wyjatkiem, wiec gdyby
+  // trasa po nia siegnela, ten test zapalilby sie na 500 zamiast 200.
+  const { uchwyt } = await postaw();
+
+  const w = await wywolaj(uchwyt, {
+    params: { slug: "pgl", userId: GRACZ, phase: "stage1" },
+    body: SWISS_OK,
+  });
+
+  assert.equal(w.status, 200, "typ z pelnej listy ma przejsc");
+
+  t.diagnostic("trasa uzyla listy z nieaktywnymi");
+});
+
+test("literowke nadal lapie", async () => {
+  // Rozluznienie dotyczy WYLACZNIE flagi `active`. Nazwa spoza slownika
+  // druzyn serwera jest dalej odrzucana - i to jest jedyny blad, ktory ta
+  // kontrola moze zlapac.
+  const { uchwyt } = await postaw();
+
+  const w = await wywolaj(uchwyt, {
+    params: { slug: "pgl", userId: GRACZ, phase: "stage1" },
+    body: { ...SWISS_OK, x3_0: ["Heroic", "Hero1c"] },
+  });
+
+  assert.equal(w.status, 400);
+  assert.equal(w.dane.code, "server.teamsNotInEvent");
+  assert.match(w.dane.teams, /Hero1c/);
+});
+
+test("slownik serwera: bez filtra `active` i bez rosteru turnieju", async () => {
+  // Sam pomocnik, bez trasy.
+  //
+  // DWA ZAWEZENIA, KTORYCH TU BYC NIE MOZE - obu probowalem po kolei
+  // i obu nauczyl mnie pomiar na produkcji:
+  //
+  //   `active = 1`   bo ta flaga gasnie po odpadnieciu druzyny;
+  //   `event_teams`  bo roster turnieju jest PRZYCINANY w miare odpadania
+  //                  (16 druzyn przy 34 w slowniku serwera), wiec typ
+  //                  z pierwszego etapu Swiss w nim nie mieszka.
+  //
+  // Pierwsza moja poprawka celowala wylacznie w `active` i nic nie dala,
+  // bo turniej roster MA i zapas nigdy nie byl wolany.
+  const { loadAllGuildTeamNames } = require("../utils/loadEventTeams");
+
+  const zapytania = [];
+
+  const pool = {
+    async query(sql, params) {
+      zapytania.push({ sql, params });
+
+      return [[{ name: "Heroic" }, { name: "Vitality" }]];
+    },
+  };
+
+  const nazwy = await loadAllGuildTeamNames(pool, "1161660208951607397");
+
+  assert.deepEqual(nazwy, ["Heroic", "Vitality"]);
+
+  assert.equal(zapytania.length, 1, "jedno zapytanie, bez rosteru turnieju");
+
+  const sql = zapytania[0].sql;
+
+  assert.doesNotMatch(
+    sql,
+    /active\s*=\s*1/,
+    "filtr `active` odsiewa odpadle druzyny - czyli zmiana nic nie daje",
+  );
+
+  assert.doesNotMatch(
+    sql,
+    /event_teams/,
+    "roster turnieju jest przyciety - typ z zamknietego etapu w nim nie ma",
+  );
+
+  assert.match(sql, /FROM\s+teams/);
+  assert.deepEqual(zapytania[0].params, ["1161660208951607397"]);
+});
+
+test("slownik serwera wymaga identyfikatora serwera", async () => {
+  // Bez guild_id zapytanie oddaloby druzyny WSZYSTKICH spolecznosci -
+  // a serwis obsluguje dwie.
+  const { loadAllGuildTeamNames } = require("../utils/loadEventTeams");
+
+  await assert.rejects(
+    () => loadAllGuildTeamNames({ query: async () => [[]] }, null),
+    /guildId/,
+  );
 });
 
 test("MVP: identyfikator kandydata musi byc liczba", async () => {

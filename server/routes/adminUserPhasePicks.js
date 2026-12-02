@@ -70,7 +70,7 @@ export function registerAdminUserPhasePickRoutes(
     guildIdFromEventSlug,
     getPhaseLimits,
     sprawdzTyp,
-    loadEventTeamNames,
+    loadAllGuildTeamNames,
     calculateScores,
     logTournamentAction,
     findNameFromPicks,
@@ -253,14 +253,27 @@ export function registerAdminUserPhasePickRoutes(
           if (blad) return res.status(400).json(blad);
         }
 
-        // --- czy te drużyny w ogóle grają w tym turnieju ---
+        // --- czy serwer w ogóle zna te drużyny ---
+        //
+        // SŁOWNIK CAŁEGO SERWERA, nie roster turnieju - inaczej niż u gracza.
+        //
+        // Gracz typuje bieżący etap, więc jego lista jest słusznie wąska.
+        // Admin poprawia także etapy zamknięte, a typ na pierwszy etap Swiss
+        // z natury zawiera drużyny, których w turnieju już nie ma.
+        //
+        // Zmierzone na PGL Major Singapore 2026 (2026-12-02): roster
+        // turnieju w `event_teams` ma 16 drużyn, bo jest PRZYCINANY w miarę
+        // odpadania; typ gracza na Stage 1 ma 10 drużyn, z czego OSIEM jest
+        // poza tym rosterem - a wszystkie dziesięć siedzi w słowniku
+        // serwera. Zapis tego samego typu z powrotem kończył się więc
+        // odmową, choć gracz wpisał go legalnie przy otwartym etapie.
+        //
+        // Literówkę ta kontrola nadal łapie - i to jest jedyny błąd, który
+        // lista nazw może złapać.
 
         const wszystkie = grupy.flatMap((g) => wybory[g]);
 
-        const dozwolone = await loadEventTeamNames(pool, {
-          eventId: event.id,
-          guildId: event.guild_id,
-        });
+        const dozwolone = await loadAllGuildTeamNames(pool, event.guild_id);
 
         const obce = [...new Set(wszystkie)].filter(
           (team) => !dozwolone.includes(team),
