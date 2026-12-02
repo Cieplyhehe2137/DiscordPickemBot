@@ -1,8 +1,7 @@
-const { PermissionFlagsBits } = require("discord.js");
-
 const { publishPickemPanel } = require("../../utils/pickemPanelPublisher");
 
 const { withGuild } = require("../../utils/guildContext");
+const hasAdminPerms = require("../../utils/canManageGuild");
 
 module.exports = async (interaction) => {
   if (!interaction.isStringSelectMenu()) {
@@ -28,12 +27,7 @@ module.exports = async (interaction) => {
     });
   }
 
-  const perms = interaction.memberPermissions;
-
-  if (
-    !perms?.has(PermissionFlagsBits.ManageGuild) &&
-    !perms?.has(PermissionFlagsBits.Administrator)
-  ) {
+  if (!hasAdminPerms(interaction)) {
     return interaction.editReply({
       content: "🚫 Nie masz uprawnień do utworzenia panelu.",
     });

@@ -2,22 +2,13 @@ const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { withGuild } = require("../../utils/guildContext");
 const adminState = require("../../utils/matchAdminState");
 const { logError } = require("../../utils/logger");
 const { getMatchById } = require("../../utils/matchesStore");
-
-function hasAdminPerms(interaction) {
-  const perms = interaction.memberPermissions;
-
-  return (
-    perms?.has(PermissionFlagsBits.Administrator) ||
-    perms?.has(PermissionFlagsBits.ManageGuild)
-  );
-}
+const hasAdminPerms = require("../../utils/canManageGuild");
 
 module.exports = async function matchAdminMatchSelect(interaction) {
   try {

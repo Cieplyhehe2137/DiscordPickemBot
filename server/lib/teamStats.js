@@ -1,4 +1,5 @@
 import { normalizeTeamName, teamKey } from "./teamLogos.js";
+import { numberOrNull as liczbaAlbo } from "./num.js";
 
 // Statystyki drużyn: bilans meczów i to, jak obstawia je społeczność.
 //
@@ -16,16 +17,6 @@ import { normalizeTeamName, teamKey } from "./teamLogos.js";
 // da się zsumować. Typy na awans z faz leżą w bazie jako listy tekstowe
 // ("B8, BetBoom") i policzenie ich wymagałoby rozbioru każdego wiersza
 // każdego gracza - to osobna robota, nie skutek uboczny tej.
-
-function liczbaAlbo(wartosc, zapasowa = null) {
-  if (wartosc === null || wartosc === undefined || wartosc === "") {
-    return zapasowa;
-  }
-
-  const n = Number(wartosc);
-
-  return Number.isFinite(n) ? n : zapasowa;
-}
 
 function pustaDruzyna(nazwa) {
   return {

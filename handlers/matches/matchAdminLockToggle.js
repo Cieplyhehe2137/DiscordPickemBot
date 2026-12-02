@@ -1,18 +1,10 @@
 // handlers/matchAdminLockToggle.js
 
-const { PermissionFlagsBits } = require("discord.js");
 const { withGuild } = require("../../utils/guildContext");
 const { getMatchById, setMatchLock } = require("../../utils/matchesStore");
 const { logInfo, logError } = require("../../utils/logger");
 const { isMatchLocked } = require("../../utils/matchLock");
-
-function hasAdminPerms(interaction) {
-  const perms = interaction.memberPermissions;
-  return (
-    perms?.has(PermissionFlagsBits.Administrator) ||
-    perms?.has(PermissionFlagsBits.ManageGuild)
-  );
-}
+const hasAdminPerms = require("../../utils/canManageGuild");
 
 module.exports = async function matchAdminLockToggle(interaction) {
   try {

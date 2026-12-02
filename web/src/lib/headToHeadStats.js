@@ -8,13 +8,7 @@
 //     Brak miejsca nie jest miejscem zerowym, więc nie może wygrywać
 //     z prawdziwym miejscem tylko dlatego, że zero jest małe.
 
-function liczbaAlbo(wartosc) {
-  if (wartosc === null || wartosc === undefined || wartosc === "") return null;
-
-  const n = Number(wartosc);
-
-  return Number.isFinite(n) ? n : null;
-}
+import { numberOrNull as liczbaAlbo } from "./num.js";
 
 /**
  * Zwraca "a", "b" albo null przy remisie i przy braku danych po obu stronach.

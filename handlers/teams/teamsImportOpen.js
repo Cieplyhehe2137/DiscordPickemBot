@@ -4,8 +4,9 @@ const {
   TextInputBuilder,
   TextInputStyle,
   ActionRowBuilder,
-  PermissionFlagsBits,
 } = require("discord.js");
+
+const isAdmin = require("../../utils/isAdmin");
 
 module.exports = async function teamsImportOpen(interaction) {
   // tylko serwer
@@ -17,7 +18,7 @@ module.exports = async function teamsImportOpen(interaction) {
   }
 
   // tylko admin
-  if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) {
+  if (!isAdmin(interaction)) {
     return interaction.reply({
       content: "⛔ Tylko administracja.",
       ephemeral: true,

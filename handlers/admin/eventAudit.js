@@ -3,16 +3,12 @@ const {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { withGuild } = require("../../utils/guildContext");
 const { getActiveEventId } = require("../../utils/getOpenEventId");
 const { logError } = require("../../utils/logger");
-
-function isAdmin(interaction) {
-  return interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
-}
+const isAdmin = require("../../utils/isAdmin");
 
 function getMatchLabel(match) {
   const number = match.match_no ?? match.id;

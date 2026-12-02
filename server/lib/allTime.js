@@ -29,15 +29,7 @@
 // Nikogo to nie wyklucza na stałe - do wejścia brakuje jednego turnieju.
 // Strona ma to powiedzieć wprost, zamiast po cichu pomijać 85% graczy.
 
-function liczbaAlbo(wartosc, zapasowa = 0) {
-  if (wartosc === null || wartosc === undefined || wartosc === "") {
-    return zapasowa;
-  }
-
-  const n = Number(wartosc);
-
-  return Number.isFinite(n) ? n : zapasowa;
-}
+import { numberOrZero as liczbaAlbo } from "./num.js";
 
 /**
  * Górny procent stawki dla jednego startu.

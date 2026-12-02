@@ -24,6 +24,13 @@ const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { odmien, druzyny } = require("../../utils/odmiana");
 const { setMvpSession } = require("../../utils/mvpFlowSession");
 
+// Ta sama funkcja stala tu we wlasnej kopii pod nazwa loadMvpCandidates.
+// Zapytanie bylo identyczne co do znaku, a dwa inne handlery MVP juz
+// braly wersje z repozytorium.
+const {
+  getActiveMvpCandidates: loadMvpCandidates,
+} = require("../../utils/mvpRepository");
+
 const MVP_PAGE_SIZE = 25;
 
 // ======================================================
@@ -34,21 +41,6 @@ const MVP_PAGE_SIZE = 25;
 // ======================================================
 // MVP
 // ======================================================
-
-async function loadMvpCandidates(pool, guildId) {
-  const [rows] = await pool.query(
-    `
-    SELECT id, nickname, team_name
-    FROM mvp_candidates
-    WHERE guild_id = ?
-      AND is_active = 1
-    ORDER BY nickname ASC
-    `,
-    [guildId],
-  );
-
-  return rows;
-}
 
 function buildMvpRows(mvpCandidates, page = 0) {
   const totalPages = Math.ceil(mvpCandidates.length / MVP_PAGE_SIZE);

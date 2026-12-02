@@ -1,6 +1,6 @@
 const { withGuild } = require("../../utils/guildContext");
 
-const { makeSlug } = require("../../utils/pickemAutoStart");
+const makeSlug = require("../../utils/makeSlug");
 
 const { phaseMenu } = require("./autoStartEventSelect");
 

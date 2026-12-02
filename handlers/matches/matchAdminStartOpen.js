@@ -3,7 +3,6 @@ const {
   TextInputBuilder,
   TextInputStyle,
   ActionRowBuilder,
-  PermissionFlagsBits,
 } = require("discord.js");
 
 const { logError } = require("../../utils/logger");
@@ -11,14 +10,7 @@ const adminState = require("../../utils/matchAdminState");
 const { withGuild } = require("../../utils/guildContext");
 const { DEFAULT_ZONE, formatStartLocal } = require("../../utils/matchLock");
 const { getMatchById } = require("../../utils/matchesStore");
-
-function hasAdminPerms(interaction) {
-  const perms = interaction.memberPermissions;
-  return (
-    perms?.has(PermissionFlagsBits.Administrator) ||
-    perms?.has(PermissionFlagsBits.ManageGuild)
-  );
-}
+const hasAdminPerms = require("../../utils/canManageGuild");
 
 module.exports = async function matchAdminStartOpen(interaction) {
   try {

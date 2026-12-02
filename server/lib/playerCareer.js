@@ -27,16 +27,7 @@
 import { buildAllTime } from "./allTime.js";
 import { normalizeTeamName, teamKey } from "./teamLogos.js";
 import { buildPlayerHistory } from "./playerHistory.js";
-
-function liczbaAlbo(wartosc, zapasowa = null) {
-  if (wartosc === null || wartosc === undefined || wartosc === "") {
-    return zapasowa;
-  }
-
-  const n = Number(wartosc);
-
-  return Number.isFinite(n) ? n : zapasowa;
-}
+import { numberOrNull as liczbaAlbo } from "./num.js";
 
 /**
  * Dorobek gracza: podsumowanie i lista startów.

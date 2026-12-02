@@ -3,13 +3,11 @@ const { logError } = require("../../utils/logger");
 const teamsState = require("../../utils/teamsState");
 const { toggleTeamActive } = require("../../utils/teamsStore");
 const openTeamsManager = require("./openTeamsManager");
-const { PermissionFlagsBits } = require("discord.js");
+const isAdmin = require("../../utils/isAdmin");
 
 module.exports = async function teamsToggle(interaction) {
   try {
-    if (
-      !interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)
-    ) {
+    if (!isAdmin(interaction)) {
       return interaction.reply({
         content: "⛔ Tylko administracja.",
         ephemeral: true,

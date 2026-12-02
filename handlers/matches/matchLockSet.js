@@ -1,19 +1,11 @@
-const { PermissionFlagsBits } = require("discord.js");
-
 const { withGuild } = require("../../utils/guildContext");
 
 const { logInfo, logError } = require("../../utils/logger");
-
-function isAdmin(interaction) {
-  return (
-    interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) ||
-    interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)
-  );
-}
+const hasAdminPerms = require("../../utils/canManageGuild");
 
 module.exports = async function matchLockSet(interaction) {
   try {
-    if (!isAdmin(interaction)) {
+    if (!hasAdminPerms(interaction)) {
       return interaction.reply({
         content: "⛔ Brak uprawnień.",
         ephemeral: true,

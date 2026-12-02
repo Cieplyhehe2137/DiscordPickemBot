@@ -18,6 +18,8 @@
 //    a nie o frekwencji. Liczymy osobno jedno i drugie, bo admin pyta
 //    o oba naraz ("ile typow" i "ilu ludzi").
 
+import { numberOrNull as liczbaAlboNull } from "./num.js";
+
 /**
  * Nazwy druzyn z kolumny tekstowej.
  *
@@ -38,14 +40,6 @@ export function rozbijNazwy(tekst) {
  * NULL, ale pred_exact_a/pred_exact_b juz nie, a pomylka wyglada w tabeli
  * jak zwykly glos.
  */
-function liczbaAlboNull(wartosc) {
-  if (wartosc === null || wartosc === undefined || wartosc === "") return null;
-
-  const n = Number(wartosc);
-
-  return Number.isFinite(n) ? n : null;
-}
-
 /**
  * Licznik druzyn scalajacy warianty pisowni.
  */

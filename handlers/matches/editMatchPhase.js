@@ -12,36 +12,7 @@ const { withGuild } = require("../../utils/guildContext");
 const { logError } = require("../../utils/logger");
 
 const { matchPhaseOptions } = require("../../utils/matchPhases");
-
-function formatDateForInput(value) {
-  if (!value) {
-    return "";
-  }
-
-  const utcDate = new Date(String(value).replace(" ", "T") + "Z");
-
-  if (Number.isNaN(utcDate.getTime())) {
-    return "";
-  }
-
-  const formatter = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Europe/Warsaw",
-
-    year: "numeric",
-
-    month: "2-digit",
-
-    day: "2-digit",
-
-    hour: "2-digit",
-
-    minute: "2-digit",
-
-    hourCycle: "h23",
-  });
-
-  return formatter.format(utcDate).replace(",", "");
-}
+const formatDateForInput = require("../../utils/formatDateForInput");
 
 module.exports = async function editMatchPhase(interaction) {
   try {

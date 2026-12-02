@@ -1,7 +1,6 @@
 // handlers/submitDoubleElimResultsDropdown.js
 
 const { logInfo, logError, logger } = require("../../utils/logger");
-const { PermissionFlagsBits } = require("discord.js");
 const { withGuild } = require("../../utils/guildContext");
 const {
   getDraft,
@@ -11,6 +10,7 @@ const {
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
 const { runInTransaction } = require("../../utils/runInTransaction");
+const isAdmin = require("../../utils/isAdmin");
 
 const NAMESPACE = "doubleelim-results";
 const getCache = (key) => getDraft(NAMESPACE, key);
@@ -22,10 +22,6 @@ const ID_MAP = {
   official_doubleelim_upper_final_b: "upper_final_b",
   official_doubleelim_lower_final_b: "lower_final_b",
 };
-
-function isAdmin(interaction) {
-  return interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
-}
 
 module.exports = async (interaction) => {
   try {
