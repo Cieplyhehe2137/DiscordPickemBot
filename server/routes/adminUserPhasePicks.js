@@ -102,7 +102,7 @@ export function registerAdminUserPhasePickRoutes(
         // ============================================
 
         const [[event]] = await pool.query(
-          "SELECT id, guild_id, name FROM events WHERE slug = ? LIMIT 1",
+          "SELECT id, guild_id, name, is_archived FROM events WHERE slug = ? LIMIT 1",
           [slug],
         );
 
@@ -204,7 +204,10 @@ export function registerAdminUserPhasePickRoutes(
             gracz: { user_id: String(userId), nazwa },
             faza: "mvp",
             prediction: { candidate_id: candidateId, nickname: kandydat.nickname },
+
+            // MVP punktuje sie przy oglaszaniu wyniku MVP, nie tutaj.
             punktyPrzeliczone: false,
+            zarchiwizowany: Number(event.is_archived) === 1,
           });
         }
 
@@ -348,7 +351,19 @@ export function registerAdminUserPhasePickRoutes(
           [event.id, ...(opis.stage ? [opis.stage] : [])],
         );
 
-        const przeliczone = Boolean(wynikFazy);
+        // NIE NA TURNIEJU ZARCHIWIZOWANYM. calculateScores przelicza punkty
+        // faz CAŁEGO turnieju i przebudowuje klasyfikację - a klasyfikacje
+        // zakończonych turniejów nie odtwarzają się dziś ze swoich źródeł.
+        // Zmierzone na IEM Cologne: zapisana tabela różni się od przeliczonej
+        // o 108 punktów. Przeliczenie przy okazji jednego typu podmieniłoby
+        // zapisane wyniki wyliczonymi i ruszyło miejsca ludziom, których ten
+        // typ w ogóle nie dotyczy.
+        //
+        // Typ zapisuje się normalnie - nikt po prostu nie dostaje za niego
+        // punktów, a odpowiedź mówi o tym wprost.
+        const zarchiwizowany = Number(event.is_archived) === 1;
+
+        const przeliczone = Boolean(wynikFazy) && !zarchiwizowany;
 
         if (przeliczone) {
           await calculateScores(event.guild_id, event.id);
@@ -360,6 +375,7 @@ export function registerAdminUserPhasePickRoutes(
           faza: phase,
           prediction: wybory,
           punktyPrzeliczone: przeliczone,
+          zarchiwizowany,
         });
       } catch (err) {
         console.error("ADMIN PHASE PICK FOR USER ERROR:", err);

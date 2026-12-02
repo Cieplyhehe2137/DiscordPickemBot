@@ -415,6 +415,7 @@ const plAdmin = {
   "adminUsers.pickFor.cancel": "Anuluj",
   "adminUsers.pickFor.saved": "Zapisano typ gracza {kto}: {wynik}.",
   "adminUsers.pickFor.recalculated": "Punkty i klasyfikacja przeliczone.",
+  "adminUsers.pickFor.archived": "Turniej jest zakończony, więc punkty NIE zostały przeliczone - typ zapisał się, ale nikt nie dostaje za niego punktów.",
   "adminUsers.pickFor.failed": "Nie udało się zapisać typu.",
   "adminUsers.exactScore": "Dokładny",
   "adminUsers.onlyPicked": "Tylko wytypowane",

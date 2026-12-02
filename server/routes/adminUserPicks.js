@@ -101,7 +101,8 @@ export function registerAdminUserPickRoutes(
             m.best_of,
             m.team_a,
             m.team_b,
-            m.match_no
+            m.match_no,
+            e.is_archived
           FROM matches m
           JOIN events e
             ON e.id = m.event_id
@@ -217,6 +218,18 @@ export function registerAdminUserPickRoutes(
         // Mecz z wynikiem ma już policzone punkty wszystkich, którzy typowali
         // przed zamknięciem. Nowy typ nie dołoży się do nich sam - punkty
         // powstają przy wpisywaniu wyniku, nie przy typowaniu.
+        //
+        // ALE NIE NA TURNIEJU ZARCHIWIZOWANYM. recalculateMatchPoints woła
+        // rebuildEventLeaderboard, czyli przelicza CAŁĄ klasyfikację turnieju
+        // od nowa - a klasyfikacje zakończonych turniejów nie odtwarzają się
+        // dziś ze swoich źródeł. Zmierzone na IEM Cologne: zapisana tabela
+        // różni się od przeliczonej o 108 punktów. Przeliczenie przy okazji
+        // wpisania jednego typu podmieniłoby zapisane wyniki wyliczonymi
+        // i ruszyło miejsca ludziom, których ten typ w ogóle nie dotyczy.
+        //
+        // Typ zapisuje się normalnie - zmienia się tylko to, że nikt nie
+        // dostaje za niego punktów. Odpowiedź mówi o tym wprost, żeby panel
+        // mógł to pokazać, a nie żeby admin się domyślał.
 
         const [[wynik]] = await pool.query(
           `
@@ -230,7 +243,9 @@ export function registerAdminUserPickRoutes(
           [match.guild_id, match.event_id, match.id],
         );
 
-        const przeliczone = Boolean(wynik);
+        const zarchiwizowany = Number(match.is_archived) === 1;
+
+        const przeliczone = Boolean(wynik) && !zarchiwizowany;
 
         if (przeliczone) {
           await recalculateMatchPoints(
@@ -280,6 +295,9 @@ export function registerAdminUserPickRoutes(
 
           // Mówi panelowi, czy klasyfikacja właśnie się zmieniła.
           punktyPrzeliczone: przeliczone,
+
+          // ...i czy NIE zmieniła się dlatego, że turniej jest zamknięty.
+          zarchiwizowany,
         });
       } catch (err) {
         console.error("ADMIN PICK FOR USER ERROR:", err);
