@@ -121,4 +121,54 @@ async function loadEventTeamNames(pool, opcje) {
   return rows.map((r) => r.name);
 }
 
-module.exports = { loadEventTeamRows, loadEventTeamNames };
+/**
+ * KAZDA nazwa druzyny, jaka ten serwer zna - razem z tymi, ktore odpadly
+ * i z tymi, ktorych nie ma w rosterze biezacego turnieju.
+ *
+ * PO CO, SKORO JEST loadEventTeamNames. Tamta odpowiada na pytanie "co
+ * mozna wybrac TERAZ" i obie jej drogi zawezaja: roster turnieju jest
+ * PRZYCINANY w miare odpadania druzyn, a zapas filtruje po `active = 1`.
+ * Dla gracza typujacego biezacy etap to jest poprawne.
+ *
+ * Dla ADMINISTRATORA wpisujacego typ za kogos - nie. On poprawia takze
+ * etapy zamkniete, a typ na pierwszy etap Swiss z natury zawiera druzyny,
+ * ktorych dzis w turnieju nie ma.
+ *
+ * ZMIERZONE NA PGL MAJOR SINGAPORE 2026 (2026-12-02):
+ *
+ *   event_teams turnieju      16 druzyn   (przyciety do biezacego etapu)
+ *   teams serwera             34 druzyny  (16 aktywnych, 18 nie)
+ *   typ gracza na Stage 1     10 druzyn, z czego 8 POZA event_teams
+ *                             - i wszystkie 10 w slowniku serwera
+ *
+ * Czyli zapis tego samego typu z powrotem konczyl sie odmowa "te druzyny
+ * nie naleza do tego turnieju", choc gracz wpisal go legalnie, gdy etap
+ * byl otwarty.
+ *
+ * CO TA KONTROLA NADAL LAPIE, i po co w ogole zostaje: literowke. Nazwa
+ * spoza slownika serwera jest dalej odrzucana - i to jest jedyny blad,
+ * ktory lista nazw moze zlapac.
+ */
+async function loadAllGuildTeamNames(pool, guildId) {
+  if (!guildId) {
+    throw new Error("loadAllGuildTeamNames: guildId jest wymagane");
+  }
+
+  const [rows] = await pool.query(
+    `
+    SELECT name
+    FROM teams
+    WHERE guild_id = ?
+    ORDER BY name ASC
+    `,
+    [guildId],
+  );
+
+  return rows.filter((r) => r && r.name).map((r) => r.name);
+}
+
+module.exports = {
+  loadEventTeamRows,
+  loadEventTeamNames,
+  loadAllGuildTeamNames,
+};

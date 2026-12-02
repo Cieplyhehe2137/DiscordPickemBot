@@ -137,6 +137,7 @@ const { getOpenEventId } = require("../utils/getOpenEventId");
 const exportClassification = require("../handlers/admin/exportClassification");
 const {
   loadEventTeamNames,
+  loadAllGuildTeamNames,
   loadEventTeamRows,
 } = require("../utils/loadEventTeams");
 const { getCurrentSwissResults } = require("../utils/swissRepository");
@@ -787,7 +788,7 @@ registerAdminUserPhasePickRoutes(app, {
   guildIdFromEventSlug,
   getPhaseLimits,
   sprawdzTyp,
-  loadEventTeamNames,
+  loadAllGuildTeamNames,
   calculateScores,
   logTournamentAction,
   findNameFromPicks,
