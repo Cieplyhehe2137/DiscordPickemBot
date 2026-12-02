@@ -260,6 +260,13 @@ function AdminPickForm({ slug, userId, mecz, onZapisano }) {
               serwer przelicza mecz i przebudowuje klasyfikację. Admin ma
               o tym wiedzieć, bo właśnie zmieniła się czyjaś pozycja. */}
           {udane.punktyPrzeliczone && t("adminUsers.pickFor.recalculated")}
+
+          {/* Turniej zamknięty: typ zapisany, ale punktów nikt za niego
+              nie dostaje. Klasyfikacje zakończonych turniejów nie
+              odtwarzają się ze swoich źródeł (IEM Cologne: 108 punktów
+              różnicy), więc przeliczenie ruszyłoby miejsca ludziom,
+              których ten typ nie dotyczy. */}
+          {udane.zarchiwizowany && t("adminUsers.pickFor.archived")}
         </p>
       )}
 

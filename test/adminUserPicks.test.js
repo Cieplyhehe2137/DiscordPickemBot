@@ -38,6 +38,7 @@ const MECZ = {
   team_a: "Heroic",
   team_b: "Imperial",
   match_no: 64,
+  is_archived: 0,
 };
 
 const GRACZ = "461851082570596352";
@@ -418,6 +419,37 @@ test("mecz z wynikiem: punkty sa przeliczane", async () => {
   assert.equal(eventId, MECZ.event_id);
   assert.equal(matchId, MECZ.id);
   assert.equal(bestOf, 3);
+});
+
+test("turniej zarchiwizowany: typ zapisany, punkty NIE przeliczone", async () => {
+  // recalculateMatchPoints wola rebuildEventLeaderboard, czyli przelicza
+  // CALA klasyfikacje turnieju od nowa - a klasyfikacje turniejow
+  // zakonczonych nie odtwarzaja sie dzis ze swoich zrodel. Zmierzone na
+  // IEM Cologne: zapisana tabela rozni sie od przeliczonej o 108 punktow.
+  //
+  // Przeliczenie przy okazji jednego typu podmieniloby zapisane wyniki
+  // wyliczonymi i ruszylo miejsca ludziom, ktorych ten typ nie dotyczy.
+  const { uchwyt, slad } = await postaw({
+    mecz: { ...MECZ, is_archived: 1 },
+    jestWynik: true,
+  });
+
+  const w = await wywolaj(uchwyt, {
+    params: { slug: "pgl", userId: GRACZ, matchId: "604" },
+    body: TYP_BO3,
+  });
+
+  assert.equal(w.status, 200, "typ ma sie zapisac mimo archiwum");
+
+  assert.ok(
+    slad.zapisy.some((z) => z.sql.includes("INSERT INTO match_predictions")),
+    "typ nie zostal zapisany",
+  );
+
+  assert.deepEqual(slad.przeliczenia, [], "klasyfikacja ruszona mimo archiwum");
+
+  assert.equal(w.dane.punktyPrzeliczone, false);
+  assert.equal(w.dane.zarchiwizowany, true, "panel ma o tym powiedziec");
 });
 
 test("mecz bez wyniku: nie ma czego przeliczac", async () => {

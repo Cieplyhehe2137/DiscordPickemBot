@@ -415,6 +415,7 @@ const ruAdmin = {
   "adminUsers.pickFor.cancel": "Отмена",
   "adminUsers.pickFor.saved": "Прогноз игрока {kto} сохранён: {wynik}.",
   "adminUsers.pickFor.recalculated": "Очки и таблица пересчитаны.",
+  "adminUsers.pickFor.archived": "Турнир завершён, поэтому очки НЕ пересчитывались - прогноз сохранён, но очков не приносит.",
   "adminUsers.pickFor.failed": "Не удалось сохранить прогноз.",
   "adminUsers.exactScore": "Точный",
   "adminUsers.onlyPicked": "Только спрогнозированные",

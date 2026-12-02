@@ -31,7 +31,12 @@ const { sprawdzTyp } = require("../utils/eventPickemConfig");
 
 const MODUL = "../server/routes/adminUserPhasePicks.js";
 
-const EVENT = { id: 102, guild_id: "1161660208951607397", name: "PGL" };
+const EVENT = {
+  id: 102,
+  guild_id: "1161660208951607397",
+  name: "PGL",
+  is_archived: 0,
+};
 const GRACZ = "461851082570596352";
 const ADMIN = "999000111222333444";
 
@@ -436,6 +441,34 @@ test("wynik fazy oglosozny: punkty przeliczone", async () => {
 
   assert.equal(w.dane.punktyPrzeliczone, true);
   assert.deepEqual(slad.przeliczenia, [[EVENT.guild_id, EVENT.id]]);
+});
+
+test("turniej zarchiwizowany: typ zapisany, punkty NIE przeliczone", async () => {
+  // calculateScores przelicza punkty faz CALEGO turnieju i przebudowuje
+  // klasyfikacje. Przy turnieju zakonczonym to znaczy: podmien zapisane
+  // wyniki wyliczonymi. Zmierzone na IEM Cologne - 108 punktow roznicy -
+  // wiec wpisanie jednego typu ruszyloby miejsca calej stawce.
+  const { uchwyt, slad } = await postaw({
+    event: { ...EVENT, is_archived: 1 },
+    jestWynikFazy: true,
+  });
+
+  const w = await wywolaj(uchwyt, {
+    params: { slug: "pgl", userId: GRACZ, phase: "stage1" },
+    body: SWISS_OK,
+  });
+
+  assert.equal(w.status, 200, "typ ma sie zapisac mimo archiwum");
+
+  assert.ok(
+    slad.sql.some((q) => q.sql.includes("INSERT INTO")),
+    "typ nie zostal zapisany",
+  );
+
+  assert.deepEqual(slad.przeliczenia, [], "klasyfikacja ruszona mimo archiwum");
+
+  assert.equal(w.dane.punktyPrzeliczone, false);
+  assert.equal(w.dane.zarchiwizowany, true, "panel ma o tym powiedziec");
 });
 
 test("brak wyniku fazy: nie ma czego przeliczac", async () => {

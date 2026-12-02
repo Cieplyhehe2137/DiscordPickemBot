@@ -415,6 +415,7 @@ const ukAdmin = {
   "adminUsers.pickFor.cancel": "Скасувати",
   "adminUsers.pickFor.saved": "Прогноз гравця {kto} збережено: {wynik}.",
   "adminUsers.pickFor.recalculated": "Очки й таблицю перераховано.",
+  "adminUsers.pickFor.archived": "Турнір завершено, тому очки НЕ перераховувалися - прогноз збережено, але очок він не дає.",
   "adminUsers.pickFor.failed": "Не вдалося зберегти прогноз.",
   "adminUsers.exactScore": "Точний",
   "adminUsers.onlyPicked": "Лише спрогнозовані",

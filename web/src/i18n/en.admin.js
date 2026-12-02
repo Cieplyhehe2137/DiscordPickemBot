@@ -408,6 +408,7 @@ const enAdmin = {
   "adminUsers.pickFor.cancel": "Cancel",
   "adminUsers.pickFor.saved": "Saved {kto}'s pick: {wynik}.",
   "adminUsers.pickFor.recalculated": "Points and standings recalculated.",
+  "adminUsers.pickFor.archived": "The tournament is finished, so points were NOT recalculated - the pick is saved, but it scores nothing.",
   "adminUsers.pickFor.failed": "Could not save the pick.",
   "adminUsers.exactScore": "Exact",
   "adminUsers.onlyPicked": "Picked only",

@@ -224,6 +224,13 @@ function AdminPhasePickForm({ slug, userId, faza, onZapisano }) {
             kto: udane.gracz?.nazwa ?? "",
           })}{" "}
           {udane.punktyPrzeliczone && t("adminUsers.pickFor.recalculated")}
+
+          {/* Turniej zamknięty: typ zapisany, ale punktów nikt za niego
+              nie dostaje. Klasyfikacje zakończonych turniejów nie
+              odtwarzają się ze swoich źródeł (IEM Cologne: 108 punktów
+              różnicy), więc przeliczenie ruszyłoby miejsca ludziom,
+              których ten typ nie dotyczy. */}
+          {udane.zarchiwizowany && t("adminUsers.pickFor.archived")}
         </p>
       )}
 

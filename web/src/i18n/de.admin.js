@@ -408,6 +408,7 @@ const deAdmin = {
   "adminUsers.pickFor.cancel": "Abbrechen",
   "adminUsers.pickFor.saved": "Tipp von {kto} gespeichert: {wynik}.",
   "adminUsers.pickFor.recalculated": "Punkte und Tabelle neu berechnet.",
+  "adminUsers.pickFor.archived": "Das Turnier ist beendet, daher wurden die Punkte NICHT neu berechnet - der Tipp ist gespeichert, bringt aber keine Punkte.",
   "adminUsers.pickFor.failed": "Tipp konnte nicht gespeichert werden.",
   "adminUsers.exactScore": "Genau",
   "adminUsers.onlyPicked": "Nur getippte",
