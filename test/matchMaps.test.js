@@ -59,65 +59,6 @@ test("smiec zamiast nazwy jest odrzucany", async () => {
   }
 });
 
-/* ---------------- czyj pick ---------------- */
-
-test("kolejnosc pickow zgadza sie z etykietami bota i frontu", async () => {
-  // To jest straz nad JEDNA regula w trzech plikach. Gdyby ktos zmienil
-  // kolejnosc w ktoryms z nich, baza mowilaby co innego niz ekran.
-  const { pickedByForMap } = await import(MODUL);
-
-  assert.deepEqual(
-    [1, 2, 3].map((n) => pickedByForMap(n, 3)),
-    ["TEAM_A", "TEAM_B", "DECIDER"],
-  );
-
-  assert.deepEqual(
-    [1, 2, 3, 4, 5].map((n) => pickedByForMap(n, 5)),
-    ["TEAM_A", "TEAM_B", "TEAM_A", "TEAM_B", "DECIDER"],
-  );
-});
-
-test("w BO1 nikt nie pickuje", async () => {
-  // Zostaje mapa, ktorej nie zbanowano - wiec DECIDER, a nie czyjs pick.
-  const { pickedByForMap } = await import(MODUL);
-
-  assert.equal(pickedByForMap(1, 1), "DECIDER");
-});
-
-test("mapa spoza zakresu formatu nie dostaje pickera", async () => {
-  const { pickedByForMap } = await import(MODUL);
-
-  assert.equal(pickedByForMap(4, 3), null);
-  assert.equal(pickedByForMap(0, 3), null);
-  assert.equal(pickedByForMap(1, 2), null, "BO2 nie istnieje w tym serwisie");
-});
-
-test("etykieta frontu i picked_by mowia o tym samym", async () => {
-  // Dwa niezalezne pliki, jedna prawda. Etykieta mowi "Pick <druzyna>",
-  // kolumna mowi TEAM_A - ten test sprawdza, ze wskazuja te sama druzyne.
-  const { pickedByForMap } = await import(MODUL);
-  const { getMapLabel } = await import("../web/src/lib/mapLabels.js");
-
-  for (const bo of [3, 5]) {
-    for (let no = 1; no <= bo; no += 1) {
-      const etykieta = getMapLabel(no, bo, "AAA", "BBB");
-      const kolumna = pickedByForMap(no, bo);
-
-      if (kolumna === "DECIDER") {
-        assert.equal(etykieta, "Decider", `BO${bo} mapa ${no}`);
-      } else {
-        const oczekiwana = kolumna === "TEAM_A" ? "AAA" : "BBB";
-
-        assert.equal(
-          etykieta,
-          `Pick ${oczekiwana}`,
-          `BO${bo} mapa ${no}: etykieta i kolumna wskazuja inna druzyne`,
-        );
-      }
-    }
-  }
-});
-
 /* ---------------- skladanie wierszy ---------------- */
 
 test("od dostawcy: mapy z PRAWDZIWYM pickerem", async () => {

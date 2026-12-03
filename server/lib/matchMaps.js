@@ -117,46 +117,6 @@ export function maxMapsFromBo(bestOf) {
 }
 
 /**
- * PRZYBLIZENIE: czyj BYLBY pick tej mapy, gdyby veto szlo po kolei.
- *
- *   BO3 -> A, B, decider
- *   BO5 -> A, B, A, B, decider
- *
- * TO NIE JEST PRAWDA O VETO i nie wolno tego zapisywac do bazy jako fakt.
- * Zmierzone na produkcji, 37 meczow ESL Pro League Season 24, 113 map
- * porownanych z prawdziwym przebiegiem veto:
- *
- *   zgodne    :  65
- *   NIEZGODNE :  48
- *   trafnosc  :  58%
- *
- * Decidery zgadzaja sie zawsze - ostatnia mapa jest deciderem niezaleznie
- * od wszystkiego. Cala pomylka siedzi w pickach: o tym, kto wybiera
- * pierwszy, decyduje procedura veto, a nie to, ktora druzyne wpisano jako
- * pierwsza.
- *
- *   #1 Falcons vs TYLOO  mapa 1 Mirage: wyliczenie mowi Falcons, pickowal TYLOO
- *   #3 Vitality vs 1win  mapa 1 Dust2:  wyliczenie mowi Vitality, pickowal 1win
- *
- * Zostaje WYLACZNIE jako etykieta na ekranie tam, gdzie prawdy nie mamy -
- * ta sama regula co w utils/mapLabels.js i web/src/lib/mapLabels.js.
- */
-export function pickedByForMap(mapNo, bestOf) {
-  const bo = Number(bestOf);
-  const no = Number(mapNo);
-  const ile = maxMapsFromBo(bo);
-
-  if (!ile || !Number.isInteger(no) || no < 1 || no > ile) return null;
-
-  // W BO1 nikt nie pickuje - zostaje mapa, ktorej nie zbanowano.
-  if (bo === 1) return "DECIDER";
-
-  if (no === ile) return "DECIDER";
-
-  return no % 2 === 1 ? "TEAM_A" : "TEAM_B";
-}
-
-/**
  * Sklada komplet wierszy do zapisania w `match_maps`.
  *
  * @param bestOf  format serii
@@ -173,9 +133,13 @@ export function pickedByForMap(mapNo, bestOf) {
  * czesciowo znanym veto lepiej zapisac mape trzecia niz nie zapisac nic.
  *
  * PICKEROW NIE ZGADUJEMY. Wpis reczny podaje nazwy map, a nie przebieg
- * veto, wiec jego wiersze maja picked_by = NULL. Wyliczenie z formatu ma
- * 58% trafnosci (patrz pickedByForMap) i zostaje etykieta na ekranie,
- * zamiast udawac fakt w bazie.
+ * veto, wiec jego wiersze maja picked_by = NULL.
+ *
+ * Bylo tu kiedys wyliczenie z formatu serii (BO3: A, B, decider), zdjete
+ * 2026-12-03 razem z etykietami pickow na ekranie. Zmierzone na produkcji,
+ * 37 meczow ESL Pro League Season 24, 113 map porownanych z prawdziwym
+ * veto: 48 niezgodnych, czyli 58% trafnosci. O tym, kto wybiera pierwszy,
+ * decyduje procedura veto, a nie to, ktora druzyne wpisano jako pierwsza.
  */
 export function buildMatchMaps({
   bestOf,

@@ -16,9 +16,11 @@ const OFFICIAL_PREFIX = "Oficjalny dokładny wynik";
 
 const SCORE_SUFFIX = " — wynik";
 
-// Tytul modala gracza. W BO1 nosi obie nazwy, w BO3/BO5 etykiete mapy
-// ("Pick <druzyna>" / "Decider"), bo to ona mowi, ktory wynik sie wpisuje.
-function playerPickTitle({ maxMaps, mapNo, bestOf, teamA, teamB }) {
+// Tytul modala gracza. W BO1 nosi obie nazwy, w BO3/BO5 sam numer mapy -
+// bo to on mowi, ktory wynik sie wpisuje. Przedtem stala tu etykieta
+// "Pick <druzyna>" / "Decider", ktora w 42% przypadkow wskazywala nie te
+// druzyne co trzeba (patrz utils/mapLabels.js).
+function playerPickTitle({ maxMaps, mapNo, teamA, teamB }) {
   if (Number(maxMaps) === 1) {
     const budget = LIMITS.MODAL_TITLE - BO1_PREFIX.length - VERSUS.length;
 
@@ -29,18 +31,17 @@ function playerPickTitle({ maxMaps, mapNo, bestOf, teamA, teamB }) {
     return `${BO1_PREFIX}${a}${VERSUS}${b}`;
   }
 
-  const label = getMapLabel(mapNo, bestOf, teamA, teamB);
+  const label = getMapLabel(mapNo);
 
   return truncate(`${MAP_PREFIX}${label}`, LIMITS.MODAL_TITLE);
 }
 
-// Tytul modala administratora. Swiadomie bez nazw druzyn - getMapLabel bez
-// nich oddaje "Pick Team A", a nazwy i tak sa na etykietach pol.
-function officialResultTitle({ maxMaps, mapNo, bestOf }) {
+// Tytul modala administratora. Bez nazw druzyn - sa na etykietach pol.
+function officialResultTitle({ maxMaps, mapNo }) {
   if (Number(maxMaps) === 1) return OFFICIAL_PREFIX;
 
   return truncate(
-    `${OFFICIAL_PREFIX} — ${getMapLabel(mapNo, bestOf)}`,
+    `${OFFICIAL_PREFIX} — ${getMapLabel(mapNo)}`,
     LIMITS.MODAL_TITLE,
   );
 }

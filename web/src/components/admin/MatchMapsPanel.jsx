@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { getPublicMatch, saveMatchMaps } from "../../lib/api.js";
 import { useT } from "../../i18n/useLanguage.js";
-import { getMapLabel, mapNameFor, maxMapsFromBo } from "../../lib/mapLabels.js";
+import { mapNameFor, maxMapsFromBo } from "../../lib/mapLabels.js";
 
 /*
  * MAPY PO VETO - wpis administratora.
@@ -114,9 +114,10 @@ export default function MatchMapsPanel({ match }) {
           {Array.from({ length: ile }, (_, i) => (
             <label className="ui-field" key={i}>
               <span className="ui-field__label">
+                {/* Sam numer. Przedtem stala tu jeszcze etykieta "Pick
+                    <druzyna>" / "Decider", wyliczona z formatu serii -
+                    i mylaca sie w 42% przypadkow. */}
                 {t("admin.maps.map", { no: i + 1 })}
-                {" · "}
-                {getMapLabel(i + 1, match.best_of, match.team_a, match.team_b)}
               </span>
 
               <input

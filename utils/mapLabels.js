@@ -1,24 +1,29 @@
-function getMapLabel(mapNo, bestOf, teamA, teamB) {
-  const bo = Number(bestOf);
-  const no = Number(mapNo);
+// Nazwa mapy w serii: po prostu jej NUMER.
+//
+// DLACZEGO NIE "PICK <DRUZYNA>" I "DECIDER".
+//
+// Do 2026-12-03 ta funkcja wyliczala, kto wybral mape, z formatu serii:
+// w BO3 mapa 1 to pick druzyny A, mapa 2 pick druzyny B, mapa 3 decider.
+// To wyliczenie bylo BLEDNE i nie dalo sie go naprawic, z dwoch powodow
+// naraz:
+//
+//  1. Kolejnosc pickow ustala procedura veto, a nie to, ktora druzyne
+//     wpisano w panelu jako pierwsza. Zmierzone na produkcji, 37 meczow
+//     ESL Pro League Season 24, 113 map porownanych z prawdziwym veto:
+//     48 niezgodnych, czyli 42% etykiet klamalo.
+//
+//  2. W chwili, gdy etykieta jest komukolwiek potrzebna - czyli gdy gracz
+//     typuje - veto jeszcze sie nie odbylo. Kto jest "druzyna A", a kto
+//     "B", wiadomo dopiero tuz przed meczem.
+//
+// Numer mapy jest prawdziwy zawsze i od poczatku. Nazwa mapy (Mirage,
+// Dust2) to osobna sprawa i pokazuje sie obok, gdy veto ja juz ustali.
+//
+// BO1 tez dostaje "Mapa 1": jedna mapa to nadal mapa pierwsza, a wyjatek
+// kosztowal wiecej uwagi, niz byl wart.
 
-  if (bo === 1) return "BO1";
-
-  if (bo === 3) {
-    if (no === 1) return `Pick ${teamA || "Team A"}`;
-    if (no === 2) return `Pick ${teamB || "Team B"}`;
-    if (no === 3) return "Decider";
-  }
-
-  if (bo === 5) {
-    if (no === 1) return `Pick ${teamA || "Team A"}`;
-    if (no === 2) return `Pick ${teamB || "Team B"}`;
-    if (no === 3) return `Pick ${teamA || "Team A"}`;
-    if (no === 4) return `Pick ${teamB || "Team B"}`;
-    if (no === 5) return "Decider";
-  }
-
-  return `Mapa #${no}`;
+function getMapLabel(mapNo) {
+  return `Mapa ${Number(mapNo)}`;
 }
 
 function maxMapsFromBo(bestOf) {

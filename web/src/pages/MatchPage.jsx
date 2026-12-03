@@ -14,7 +14,6 @@ import {
 import {
   mapNameFor,
   mapsAttribution,
-  pickLabelFor,
 } from "../lib/mapLabels.js";
 import { translateApiMessage } from "../lib/apiMessages.js";
 import { useT } from "../i18n/useLanguage.js";
@@ -235,29 +234,19 @@ function SeriesMapScores({
             <strong>{t("common.mapNo", { no: index + 1 })}</strong>
 
             <span className="ui-row ui-row--tight">
-              {/* NAZWA MAPY obok etykiety, a nie zamiast niej.
+              {/* NAZWA MAPY, gdy veto ja juz ustali - "Mirage" obok "Mapa 1".
+                  Numer stoi w naglowku wiersza i jest tam zawsze; nazwa
+                  dochodzi dopiero tuz przed meczem albo wcale.
 
-                  Etykieta ("Pick NAVI", "Decider") wynika z FORMATU serii
-                  i jest znana od razu. Nazwa wynika z VETO i pojawia sie
-                  dopiero tuz przed meczem - albo nie pojawia wcale. Gdyby
-                  byly jednym napisem, brak nazwy zabralby takze etykiete. */}
+                  Stala tu jeszcze etykieta "kto wybral" ("Pick NAVI",
+                  "Decider"), zdjeta 2026-12-03: wyliczala sie z formatu
+                  serii i mylila w 42% przypadkow, a prawda z veto
+                  przychodzi juz po tym, jak gracz typuje. */}
               {mapNameFor(mapyVeto, index + 1) ? (
                 <span className="ui-badge">
                   {mapNameFor(mapyVeto, index + 1)}
                 </span>
               ) : null}
-
-              {/* KTO WYBRAL te mape. Prawda z veto, gdy ja mamy;
-                  przyblizenie z formatu, gdy nie - patrz pickLabelFor. */}
-              <span className="ui-badge">
-                {pickLabelFor(
-                  mapyVeto,
-                  index + 1,
-                  match.best_of,
-                  match.team_a,
-                  match.team_b,
-                )}
-              </span>
             </span>
           </div>
 

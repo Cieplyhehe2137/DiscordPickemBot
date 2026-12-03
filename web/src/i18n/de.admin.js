@@ -469,7 +469,6 @@ const deAdmin = {
   "admin.maps.error": "Karten konnten nicht gespeichert werden.",
   "admin.maps.unknown": "Unbekannte Kartennamen: {names}. Gespeichert — auf Tippfehler prüfen.",
   "admin.maps.pick": "Pick {team}",
-  "admin.maps.decider": "Decider",
 
   // --- Roster turnieju: ktore druzyny w nim graja ---
   "adminPage.tile.roster": "Roster",

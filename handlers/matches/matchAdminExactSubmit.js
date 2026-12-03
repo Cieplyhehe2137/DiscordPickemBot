@@ -116,7 +116,7 @@ function buildModal(match, maxMaps, mapNo, defaults) {
   const modal = new ModalBuilder()
     .setCustomId("match_admin_exact_submit")
     .setTitle(
-      officialResultTitle({ maxMaps, mapNo, bestOf: match.best_of }),
+      officialResultTitle({ maxMaps, mapNo }),
     );
 
   const inA = new TextInputBuilder()
@@ -474,7 +474,7 @@ module.exports = async function matchAdminExactSubmit(interaction) {
               new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
                   .setCustomId("match_admin_exact_open")
-                  .setLabel(`➡️ ${getMapLabel(nextMapNo, match.best_of)}`)
+                  .setLabel(`➡️ ${getMapLabel(nextMapNo)}`)
                   .setStyle(ButtonStyle.Primary),
               ),
             ],

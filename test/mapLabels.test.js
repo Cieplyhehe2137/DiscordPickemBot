@@ -1,28 +1,24 @@
-// Etykieta mapy na stronie (web/src/lib/mapLabels.js).
+// Nazwa mapy po veto i atrybucja dostawcy (web/src/lib/mapLabels.js).
 //
-// CO SIE OKAZALO. Etykieta "Pick NAVI" byla dotad WYLICZANA z formatu serii:
-// mapa 1 to pick druzyny A, mapa 2 druzyny B, ostatnia decider. Nie bylo
-// z czego wziac prawdy, wiec serwis podawal przyblizenie jak fakt.
+// CZEGO TU JUZ NIE MA. Do 2026-12-03 ten plik pilnowal takze etykiety
+// "kto wybral mape" - i to ona byla jego glownym tematem. Etykieta
+// znikla z calego serwisu, bo nie dalo sie jej utrzymac:
 //
-// Zmierzone na produkcji po podpieciu dostawcy znajacego veto - 37 meczow
-// ESL Pro League Season 24, 113 map:
+//   wyliczenie z formatu serii (mapa 1 to pick druzyny A) mylilo sie
+//   w 42% przypadkow - zmierzone na produkcji, 37 meczow ESL Pro League
+//   Season 24, 113 map porownanych z prawdziwym veto: 48 niezgodnych;
 //
-//   zgodne z wyliczeniem :  65
-//   NIEZGODNE            :  48
-//   trafnosc             :  58%
+//   prawda z veto przychodzi dopiero tuz przed meczem, czyli PO tym, jak
+//   gracz typuje - a wtedy etykieta jest juz niepotrzebna.
 //
-// Decidery zgadzaja sie zawsze: ostatnia mapa jest deciderem niezaleznie od
-// wszystkiego. Cala pomylka siedzi w pickach, bo o tym, kto wybiera
-// pierwszy, decyduje procedura veto, a nie to, ktora druzyne wpisano
-// w panelu jako pierwsza.
+// Mapy maja teraz numer. Zostaje to, co bylo prawdziwe od poczatku: ICH
+// NAZWA (Mirage, Nuke), gdy veto ja ustali, i atrybucja dostawcy.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const MODUL = "../web/src/lib/mapLabels.js";
 
-const A = "Spirit";
-const B = "MOUZ";
 
 /** Mapy tak, jak przychodza z API: od dostawcy, z prawdziwym veto. */
 const OD_DOSTAWCY = [
@@ -36,63 +32,6 @@ const RECZNE = [
   { map_no: 1, map_name: "Cache", picked_by: null, source: "manual" },
   { map_no: 2, map_name: "Inferno", picked_by: null, source: "manual" },
 ];
-
-test("PRAWDA Z VETO wygrywa z wyliczeniem", async () => {
-  // To jest cala ta zmiana. Wyliczenie powiedzialoby przy mapie 1 "Pick
-  // Spirit" (druzyna A), a naprawde pickowal MOUZ.
-  const { pickLabelFor } = await import(MODUL);
-
-  assert.equal(pickLabelFor(OD_DOSTAWCY, 1, 3, A, B), "Pick MOUZ");
-  assert.equal(pickLabelFor(OD_DOSTAWCY, 2, 3, A, B), "Pick Spirit");
-  assert.equal(pickLabelFor(OD_DOSTAWCY, 3, 3, A, B), "Decider");
-});
-
-test("etykieta z veto ROZNI SIE od wyliczenia - inaczej test nic nie znaczy", async () => {
-  // Gdyby fikstura przypadkiem zgadzala sie z wyliczeniem, test wyzej
-  // przechodzilby takze dla kodu, ktory prawdy nie czyta.
-  const { pickLabelFor, getMapLabel } = await import(MODUL);
-
-  assert.notEqual(
-    pickLabelFor(OD_DOSTAWCY, 1, 3, A, B),
-    getMapLabel(1, 3, A, B),
-    "fikstura musi lapac roznice miedzy prawda a wyliczeniem",
-  );
-});
-
-test("bez prawdy zostaje PRZYBLIZENIE, a nie pustka", async () => {
-  // Lepsze niz puste miejsce: decider trafia zawsze, a to polowa
-  // informacji. Wpis reczny nie niesie pickera, bo panel przyjmuje nazwy
-  // map, a nie przebieg veto.
-  const { pickLabelFor, getMapLabel } = await import(MODUL);
-
-  assert.equal(pickLabelFor(RECZNE, 1, 3, A, B), getMapLabel(1, 3, A, B));
-  assert.equal(pickLabelFor(RECZNE, 3, 3, A, B), "Decider");
-});
-
-test("brak map w ogole tez daje przyblizenie", async () => {
-  const { pickLabelFor, getMapLabel } = await import(MODUL);
-
-  for (const puste of [null, undefined, []]) {
-    assert.equal(pickLabelFor(puste, 2, 3, A, B), getMapLabel(2, 3, A, B));
-  }
-});
-
-test("smiec w picked_by nie trafia na ekran", async () => {
-  // Gdyby kolumna kiedys dostala wartosc spoza trzech dozwolonych, ma
-  // zadzialac przyblizenie - a nie napis "Pick undefined".
-  const { pickLabelFor, getMapLabel } = await import(MODUL);
-
-  const zepsute = [{ map_no: 1, map_name: "Nuke", picked_by: "TEAM_C" }];
-
-  assert.equal(pickLabelFor(zepsute, 1, 3, A, B), getMapLabel(1, 3, A, B));
-});
-
-test("brak nazwy druzyny nie zostawia pustego miejsca", async () => {
-  const { pickLabelFor } = await import(MODUL);
-
-  assert.equal(pickLabelFor(OD_DOSTAWCY, 1, 3, A, null), "Pick Team B");
-  assert.equal(pickLabelFor(OD_DOSTAWCY, 2, 3, null, B), "Pick Team A");
-});
 
 /* ---------------- nazwa mapy ---------------- */
 
@@ -140,25 +79,6 @@ test("klucz atrybucji istnieje we wszystkich jezykach", async () => {
   }
 });
 
-/* ---------------- straznik nad przyblizeniem ---------------- */
-
-test("przyblizenie zostaje zgodne z etykietami bota", async () => {
-  // Wyliczenie dalej musi byc spojne z utils/mapLabels.js po stronie bota -
-  // to samo przyblizenie w dwoch miejscach ma mowic to samo.
-  const { getMapLabel } = await import(MODUL);
-  const bot = require("../utils/mapLabels.js");
-
-  for (const bo of [1, 3, 5]) {
-    for (let no = 1; no <= bo; no += 1) {
-      assert.equal(
-        getMapLabel(no, bo, A, B),
-        bot.getMapLabel(no, bo, A, B),
-        `BO${bo} mapa ${no}`,
-      );
-    }
-  }
-});
-
 test("ATRYBUCJA JEDZIE Z DANYMI, a nie z formularzem", () => {
   // CO SIE STALO. Pierwsza wersja rysowala atrybucje tylko w komponencie
   // formularza typowania. Ten nie renderuje sie na meczu rozstrzygnietym
@@ -203,8 +123,9 @@ test("ATRYBUCJA JEDZIE Z DANYMI, a nie z formularzem", () => {
     // pokazac - i oczywiscie nie rysuje sam siebie.
     if (nazwa === "MapsSource") continue;
 
-    const pokazujeDane =
-      /\bmapNameFor\(/.test(cialo) || /\bpickLabelFor\(/.test(cialo);
+    // Po zdjeciu etykiet pickow zostalo jedno zrodlo danych dostawcy:
+    // nazwa mapy. Przedtem liczylo sie tu takze pickLabelFor.
+    const pokazujeDane = /\bmapNameFor\(/.test(cialo);
 
     if (!pokazujeDane) continue;
 
