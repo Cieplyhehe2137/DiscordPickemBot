@@ -196,6 +196,7 @@ function buildGeneralEmbed({
   totalPoints,
   seriesPoints,
   mapPoints,
+  punktyFaz,
   averagePoints,
 
   rank,
@@ -275,8 +276,15 @@ function buildGeneralEmbed({
 
       {
         name: "📦 Punkty",
+
+        // Rozbicie MUSI sumowac sie do liczby wyzej. Punkty fazowe
+        // (Swiss, Play-In, playoffy, double elim, MVP) dochodza tylko
+        // wtedy, gdy sa - przy turnieju bez typow fazowych ta czesc
+        // bylaby zerem i tylko zasmiecalaby karte.
         value:
-          `Serie: **${seriesPoints} pkt** • ` + `Mapy: **${mapPoints} pkt**`,
+          `Serie: **${seriesPoints} pkt** • ` +
+          `Mapy: **${mapPoints} pkt**` +
+          (punktyFaz > 0 ? ` • Fazy: **${punktyFaz} pkt**` : ""),
         inline: false,
       },
     )
@@ -1296,14 +1304,18 @@ module.exports = async function showMyStats(interaction) {
         [guildId, eventId, userId],
       );
 
-      const totalPoints = Number(points?.total_points || 0);
+      // Punkty z samych MECZOW. Calosc (z fazami) przychodzi nizej
+      // z tabeli `leaderboard` - to ona jest klasyfikacja tego eventu.
+      const punktyMeczowe = Number(points?.total_points || 0);
 
       const seriesPoints = Number(points?.series_points || 0);
 
       const mapPoints = Number(points?.map_points || 0);
 
+      // Punkty NA MECZ licza sie z punktow meczowych, nie z calosci -
+      // punkty za typy fazowe nie naleza do zadnego meczu.
       const averagePoints = settledMatches
-        ? (totalPoints / settledMatches).toFixed(2)
+        ? (punktyMeczowe / settledMatches).toFixed(2)
         : "0.00";
 
       // ==================================================
@@ -1423,59 +1435,55 @@ module.exports = async function showMyStats(interaction) {
       });
 
       // ==================================================
-      // UCZESTNICY
+      // KLASYFIKACJA EVENTU
       // ==================================================
+      //
+      // Z TABELI `leaderboard`, a nie z match_points. To ona jest
+      // klasyfikacja turnieju: rebuildEventLeaderboard sumuje do niej
+      // SZESC zrodel - match_points oraz swiss_scores, playoffs_scores,
+      // playin_scores, doubleelim_scores i mvp_scores.
+      //
+      // CO BYLO ZLE. Stalo tu wlasne zapytanie po samych match_points,
+      // wiec bot pomijal punkty za typy fazowe i stawial gracza nizej,
+      // niz stoi naprawde. Zmierzone na PGL Major Singapore 2026:
+      // gracz z 198 punktami (170 meczowych + 28 ze Swiss) widzial
+      // u bota 170 punktow i miejsce #13, a na stronie #10.
+      //
+      // Stawka tez byla inna: match_predictions zna tylko tych, ktorzy
+      // typowali MECZE (143 osoby), a klasyfikacja obejmuje takze tych,
+      // ktorzy oddali wylacznie typy fazowe (187).
+      //
+      // Ta sama usterka byla juz naprawiona po stronie WWW - patrz
+      // komentarz w server/lib/playerProfileQueries.js, ktory mowi, ze
+      // z `leaderboard` korzysta takze bot. Od teraz to prawda.
 
-      const [participants] = await pool.query(
+      const [klasyfikacja] = await pool.query(
         `
-              SELECT DISTINCT
-                user_id
-              FROM match_predictions
+              SELECT user_id, COALESCE(total_points, 0) AS total_points
+              FROM leaderboard
               WHERE guild_id = ?
                 AND event_id = ?
               `,
         [guildId, eventId],
       );
 
-      const participantCount = participants.length;
+      const participantCount = klasyfikacja.length;
 
-      // ==================================================
-      // PUNKTY WSZYSTKICH
-      // ==================================================
-
-      const [allPlayerPoints] = await pool.query(
-        `
-              SELECT
-                user_id,
-
-                COALESCE(
-                  SUM(points),
-                  0
-                ) AS total_points
-
-              FROM match_points
-
-              WHERE guild_id = ?
-                AND event_id = ?
-
-              GROUP BY user_id
-              `,
-        [guildId, eventId],
-      );
-
-      const pointsByUser = new Map();
-
-      for (const row of allPlayerPoints) {
-        pointsByUser.set(String(row.user_id), Number(row.total_points || 0));
-      }
-
-      const ranking = participants
+      const ranking = klasyfikacja
         .map((row) => ({
           userId: String(row.user_id),
-
-          points: pointsByUser.get(String(row.user_id)) || 0,
+          points: Number(row.total_points || 0),
         }))
         .sort((a, b) => b.points - a.points);
+
+      const totalPoints =
+        ranking.find((gracz) => gracz.userId === String(userId))?.points ??
+        punktyMeczowe;
+
+      // Punkty za typy fazowe to reszta po odjeciu meczowych. Liczone,
+      // a nie pytane osobno - dzieki temu rozbicie ZAWSZE sumuje sie
+      // do calosci, nawet gdy dojdzie nowa faza.
+      const punktyFaz = Math.max(0, totalPoints - punktyMeczowe);
 
       const rank =
         ranking.filter((player) => Number(player.points) > Number(totalPoints))
@@ -1500,8 +1508,20 @@ module.exports = async function showMyStats(interaction) {
         ? communityTotalPoints / participantCount
         : 0;
 
+      // Srednia NA MECZ musi isc z punktow meczowych calej stawki -
+      // communityTotalPoints zawiera teraz takze punkty fazowe, ktore
+      // do zadnego meczu nie naleza.
+      const [[spolecznoscMecze]] = await pool.query(
+        `
+              SELECT COALESCE(SUM(points), 0) AS punkty
+              FROM match_points
+              WHERE guild_id = ? AND event_id = ?
+              `,
+        [guildId, eventId],
+      );
+
       const communityAveragePoints = communitySettledMatches
-        ? communityTotalPoints / communitySettledMatches
+        ? Number(spolecznoscMecze?.punkty || 0) / communitySettledMatches
         : 0;
 
       // ==================================================
@@ -1641,6 +1661,7 @@ module.exports = async function showMyStats(interaction) {
           totalPoints,
           seriesPoints,
           mapPoints,
+          punktyFaz,
           averagePoints,
 
           rank,

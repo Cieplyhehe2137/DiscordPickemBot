@@ -92,6 +92,15 @@ function EventPage() {
       ? myEventProfile.profil
       : null;
 
+  // Punkty za typy fazowe: to, co zostaje z klasyfikacji po odjęciu punktów
+  // meczowych. Patrz komentarz przy rozbiciu punktów niżej.
+  const punktyFazEventu = Math.max(
+    0,
+    Number(profilEventu?.total_points ?? 0) -
+      Number(profilEventu?.series_points ?? 0) -
+      Number(profilEventu?.map_points ?? 0),
+  );
+
   useEffect(() => {
     if (!kluczProfilu) return undefined;
 
@@ -552,11 +561,27 @@ function EventPage() {
 
                     <strong>{profilEventu.total_points ?? 0}</strong>
 
+                    {/* ROZBICIE MUSI SUMOWAĆ SIĘ DO LICZBY WYŻEJ.
+                        Stały tu tylko serie i mapy, czyli punkty meczowe -
+                        a liczba nad nimi pochodzi z klasyfikacji, która
+                        liczy także typy fazowe. Zmierzone na PGL Major
+                        Singapore: gracz z 198 punktami widział pod spodem
+                        „Seria 94 · Mapy 76", czyli 170.
+
+                        Punkty fazowe liczymy jako resztę, a nie pytamy
+                        o nie osobno - dzięki temu suma zgadza się zawsze,
+                        także gdy dojdzie nowa faza. */}
                     <small>
                       {t("event.summary.split", {
                         series: profilEventu.series_points ?? 0,
                         maps: profilEventu.map_points ?? 0,
                       })}
+
+                      {punktyFazEventu > 0
+                        ? ` ${t("event.summary.splitPhases", {
+                          phases: punktyFazEventu,
+                        })}`
+                        : ""}
                     </small>
                   </div>
                 </div>

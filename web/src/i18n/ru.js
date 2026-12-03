@@ -804,6 +804,7 @@ const ru = {
   "event.summary.title": "Твоя сводка по турниру",
   "event.summary.place": "Место",
   "event.summary.split": "Серия {series} · Карты {maps}",
+  "event.summary.splitPhases": "· Фазы {phases}",
   "event.summary.correctMatches": "Угаданные матчи",
   "event.summary.fullProfile": "Смотреть полный профиль →",
   "event.top.title": "Лидеры турнира",

@@ -804,6 +804,7 @@ const uk = {
   "event.summary.title": "Твій підсумок турніру",
   "event.summary.place": "Місце",
   "event.summary.split": "Серія {series} · Карти {maps}",
+  "event.summary.splitPhases": "· Фази {phases}",
   "event.summary.correctMatches": "Вгадані матчі",
   "event.summary.fullProfile": "Дивитися повний профіль →",
   "event.top.title": "Лідери турніру",

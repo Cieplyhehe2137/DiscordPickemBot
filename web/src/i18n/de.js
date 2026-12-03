@@ -760,6 +760,7 @@ const de = {
   "event.summary.title": "Deine Event-Zusammenfassung",
   "event.summary.place": "Platz",
   "event.summary.split": "Serie {series} · Maps {maps}",
+  "event.summary.splitPhases": "· Phasen {phases}",
   "event.summary.correctMatches": "Richtige Spiele",
   "event.summary.fullProfile": "Vollständiges Profil ansehen →",
   "event.top.title": "Führende des Events",
