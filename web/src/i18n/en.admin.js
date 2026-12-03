@@ -469,7 +469,6 @@ const enAdmin = {
   "admin.maps.error": "Could not save the maps.",
   "admin.maps.unknown": "Unknown map names: {names}. Saved — check for a typo.",
   "admin.maps.pick": "Pick {team}",
-  "admin.maps.decider": "Decider",
 
   // --- Roster turnieju: ktore druzyny w nim graja ---
   "adminPage.tile.roster": "Roster",

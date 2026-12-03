@@ -47,12 +47,7 @@ function formatSavedPrediction(match, prediction, mapPredictions) {
     lines.push("", "🗺️ **Wyniki map:**");
 
     for (const map of mapPredictions) {
-      const mapLabel = getMapLabel(
-        map.map_no,
-        match.best_of,
-        match.team_a,
-        match.team_b,
-      );
+      const mapLabel = getMapLabel(map.map_no);
 
       lines.push(
         `• **${mapLabel}:** ` +

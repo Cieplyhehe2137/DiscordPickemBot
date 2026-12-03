@@ -1118,7 +1118,7 @@ module.exports = async function exportClassification(arg) {
           exactB: r.exact_b,
         });
 
-        const mapLabel = getMapLabel(r.map_no, r.best_of);
+        const mapLabel = getMapLabel(r.map_no);
 
         let rating = "❌ Miss";
 

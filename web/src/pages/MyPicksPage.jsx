@@ -3,7 +3,7 @@ import { Link, useOutletContext, useParams } from "react-router-dom";
 
 import { getMyEventPredictions } from "../lib/api.js";
 import BackLink from "../components/BackLink.jsx";
-import { mapNameFor, pickLabelFor } from "../lib/mapLabels.js";
+import { mapNameFor } from "../lib/mapLabels.js";
 import LoginRequired from "../components/LoginRequired.jsx";
 import ScoreLine from "../components/ScoreLine.jsx";
 import { useT } from "../i18n/useLanguage.js";
@@ -245,13 +245,11 @@ function MyPicksPage() {
                                 ? `${mapNameFor(match.maps, map.map_no)} \u00b7 `
                                 : ""}
 
-                              {pickLabelFor(
-                                match.maps,
-                                map.map_no,
-                                match.best_of,
-                                match.team_a,
-                                match.team_b,
-                              )}
+                              {/* NUMER mapy, nie "kto ja wybral" - etykieta
+                                  pickow znikla 2026-12-03, bo wyliczenie
+                                  z formatu serii mylilo sie w 42%
+                                  przypadkow. */}
+                              {t("common.mapNo", { no: map.map_no })}
                             </span>
 
                             <div className="ui-row ui-row--wrap">

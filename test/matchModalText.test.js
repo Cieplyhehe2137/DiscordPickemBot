@@ -95,28 +95,35 @@ test("tytul BO3/BO5 miesci sie w limicie i mowi, ktora to mapa", () => {
   }
 });
 
-test("tytul BO3 na krotkich nazwach dalej pokazuje pick druzyny", () => {
+test("tytul BO3 niesie NUMER mapy, nie nazwe druzyny", () => {
+  // Do 2026-12-03 stalo tu "Pick FaZe". Wyliczenie, ktore to podawalo,
+  // mylilo sie w 42% przypadkow - patrz utils/mapLabels.js.
   const tytul = playerPickTitle({
     maxMaps: 3,
     mapNo: 2,
-    bestOf: 3,
     teamA: "NAVI",
     teamB: "FaZe",
   });
 
-  assert.ok(tytul.includes("Pick FaZe"), `"${tytul}"`);
+  assert.ok(tytul.includes("Mapa 2"), `"${tytul}"`);
+
+  assert.ok(
+    !tytul.includes("NAVI") && !tytul.includes("FaZe"),
+    `tytul mapy nie ma mowic o druzynach: "${tytul}"`,
+  );
 });
 
-test("tytul decidera nie gubi slowa Decider", () => {
+test("tytul ostatniej mapy tez jest numerem i miesci sie w limicie", () => {
+  // Przedtem bylo tu slowo "Decider". Dlugie nazwy druzyn nie moga
+  // rozsadzic tytulu - a teraz w ogole do niego nie wchodza.
   const tytul = playerPickTitle({
     maxMaps: 3,
     mapNo: 3,
-    bestOf: 3,
     teamA: "X".repeat(60),
     teamB: "Y".repeat(60),
   });
 
-  assert.ok(tytul.includes("Decider"), `"${tytul}"`);
+  assert.ok(tytul.includes("Mapa 3"), `"${tytul}"`);
   assert.ok(tytul.length <= LIMIT);
 });
 

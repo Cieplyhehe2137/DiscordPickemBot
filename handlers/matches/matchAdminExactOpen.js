@@ -126,7 +126,7 @@ module.exports = async function matchAdminExactOpen(interaction) {
       const modal = new ModalBuilder()
         .setCustomId("match_admin_exact_submit")
         .setTitle(
-          officialResultTitle({ maxMaps, mapNo, bestOf: match.best_of }),
+          officialResultTitle({ maxMaps, mapNo }),
         );
 
       const aInput = new TextInputBuilder()

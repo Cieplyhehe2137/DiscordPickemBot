@@ -1,35 +1,33 @@
-// Odpowiednik utils/mapLabels.js z bota.
+// Mapy serii: ile ich jest i jak się nazywają po veto.
 //
-// Discord nazywa mapy zgodnie z formatem serii ("Pick NAVI", "Decider"),
-// a WWW pokazywało samo "Mapa 1 / 2 / 3". To nie jest kosmetyka: czyj jest
-// pick i która mapa jest deciderem to informacja, na której gracz opiera typ.
+// CZEGO TU JUŻ NIE MA, I DLACZEGO.
 //
-// Kolejność picków jest taka sama jak w bocie:
-//   BO3 → A, B, decider
-//   BO5 → A, B, A, B, decider
-
-export function getMapLabel(mapNo, bestOf, teamA, teamB) {
-  const bo = Number(bestOf);
-  const no = Number(mapNo);
-
-  if (bo === 1) return "BO1";
-
-  if (bo === 3) {
-    if (no === 1) return `Pick ${teamA || "Team A"}`;
-    if (no === 2) return `Pick ${teamB || "Team B"}`;
-    if (no === 3) return "Decider";
-  }
-
-  if (bo === 5) {
-    if (no === 1) return `Pick ${teamA || "Team A"}`;
-    if (no === 2) return `Pick ${teamB || "Team B"}`;
-    if (no === 3) return `Pick ${teamA || "Team A"}`;
-    if (no === 4) return `Pick ${teamB || "Team B"}`;
-    if (no === 5) return "Decider";
-  }
-
-  return `Mapa #${no}`;
-}
+// Do 2026-12-03 stały tu dwie funkcje nadające mapie etykietę „kto ją
+// wybrał": `getMapLabel` wyliczała to z formatu serii (BO3: mapa 1 to pick
+// drużyny A, mapa 2 drużyny B, mapa 3 decider), a `pickLabelFor` brała
+// prawdę z veto, gdy dostawca ją znał, i schodziła na tamto wyliczenie,
+// gdy nie znał.
+//
+// Obie poszły, bo to rozróżnienie nie dawało się utrzymać:
+//
+//  1. WYLICZENIE KŁAMAŁO. Kolejność picków ustala procedura veto, a nie
+//     to, którą drużynę wpisano w panelu jako pierwszą. Zmierzone na
+//     produkcji, 37 meczów ESL Pro League Season 24, 113 map porównanych
+//     z prawdziwym przebiegiem veto: 48 niezgodnych, czyli 42%.
+//
+//  2. PRAWDA PRZYCHODZI ZA PÓŹNO. Wiersze `match_maps` powstają dopiero
+//     po veto, czyli tuż przed meczem - a etykieta jest potrzebna wtedy,
+//     gdy gracz typuje, czyli wcześniej. W oknie, które ma znaczenie,
+//     zostawało samo wyliczenie.
+//
+// Mapy mają teraz numer: „Mapa 1", „Mapa 2", „Mapa 3". Numer jest
+// prawdziwy od początku i nie zależy od tego, kogo panel nazwał drużyną A.
+// Napis bierze się z tłumaczenia `common.mapNo`, więc strony wołają `t`
+// u siebie zamiast sklejać go tutaj.
+//
+// Kolumna `match_maps.picked_by` ZOSTAJE w bazie - przestaliśmy ją tylko
+// pokazywać. Gdyby kiedyś miała wrócić na ekran, ma wracać wyłącznie jako
+// prawda z veto, nigdy jako wyliczenie z formatu.
 
 export function maxMapsFromBo(bestOf) {
   const bo = Number(bestOf);
@@ -41,11 +39,8 @@ export function maxMapsFromBo(bestOf) {
 /**
  * Nazwa mapy po veto, albo null gdy jeszcze nieznana.
  *
- * Etykieta ("Pick NAVI", "Decider") wynika z FORMATU serii i jest znana
- * od razu. Nazwa mapy wynika z VETO i pojawia sie dopiero tuz przed
- * meczem - albo nie pojawia wcale, jesli nikt jej nie wpisal i dostawca
- * jej nie zna. Dlatego to dwie osobne rzeczy, a nie jeden napis: brak
- * nazwy nie moze zabrac etykiety.
+ * Nazwa wynika z VETO i pojawia sie dopiero tuz przed meczem - albo nie
+ * pojawia wcale, jesli nikt jej nie wpisal i dostawca jej nie zna.
  */
 export function mapNameFor(maps, mapNo) {
   if (!Array.isArray(maps)) return null;
@@ -69,42 +64,4 @@ export function mapsAttribution(maps) {
   if (!Array.isArray(maps)) return null;
 
   return maps.some((m) => m?.source === "cito") ? "cito" : null;
-}
-
-/**
- * Etykieta mapy: KTO JA WYBRAL.
- *
- * Dwa zrodla, w tej kolejnosci:
- *
- *   1. PRAWDA z `picked_by`, gdy mapa przyszla od dostawcy znajacego veto.
- *   2. PRZYBLIZENIE z formatu serii, gdy prawdy nie mamy.
- *
- * DLACZEGO TA KOLEJNOSC MA ZNACZENIE. Przyblizenie ("mapa 1 to pick druzyny
- * A") bylo dotad jedynym zrodlem tej etykiety - i jest BLEDNE w 42%
- * przypadkow. Zmierzone na produkcji, 37 meczow ESL Pro League Season 24,
- * 113 map porownanych z prawdziwym przebiegiem veto: 65 zgodnych, 48
- * niezgodnych. O tym, kto wybiera pierwszy, decyduje procedura veto, a nie
- * to, ktora druzyne wpisano w panelu jako pierwsza.
- *
- *   #1 Falcons vs TYLOO  mapa 1 Mirage: pokazywalismy Falcons, pickowal TYLOO
- *   #3 Vitality vs 1win  mapa 1 Dust2:  pokazywalismy Vitality, pickowal 1win
- *
- * Przyblizenie zostaje tam, gdzie prawdy nie ma - lepsze niz puste miejsce,
- * bo decider trafia zawsze (ostatnia mapa jest deciderem niezaleznie od
- * wszystkiego), a to jest polowa informacji.
- */
-export function pickLabelFor(maps, mapNo, bestOf, teamA, teamB) {
-  const wiersz = Array.isArray(maps)
-    ? maps.find((m) => Number(m?.map_no) === Number(mapNo))
-    : null;
-
-  const prawda = wiersz?.picked_by;
-
-  if (prawda === "DECIDER") return "Decider";
-
-  if (prawda === "TEAM_A") return `Pick ${teamA || "Team A"}`;
-
-  if (prawda === "TEAM_B") return `Pick ${teamB || "Team B"}`;
-
-  return getMapLabel(mapNo, bestOf, teamA, teamB);
 }

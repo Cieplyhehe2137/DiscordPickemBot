@@ -61,7 +61,6 @@ function buildModal({ match, maxMaps, mapNo, defaults }) {
       playerPickTitle({
         maxMaps,
         mapNo,
-        bestOf: match.best_of,
         teamA: match.team_a,
         teamB: match.team_b,
       }),

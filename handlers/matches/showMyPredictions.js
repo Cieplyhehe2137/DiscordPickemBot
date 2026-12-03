@@ -75,12 +75,7 @@ function formatMatchPrediction(match, maps) {
     lines.push("🗺️ Mapy:");
 
     for (const map of maps) {
-      const mapLabel = getMapLabel(
-        map.map_no,
-        match.best_of,
-        match.team_a,
-        match.team_b,
-      );
+      const mapLabel = getMapLabel(map.map_no);
 
       lines.push(
         `• **${mapLabel}**`,

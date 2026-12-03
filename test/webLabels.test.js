@@ -74,68 +74,6 @@ test("etykieta fazy z adresu dziala na malych literach", async () => {
   );
 });
 
-test("nazwy map w BO3 opisuja, kto wybieral", async () => {
-  const { getMapLabel } = await import(MAPS);
-
-  assert.equal(getMapLabel(1, 3, "NAVI", "Vitality"), "Pick NAVI");
-  assert.equal(getMapLabel(2, 3, "NAVI", "Vitality"), "Pick Vitality");
-  assert.equal(getMapLabel(3, 3, "NAVI", "Vitality"), "Decider");
-});
-
-test("nazwy map w BO5 na przemian, ostatnia decydujaca", async () => {
-  const { getMapLabel } = await import(MAPS);
-
-  assert.equal(getMapLabel(1, 5, "A", "B"), "Pick A");
-  assert.equal(getMapLabel(2, 5, "A", "B"), "Pick B");
-  assert.equal(getMapLabel(3, 5, "A", "B"), "Pick A");
-  assert.equal(getMapLabel(4, 5, "A", "B"), "Pick B");
-  assert.equal(getMapLabel(5, 5, "A", "B"), "Decider");
-});
-
-test("brak nazwy druzyny nie zostawia pustego miejsca", async () => {
-  const { getMapLabel } = await import(MAPS);
-
-  assert.equal(getMapLabel(1, 3, null, null), "Pick Team A");
-  assert.equal(getMapLabel(2, 3, "", ""), "Pick Team B");
-});
-
-test("mapa spoza zakresu BO dostaje numer zamiast pustki", async () => {
-  const { getMapLabel } = await import(MAPS);
-
-  assert.equal(getMapLabel(4, 3, "A", "B"), "Mapa #4");
-  assert.equal(getMapLabel(6, 5, "A", "B"), "Mapa #6");
-});
-
-test("BO1 ma jedna mape i wlasna etykiete", async () => {
-  const { getMapLabel } = await import(MAPS);
-
-  // W BO1 nie ma picku ani decidera - jest jedna mapa i tyle.
-  assert.equal(getMapLabel(1, 1, "A", "B"), "BO1");
-});
-
-test("bot i front nazywaja mapy identycznie", async () => {
-  const web = await import(MAPS);
-  const bot = require("../utils/mapLabels.js");
-
-  // Trzecia para kopii tej samej reguly w tym repo (obok odmiany i uprawnien).
-  // Rozjazd znaczylby, ze ten sam mecz ma inny opis na Discordzie i na WWW.
-  const rozjazdy = [];
-
-  for (const bo of [1, 3, 5, 7]) {
-    for (let no = 1; no <= 6; no += 1) {
-      const a = web.getMapLabel(no, bo, "NAVI", "Vitality");
-      const b = bot.getMapLabel(no, bo, "NAVI", "Vitality");
-      if (a !== b) rozjazdy.push(`mapa ${no} w BO${bo}: front=${a} bot=${b}`);
-    }
-
-    if (web.maxMapsFromBo(bo) !== bot.maxMapsFromBo(bo)) {
-      rozjazdy.push(`maxMapsFromBo(${bo})`);
-    }
-  }
-
-  assert.deepEqual(rozjazdy, []);
-});
-
 test("liczba map wynika z formatu serii", async () => {
   const { maxMapsFromBo } = await import(MAPS);
 
