@@ -825,6 +825,7 @@ const pl = {
   "event.summary.title": "Twoje podsumowanie eventu",
   "event.summary.place": "Miejsce",
   "event.summary.split": "Seria {series} · Mapy {maps}",
+  "event.summary.splitPhases": "· Fazy {phases}",
   "event.summary.correctMatches": "Trafione mecze",
   "event.summary.fullProfile": "Zobacz pełny profil →",
   "event.top.title": "Liderzy eventu",
