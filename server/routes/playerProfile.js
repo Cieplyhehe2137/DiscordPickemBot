@@ -160,9 +160,38 @@ export function registerPlayerProfileRoutes(
         (row) => row.user_id === String(userId),
       );
 
+      /*
+       * MIEJSCE W PUNKTACH IDZIE Z KLASYFIKACJI, nie z porównania obok.
+       *
+       * getComparison liczy pozycję wśród `comparisonPlayers`, czyli wśród
+       * osób typujących MECZE i po samych `match_points`. Dla skuteczności
+       * i exactów map to właściwa stawka - one dotyczą typowania meczów.
+       *
+       * Dla PUNKTÓW nie: punkty turnieju to suma sześciu tabel, a stawką
+       * jest cała klasyfikacja. Karta turnieju pokazywała przez to miejsce
+       * z jednego rankingu, a procent z drugiego. Zmierzone na PGL Major
+       * Singapore: gracz stał na #10 ze 187 (5,3%), a obok widniało
+       * "TOP 10%", bo to było ceil(13/143) z rankingu po samych meczach.
+       */
+      const miejsceWKlasyfikacji =
+        rankRow && Number(rankRow.stawka) > 0
+          ? {
+            rank: Number(rankRow.rank_position),
+            total: Number(rankRow.stawka),
+            top_percent: Math.max(
+              1,
+              Math.ceil(
+                (Number(rankRow.rank_position) / Number(rankRow.stawka)) * 100,
+              ),
+            ),
+          }
+          : null;
+
       const eventComparison = playerComparison
         ? {
-          points: getComparison("points", playerComparison.points),
+          points:
+            miejsceWKlasyfikacji ??
+            getComparison("points", playerComparison.points),
 
           accuracy: getComparison("accuracy", playerComparison.accuracy),
 

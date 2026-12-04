@@ -159,3 +159,58 @@ test("czesc fazowa liczy sie jako reszta, a nie osobnym zapytaniem", () => {
     "czesc fazowa przestala byc reszta z odejmowania",
   );
 });
+
+/* ============================================================
+   "TOP x%" IDZIE Z TEGO SAMEGO RANKINGU, CO MIEJSCE
+   ============================================================ */
+
+test("procent obok miejsca liczy sie z calej klasyfikacji", () => {
+  // CO BYLO ZLE. Karta turnieju pokazywala miejsce z `leaderboard`
+  // (#10 ze 187), a procent obok z zupelnie innego rankingu: pozycji po
+  // samych match_points wsrod typujacych mecze (#13 ze 143). Stad
+  // "Miejsce #10" i tuz pod nim "TOP 10%", ktore do tego miejsca nie
+  // pasowalo - 10 ze 187 to 6%, nie 10%.
+  const kod = kodBezKomentarzy(
+    path.join(KORZEN, "server", "routes", "playerProfile.js"),
+  );
+
+  // Sprawdzam UZYCIE, nie sama obecnosc nazwy. Pierwsza wersja tego testu
+  // patrzyla tylko, czy zmienna gdzies wystepuje - i przespala sabotaz,
+  // w ktorym deklaracja zostala, a pole `points` bralo znowu stara wartosc.
+  assert.match(
+    kod,
+    /points:\s*miejsceWKlasyfikacji\s*\?\?/,
+    "pole `points` w event_comparison nie bierze juz miejsca z klasyfikacji",
+  );
+
+  // Zapytanie o klasyfikacje musi oddawac takze STAWKE - bez niej nie da
+  // sie policzyc procentu z tego samego rankingu.
+  const zapytania = kodBezKomentarzy(
+    path.join(KORZEN, "server", "lib", "playerProfileQueries.js"),
+  );
+
+  assert.match(
+    zapytania,
+    /COUNT\(\*\) OVER \(\) AS stawka/,
+    "zapytanie o klasyfikacje przestalo oddawac stawke",
+  );
+});
+
+test("bot i strona zaokraglaja procent tak samo", () => {
+  // Rozne zaokraglenie to znowu dwie liczby u jednego gracza: bot
+  // pokazywal 5,3%, strona 6%.
+  const wzor = /Math\.max\(\s*1,\s*Math\.ceil\(/;
+
+  for (const plik of [
+    ["handlers", "matches", "showMyStats.js"],
+    ["server", "routes", "playerProfile.js"],
+  ]) {
+    const kod = kodBezKomentarzy(path.join(KORZEN, ...plik));
+
+    assert.match(
+      kod,
+      wzor,
+      plik.join("/") + " liczy procent inaczej niz drugie miejsce",
+    );
+  }
+});

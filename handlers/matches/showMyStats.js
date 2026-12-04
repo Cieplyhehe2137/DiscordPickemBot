@@ -1489,10 +1489,13 @@ module.exports = async function showMyStats(interaction) {
         ranking.filter((player) => Number(player.points) > Number(totalPoints))
           .length + 1;
 
+      // TA SAMA FORMULA, CO NA STRONIE (server/routes/playerProfile.js).
+      // Zaokraglenie W GORE, bo "TOP x%" znaczy "miesci sie w najlepszych
+      // x procentach" - przy 5,35% to szosty procent, nie piaty. Bot
+      // pokazywal tu ulamek, strona liczbe calkowita, wiec ten sam gracz
+      // widzial dwie rozne wartosci.
       const topPercent = participantCount
-        ? Math.max(0.1, (rank / participantCount) * 100)
-            .toFixed(1)
-            .replace(".0", "")
+        ? Math.max(1, Math.ceil((rank / participantCount) * 100))
         : "—";
 
       // ==================================================

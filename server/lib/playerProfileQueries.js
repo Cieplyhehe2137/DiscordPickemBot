@@ -317,7 +317,7 @@ export async function loadPlayerProfileRows({ pool, slug, userId }) {
      */
     pool.query(
       `
-SELECT ranked.rank_position, ranked.total_points
+SELECT ranked.rank_position, ranked.total_points, ranked.stawka
 FROM (
     SELECT
       CAST(user_id AS CHAR CHARACTER SET utf8mb4)
@@ -329,7 +329,13 @@ FROM (
         ORDER BY
           COALESCE(total_points, 0) DESC,
           user_id ASC
-      ) AS rank_position
+      ) AS rank_position,
+
+      -- Cala stawka klasyfikacji, nie tylko ci, ktorzy typowali mecze.
+      -- Potrzebna do "TOP x%" obok miejsca: oba musza wychodzic z tego
+      -- samego rankingu, inaczej karta pokazuje miejsce z jednej stawki,
+      -- a procent z drugiej.
+      COUNT(*) OVER () AS stawka
 
     FROM leaderboard
     WHERE event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1)
