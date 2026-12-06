@@ -1,5 +1,14 @@
 const { withGuild } = require("../../utils/guildContext");
 const { logError } = require("../../utils/logger");
+const {
+  candidateBelongsToEvent,
+  resolveMvpResultEventId,
+} = require("../../utils/mvpRepository");
+
+// Rzucane, gdy wybrany kandydat nie nalezy do rozliczanego turnieju.
+// Osobna klasa, zeby odroznic to od awarii bazy i odpowiedziec konkretem
+// zamiast ogolnym "nie udalo sie".
+class ObcyKandydatError extends Error {}
 
 module.exports = async function adminMvpResultSelect(interaction) {
   try {
@@ -25,21 +34,27 @@ module.exports = async function adminMvpResultSelect(interaction) {
     }
 
     await withGuild(interaction, async ({ pool, guildId }) => {
-      const [[event]] = await pool.query(
-        `
-  SELECT id
-  FROM events
-  WHERE guild_id = ?
-    AND is_active = 1
-    AND is_archived = 0
-  ORDER BY id DESC
-  LIMIT 1
-  `,
-        [guildId],
+      const eventId = await resolveMvpResultEventId(pool, guildId);
+
+      if (!eventId) {
+        throw new Error("No active event found for MVP result");
+      }
+
+      // Kandydat MUSI nalezec do tego turnieju. Wiadomosc z rozwijana lista
+      // zostaje w Discordzie na zawsze, wiec da sie ja kliknac po ponownym
+      // zapisie listy albo - przed poprawka filtrowania - wybrac z niej
+      // gracza z zupelnie innego majora. mvp_results nie ma klucza obcego
+      // do mvp_candidates, wiec baza takiego zapisu by nie zatrzymala, a
+      // rozliczenie porownuje candidate_id i dalo by wszystkim zero.
+      const nalezy = await candidateBelongsToEvent(
+        pool,
+        guildId,
+        eventId,
+        candidateId,
       );
 
-      if (!event?.id) {
-        throw new Error("No active event found for MVP result");
+      if (!nalezy) {
+        throw new ObcyKandydatError();
       }
 
       await pool.query(
@@ -56,7 +71,7 @@ module.exports = async function adminMvpResultSelect(interaction) {
           active = 1,
           updated_at = CURRENT_TIMESTAMP
         `,
-        [guildId, event.id, candidateId],
+        [guildId, eventId, candidateId],
       );
     });
 
@@ -66,6 +81,19 @@ module.exports = async function adminMvpResultSelect(interaction) {
       components: [],
     });
   } catch (err) {
+    // Wybor z nieaktualnej listy to nie awaria - admin ma sie dowiedziec,
+    // co zrobic, zamiast patrzec na ogolny komunikat o bledzie.
+    if (err instanceof ObcyKandydatError) {
+      return interaction
+        .reply({
+          content:
+            "❌ Ten kandydat nie należy do bieżącego turnieju.\n" +
+            "Lista pochodzi ze starej wiadomości. Otwórz panel MVP ponownie.",
+          ephemeral: true,
+        })
+        .catch(() => {});
+    }
+
     logError("mvp", "adminMvpResultSelect failed", {
       guildId: interaction.guildId,
       message: err.message,
