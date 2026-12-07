@@ -9,6 +9,7 @@ const { withGuild } = require("../../utils/guildContext");
 const {
   computeSeriesPoints,
   computeMapPoints,
+  computeMapOrderBonus,
 } = require("../../utils/matchScoring");
 const { getActiveEventId } = require("../../utils/getOpenEventId");
 const { parseTeamList } = require("../../utils/teamList");
@@ -592,10 +593,15 @@ module.exports = async function calculateScores(guildId, eventId) {
         [guildId, eventId],
       );
 
+      // Regulamin tego turnieju. Bonusy obowiązują dopiero od turniejów
+      // założonych po zmianie - patrz OSTATNI_TURNIEJ_STARYCH_ZASAD.
+      const zasady = SCORING.zasadyDlaTurnieju(eventId);
+
       const [seriesRows] = await pool.query(
         `
     SELECT
       m.id AS match_id,
+      m.best_of,
       p.user_id,
       p.pred_a,
       p.pred_b,
@@ -619,12 +625,16 @@ module.exports = async function calculateScores(guildId, eventId) {
       const rows = [];
 
       for (const r of seriesRows) {
-        const seriesPts = computeSeriesPoints({
-          predA: r.pred_a,
-          predB: r.pred_b,
-          resA: r.res_a,
-          resB: r.res_b,
-        });
+        const seriesPts = computeSeriesPoints(
+          {
+            predA: r.pred_a,
+            predB: r.pred_b,
+            resA: r.res_a,
+            resB: r.res_b,
+            bestOf: r.best_of,
+          },
+          zasady,
+        );
 
         rows.push([
           guildId,
@@ -698,15 +708,22 @@ module.exports = async function calculateScores(guildId, eventId) {
 
       const mapPointsByMatchUser = new Map();
 
+      // Mapy jednej pary gracz-mecz, do bonusu za kolejność. Bonus jest
+      // własnością CAŁEJ serii, więc nie da się go policzyć mapa po mapie.
+      const mapyMeczuGracza = new Map();
+
       function addMapPoint(row) {
         const key = `${row.match_id}:${row.user_id}`;
 
-        const points = computeMapPoints({
-          predExactA: row.predA,
-          predExactB: row.predB,
-          exactA: row.resA,
-          exactB: row.resB,
-        });
+        const points = computeMapPoints(
+          {
+            predExactA: row.predA,
+            predExactB: row.predB,
+            exactA: row.resA,
+            exactB: row.resB,
+          },
+          zasady,
+        );
 
         mapPointsByMatchUser.set(
           key,
@@ -715,7 +732,36 @@ module.exports = async function calculateScores(guildId, eventId) {
       }
 
       for (const r of bo1MapRows) addMapPoint(r);
-      for (const r of boMapRows) addMapPoint(r);
+
+      for (const r of boMapRows) {
+        addMapPoint(r);
+
+        // Tylko BO3/BO5. W BO1 kolejność map to ta sama informacja co
+        // zwycięzca serii, więc bonus byłby drugą zapłatą za jeden typ.
+        const key = `${r.match_id}:${r.user_id}`;
+
+        if (!mapyMeczuGracza.has(key)) {
+          mapyMeczuGracza.set(key, []);
+        }
+
+        mapyMeczuGracza.get(key).push({
+          predA: r.predA,
+          predB: r.predB,
+          resA: r.resA,
+          resB: r.resB,
+        });
+      }
+
+      for (const [key, mapy] of mapyMeczuGracza.entries()) {
+        const bonus = computeMapOrderBonus(mapy, zasady);
+
+        if (bonus > 0) {
+          mapPointsByMatchUser.set(
+            key,
+            (mapPointsByMatchUser.get(key) || 0) + bonus,
+          );
+        }
+      }
 
       for (const [key, points] of mapPointsByMatchUser.entries()) {
         const [matchId, userId] = key.split(":");

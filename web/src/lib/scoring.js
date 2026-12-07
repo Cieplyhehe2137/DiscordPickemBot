@@ -44,6 +44,14 @@ export function pointsAt(scoring, path) {
 // `path` jest jedynym łącznikiem z serwerem. Test scoringContract sprawdza,
 // że każda z tych ścieżek istnieje w rules/scoring.js - bo literówka nie daje
 // tu błędu, tylko wiersz z kreską zamiast stawki.
+//
+// `noteKey` to przypis pod pozycją i stoi przy tych stawkach, które NIE
+// obowiązują wszędzie. Trasa oddaje jedną tabelę - stawki na dziś - a stawka
+// weszła w życie dopiero od turniejów nowszych niż ten, który trwał w chwili
+// zmiany (rules/scoring.js, OSTATNI_TURNIEJ_STARYCH_ZASAD). Bez przypisu
+// regulamin obiecywałby bonus komuś, kto gra turniej rozliczany po staremu,
+// a to jest ten sam rozjazd „strona mówi inaczej niż ranking", przed którym
+// ostrzega nagłówek tego pliku - tylko rozpięty w czasie, a nie w kodzie.
 export const SECTIONS = [
   {
     key: "match",
@@ -56,6 +64,13 @@ export const SECTIONS = [
         labelKey: "scoring.matchWinner.label",
         hintKey: "scoring.matchWinner.hint",
       },
+
+      {
+        path: "MATCH.EXACT_SERIES",
+        labelKey: "scoring.matchExactSeries.label",
+        hintKey: "scoring.matchExactSeries.hint",
+        noteKey: "scoring.fromNextEvent",
+      },
     ],
   },
 
@@ -65,6 +80,13 @@ export const SECTIONS = [
     leadKey: "scoring.maps.lead",
 
     rows: [
+      {
+        path: "MAP.WINNER",
+        labelKey: "scoring.mapWinner.label",
+        hintKey: "scoring.mapWinner.hint",
+        noteKey: "scoring.fromNextEvent",
+      },
+
       {
         path: "MAP.EXACT",
         labelKey: "scoring.mapExact.label",
@@ -87,6 +109,13 @@ export const SECTIONS = [
         path: "MAP.MISS",
         labelKey: "scoring.mapMiss.label",
         hintKey: null,
+      },
+
+      {
+        path: "MAP.ORDER",
+        labelKey: "scoring.mapOrder.label",
+        hintKey: "scoring.mapOrder.hint",
+        noteKey: "scoring.fromNextEvent",
       },
     ],
   },

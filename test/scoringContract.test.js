@@ -289,6 +289,32 @@ test("kazdy klucz napisu z historii istnieje w slowniku", async () => {
   }
 });
 
+test("kazdy klucz napisu z tabeli istnieje w slowniku", async () => {
+  // Test wyzej pilnuje kluczy z HISTORII, a tabela na dzis nie byla pilnowana
+  // wcale - mimo ze jej klucze ida do t() dokladnie tak samo. Literowka w
+  // labelKey nie daje bledu: wiersz regulaminu pokazuje wtedy goly
+  // "scoring.mapOrder.labl" obok prawdziwej stawki, czyli wyglada na
+  // zepsuta nazwe zasady, a nie na brak tlumaczenia.
+  const { SECTIONS } = await import(MODUL);
+  const { SLOWNIKI } = await import("../web/src/i18n/index.js");
+
+  const klucze = SECTIONS.flatMap((sekcja) => [
+    sekcja.titleKey,
+    sekcja.leadKey,
+    ...sekcja.rows.flatMap((zasada) => [
+      zasada.labelKey,
+      zasada.hintKey,
+      zasada.noteKey,
+    ]),
+  ]);
+
+  // null i undefined sa dozwolone: wiersz bez podpowiedzi i bez przypisu to
+  // stan normalny, patrz MAP.DIFF_2.
+  for (const klucz of klucze.filter(Boolean)) {
+    assert.ok(klucz in SLOWNIKI.pl, `brak napisu "${klucz}" w slowniku`);
+  }
+});
+
 test("cena nieobecnosci bierze stawke z rules, a nie z wlasnej kopii", () => {
   // server/lib/absence.js mnozy trafienia tlumu przez stawke za zwyciezce
   // serii. Wpisanie jej tam na sztywno dawaloby DRUGIE miejsce, w ktorym
