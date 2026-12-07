@@ -6,7 +6,10 @@ const {
 
 const { withGuild } = require("../../utils/guildContext");
 const { logError } = require("../../utils/logger");
-const { getActiveMvpCandidates } = require("../../utils/mvpRepository");
+const {
+  getActiveMvpCandidates,
+  resolveMvpResultEventId,
+} = require("../../utils/mvpRepository");
 
 const MVP_SELECT_LIMIT = 25;
 const DISCORD_OPTION_LABEL_LIMIT = 100;
@@ -22,12 +25,30 @@ module.exports = async function openAdminMvpResultEntry(interaction) {
       });
     }
 
+    // Ten sam turniej, ktory za chwile zapisze adminMvpResultSelect.
+    // Bez tego lista ciagnela kandydatow ze wszystkich turniejow serwera
+    // i dalo sie wskazac zwyciezce z poprzedniego majora.
     const candidates = await withGuild(
       interaction,
       async ({ pool, guildId }) => {
-        return getActiveMvpCandidates(pool, guildId);
+        const eventId = await resolveMvpResultEventId(pool, guildId);
+
+        if (!eventId) {
+          return null;
+        }
+
+        return getActiveMvpCandidates(pool, guildId, eventId);
       },
     );
+
+    if (candidates === null) {
+      return interaction.reply({
+        content:
+          "❌ Brak aktywnego turnieju.\n" +
+          "Zwycięzcę MVP ustawia się na turnieju, który nie jest zarchiwizowany.",
+        ephemeral: true,
+      });
+    }
 
     if (!candidates.length) {
       return interaction.reply({

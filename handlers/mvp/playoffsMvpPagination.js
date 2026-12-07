@@ -120,7 +120,9 @@ module.exports = async function playoffsMvpPagination(interaction) {
       // CANDIDATES
       // ==============================================
 
-      const rows = await getActiveMvpCandidates(pool, guildId);
+      // Ten sam turniej, co brama sesji wyzej - inaczej strony tej listy
+      // rozjechalyby sie z tym, co pokazal openPlayoffsDropdown.
+      const rows = await getActiveMvpCandidates(pool, guildId, currentEventId);
 
       if (!rows.length) {
         return interaction.followUp({

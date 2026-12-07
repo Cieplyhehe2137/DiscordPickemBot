@@ -117,6 +117,12 @@ module.exports = async function playoffsMvpSelect(interaction) {
       // CANDIDATE VALIDATION
       // ==============================================
 
+      // event_id, nie samo guild_id. TEDY weszly zle typy: rozwijana lista
+      // skladala kandydatow ze wszystkich turniejow serwera, a ta bramka
+      // przepuszczala kazdego kandydata tego serwera. Zmierzone na
+      // produkcji 2026-12-06: na evencie 99 czternascie z dziewietnastu
+      // typow wskazywalo kandydata z Cologne, w tym siedmiu graczy, ktorzy
+      // wybrali ZywOo wierszem z cudzego turnieju i dostali zero punktow.
       const [[candidate]] = await pool.query(
         `
             SELECT
@@ -125,11 +131,12 @@ module.exports = async function playoffsMvpSelect(interaction) {
               team_name
             FROM mvp_candidates
             WHERE guild_id = ?
+              AND event_id = ?
               AND id = ?
               AND is_active = 1
             LIMIT 1
             `,
-        [guildId, candidateId],
+        [guildId, currentEventId, candidateId],
       );
 
       if (!candidate) {

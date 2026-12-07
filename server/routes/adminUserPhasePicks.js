@@ -147,18 +147,24 @@ export function registerAdminUserPhasePickRoutes(
             });
           }
 
-          // Kandydat musi należeć do TEGO serwera i być aktywny - inaczej
-          // dałoby się zagłosować na kogoś z innego turnieju.
+          // Kandydat musi należeć do TEGO TURNIEJU i być aktywny.
+          //
+          // Wcześniej stało tu samo guild_id, a komentarz obiecywał, że to
+          // blokuje głos na kogoś z innego turnieju - nie blokowało.
+          // Serwer ma wiele turniejów, a każdy ma własne wiersze dla tego
+          // samego gracza, więc sprawdzenie po serwerze przepuszczało
+          // dokładnie ten przypadek, przed którym miało chronić.
           const [[kandydat]] = await pool.query(
             `
             SELECT id, nickname
             FROM mvp_candidates
             WHERE id = ?
               AND guild_id = ?
+              AND event_id = ?
               AND is_active = 1
             LIMIT 1
             `,
-            [candidateId, event.guild_id],
+            [candidateId, event.guild_id, event.id],
           );
 
           if (!kandydat) {

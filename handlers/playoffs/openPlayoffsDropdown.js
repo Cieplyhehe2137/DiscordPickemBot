@@ -240,7 +240,9 @@ module.exports = async function openPlayoffsDropdown(interaction) {
       // MVP
       // ================================================
 
-      const mvpCandidates = await loadMvpCandidates(pool, guildId);
+      // eventId, nie samo guildId: bez niego lista sklada kandydatow ze
+      // wszystkich turniejow serwera i ten sam gracz stoi na niej kilka razy.
+      const mvpCandidates = await loadMvpCandidates(pool, guildId, eventId);
 
       // ================================================
       // EMBED
