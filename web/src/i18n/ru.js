@@ -262,6 +262,26 @@ const ru = {
   "leaderboard.next": "Вперёд →",
   "leaderboard.pageOf": "Страница {page} из {total}",
 
+  // --- Таблица за прошлые дни ----------------------------------------------
+  "leaderboard.days.label": "Состояние на",
+  "leaderboard.days.now": "Сейчас",
+  "leaderboard.days.option": "День {n} — {date}",
+  "leaderboard.days.prev": "Предыдущий день",
+  "leaderboard.days.next": "Следующий день",
+  "leaderboard.days.loading": "Загружаю день...",
+  "leaderboard.days.intro": "Таблица после дня {day} из {total}.",
+  "leaderboard.days.stats": "Матчей сыграно: {matches} · Очков разыграно: {points}",
+  "leaderboard.days.phases": "Этапы этого дня: {phases}",
+  "leaderboard.days.caveat": "Это состояние после матчей, сыгранных до этого дня, а не запись того, что таблица показывала тем вечером: результат, внесённый с опозданием, считается в день МАТЧА. Очки за этапные прогнозы попадают в день, когда этап закончился.",
+  "leaderboard.days.hits": {
+    one: "{count} угаданный победитель",
+    few: "{count} угаданных победителя",
+    many: "{count} угаданных победителей",
+  },
+  "leaderboard.days.moveTitle": "Движение по сравнению с прошлым днём",
+  "leaderboard.days.moveNone": "без изменений",
+  "leaderboard.days.moveNew": "новый в таблице",
+
   // --- Lista druzyn --------------------------------------------------------
   "teams.kicker": "Команды",
   "teams.title": "Кто играл на этих турнирах",
@@ -899,6 +919,10 @@ const ru = {
   "server.notMember": "Ты не состоишь на этом сервере.",
   "server.teamNotFound": "Команда не найдена.",
   "server.eventNotFound": "Турнир не найден.",
+  "server.leaderboardDaysFailed": "Не удалось загрузить дни турнира.",
+  "server.leaderboardDayFormat": "Неверный формат дня — ожидается ГГГГ-ММ-ДД.",
+  "server.leaderboardDayNotFound": "В этом турнире нет такого дня.",
+  "server.leaderboardDayFailed": "Не удалось загрузить таблицу за этот день.",
   "server.pickStatsFailed": "Не удалось подсчитать статистику прогнозов.",
   "server.activityFailed": "Не удалось загрузить последнюю активность.",
   "server.teamIdsArray": "Список команд должен быть массивом идентификаторов.",

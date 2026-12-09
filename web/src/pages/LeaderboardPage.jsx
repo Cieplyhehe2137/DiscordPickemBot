@@ -3,8 +3,13 @@ import BackLink from "../components/BackLink.jsx";
 import { T } from "../i18n/T.jsx";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 
-import { getEventLeaderboard } from "../lib/api.js";
+import {
+  getEventLeaderboard,
+  getEventLeaderboardDay,
+  getEventLeaderboardDays,
+} from "../lib/api.js";
 import { buildPickSummary } from "../lib/pickSummary.js";
+import { humanPhase } from "../lib/phaseLabels.js";
 import { useAuth } from "../auth/useAuth.js";
 import { useT } from "../i18n/useLanguage.js";
 
@@ -169,8 +174,41 @@ function LeaderboardPage() {
 
   const porzadek = wybranyPorzadek.slug === slug ? wybranyPorzadek.czym : PO_PUNKTACH;
 
-  const poSkutecznosci = porzadek === PO_SKUTECZNOSCI;
-  const poZarobionych = porzadek === PO_ZAROBIONYCH;
+  /* RANKING Z POPRZEDNICH DNI.
+   *
+   * Spis dni ściągamy raz na turniej, bo bez niego nie wiadomo nawet, czy
+   * pokazać przełącznik: turniej importowany nie ma godzin meczów, więc
+   * nie ma dni (patrz server/lib/leaderboardDays.js). Tabelę konkretnego
+   * dnia dopiero wtedy, gdy ktoś ten dzień wybierze.
+   *
+   * Wybrany dzień trzymany RAZEM Z TURNIEJEM, tak samo jak numer strony
+   * i wybrana oś: inaczej przejście na inny turniej zostawiłoby datę,
+   * której tam nie ma, i tabela zniknęłaby bez słowa wyjaśnienia.
+   */
+  const [dniTurnieju, setDniTurnieju] = useState(null);
+  const [wybranyDzien, setWybranyDzien] = useState({ slug, dzien: null });
+  const [dzienDane, setDzienDane] = useState(null);
+  const [dzienLadowanie, setDzienLadowanie] = useState(false);
+
+  const dzien = wybranyDzien.slug === slug ? wybranyDzien.dzien : null;
+
+  // Widok historyczny mamy dopiero wtedy, gdy dane TEGO dnia już są.
+  // Inaczej między kliknięciem a odpowiedzią tabela pokazywałaby bieżący
+  // ranking z nagłówkiem sprzed tygodnia.
+  const historyczny = Boolean(dzien) && dzienDane?.dzien === dzien;
+
+  const spisDni = dniTurnieju?.dostepne ? dniTurnieju.dni : [];
+
+  /* POZOSTAŁE DWIE OSIE ISTNIEJĄ TYLKO DLA STANU BIEŻĄCEGO.
+   *
+   * Skuteczność i zarobione trafienia liczą się z typów i wyników całego
+   * turnieju - dnia nie mają skąd wziąć. Gdyby wybrana oś przeżyła
+   * przejście na dzień, wiersz pokazywałby `undefined%` zamiast punktów,
+   * a nagłówek kolumny obiecywałby skuteczność. Dlatego widok historyczny
+   * zawsze jest punktowy, a sam przełącznik osi się w nim nie pokazuje.
+   */
+  const poSkutecznosci = !historyczny && porzadek === PO_SKUTECZNOSCI;
+  const poZarobionych = !historyczny && porzadek === PO_ZAROBIONYCH;
 
   // Numer strony trzymamy razem z turniejem, dla którego go wybrano.
   // Dzięki temu wejście na inny turniej wraca na stronę 1 samo, bez
@@ -245,6 +283,71 @@ function LeaderboardPage() {
     loadLeaderboard();
   }, [slug, strona, szukaj, znajdz, porzadek]);
 
+  // Spis dni: raz na turniej. Nie przerywa wejścia na stronę - gdy to
+  // żądanie padnie, przełącznika po prostu nie ma, a bieżący ranking
+  // działa dalej. Dlatego błąd nie trafia do setError.
+  useEffect(() => {
+    let anulowane = false;
+
+    getEventLeaderboardDays(slug)
+      .then((dane) => {
+        if (!anulowane) setDniTurnieju(dane);
+      })
+      .catch((err) => {
+        console.error("LEADERBOARD DAYS ERROR:", err);
+
+        if (!anulowane) setDniTurnieju({ dostepne: false, dni: [] });
+      });
+
+    return () => {
+      anulowane = true;
+    };
+  }, [slug]);
+
+  // Tabela wybranego dnia. `realtimeRefresh.version` jest w zależnościach,
+  // bo przeliczenie punktów zmienia także dni wstecz - wpisany dziś wynik
+  // starego meczu ląduje w dniu TEGO MECZU, nie w dzisiejszym.
+  useEffect(() => {
+    // Powrót na "teraz" nie zeruje tu niczego - i nie musi. Widok
+    // historyczny włącza się dopiero wtedy, gdy wczytany dzień zgadza się
+    // z wybranym (`historyczny` wyżej), więc nieaktualna tabela nigdy się
+    // nie pokaże. Zerowanie stanu wprost w efekcie i tak jest zabronione:
+    // wywołuje kaskadę renderów, co zgłasza react-hooks/set-state-in-effect.
+    if (!dzien) return undefined;
+
+    let anulowane = false;
+
+    // Osobna funkcja, a nie ciało efektu: setState wprost w efekcie
+    // wywołuje kaskadę renderów i zgłasza to react-hooks/set-state-in-effect.
+    // Tym samym wzorcem chodzi wczytywanie bieżącego rankingu wyżej.
+    async function wczytajDzien() {
+      try {
+        setDzienLadowanie(true);
+
+        const dane = await getEventLeaderboardDay(slug, dzien);
+
+        if (!anulowane) setDzienDane(dane);
+      } catch (err) {
+        console.error("LEADERBOARD DAY ERROR:", err);
+
+        // Wracamy na bieżący ranking, zamiast zostawiać puste miejsce po
+        // tabeli, której nie udało się wczytać.
+        if (!anulowane) {
+          setDzienDane(null);
+          setWybranyDzien({ slug, dzien: null });
+        }
+      } finally {
+        if (!anulowane) setDzienLadowanie(false);
+      }
+    }
+
+    wczytajDzien();
+
+    return () => {
+      anulowane = true;
+    };
+  }, [slug, dzien, realtimeRefresh?.version]);
+
   useEffect(() => {
     if (!realtimeRefresh?.version) {
       return;
@@ -279,6 +382,60 @@ function LeaderboardPage() {
 
     refreshLeaderboard();
   }, [realtimeRefresh, slug, strona, szukaj, porzadek]);
+
+  /* WIDOK HISTORYCZNY LICZY SIĘ U NAS, a bieżący na serwerze.
+   *
+   * Nie jest to niekonsekwencja. Bieżący ranking przychodzi STRONĄ, więc
+   * front nie może go ani sortować, ani przeszukiwać - widzi pięćdziesiąt
+   * wierszy z pięciuset. Dzień przychodzi CAŁY i już ustawiony po
+   * miejscach, bo to kilkanaście kilobajtów; wycinanie z niego strony na
+   * serwerze znaczyłoby osobne żądanie na każde przewinięcie listy,
+   * o danych, które przeglądarka już ma.
+   */
+  const NA_STRONIE_DNIA = 50;
+
+  const dzienWiersze = historyczny ? (dzienDane.ranking ?? []) : [];
+
+  const dzienZnalezione = szukaj
+    ? dzienWiersze.filter(
+      (gracz) =>
+        String(gracz.displayname || "").toLowerCase().includes(szukaj.toLowerCase()) ||
+        String(gracz.user_id).includes(szukaj),
+    )
+    : dzienWiersze;
+
+  const dzienStron = Math.max(
+    1,
+    Math.ceil(dzienZnalezione.length / NA_STRONIE_DNIA),
+  );
+
+  const dzienNumer = Math.min(dzienStron, strona);
+
+  // Jedna lista i jeden pasek stron dla obu widoków - tabela niżej rysuje
+  // to, co tu wyjdzie, i nie musi wiedzieć, skąd to przyszło.
+  const wiersze = historyczny
+    ? dzienZnalezione.slice(
+      (dzienNumer - 1) * NA_STRONIE_DNIA,
+      dzienNumer * NA_STRONIE_DNIA,
+    )
+    : leaderboard;
+
+  const pager = historyczny
+    ? {
+      ile: dzienStron,
+      numer: dzienNumer,
+      wszystkich: dzienZnalezione.length,
+      wRankingu: dzienWiersze.length,
+    }
+    : strony;
+
+  // Przejście na dzień i powrót na dziś zawsze wraca na pierwszą stronę:
+  // dwieście wierszy dnia czwartego i dwieście dnia trzynastego to inne
+  // listy, więc "strona 4" nie znaczy w nich tego samego.
+  const pokazDzien = (nowy) => {
+    setWybranyDzien({ slug, dzien: nowy });
+    setWybranaStrona({ slug, numer: 1 });
+  };
 
   // Szkielet zamiast spinnera: lista od razu pokazuje, ile wierszy będzie,
   // więc układ nie skacze w chwili, gdy dane dojdą.
@@ -334,8 +491,8 @@ function LeaderboardPage() {
               sklasyfikowanych jest po prostu nieprawdą, bo czterdziestu
               ośmiu to STAWKA tej tabeli, a nie klasyfikacja turnieju.
               Kto jest w stawce, mówi wprost notatka pod przełącznikiem. */}
-          {!poSkutecznosci && strony?.wRankingu > 0 && (
-            <p>{t("leaderboard.ranked", { count: strony.wRankingu })}</p>
+          {!poSkutecznosci && pager?.wRankingu > 0 && (
+            <p>{t("leaderboard.ranked", { count: pager.wRankingu })}</p>
           )}
         </div>
 
@@ -357,7 +514,22 @@ function LeaderboardPage() {
           <button
             type="button"
             className="ui-btn ui-btn--sm"
-            onClick={() => setZnajdz(user.id)}
+            onClick={() => {
+              // W widoku dnia front ma CAŁĄ listę, więc stronę z własnym
+              // miejscem liczy sam - bez tego guzik pytałby serwer o stronę
+              // bieżącego rankingu i przeskoczył na inną tabelę.
+              if (historyczny) {
+                const i = dzienZnalezione.findIndex(
+                  (gracz) => String(gracz.user_id) === String(user.id),
+                );
+
+                if (i >= 0) idzDoStrony(Math.floor(i / NA_STRONIE_DNIA) + 1);
+
+                return;
+              }
+
+              setZnajdz(user.id);
+            }}
           >
             {t("leaderboard.findMe")}
           </button>
@@ -382,14 +554,124 @@ function LeaderboardPage() {
         )}
       </div>
 
-      {szukaj && strony && (
+      {/* RANKING Z POPRZEDNICH DNI.
+          Tabela mówi, kto wygrał. Nie mówi, jak się to robiło - a to jest
+          połowa turnieju: kto prowadził po pierwszym dniu Swissa, kto
+          odskoczył na jednym wieczorze, kto odrobił stratę w trzecim etapie.
+
+          Przełącznika nie ma w turnieju importowanym: tam mecze nie mają
+          godzin, więc nie ma dnia, do którego dałoby się przypisać punkty
+          (patrz server/lib/leaderboardDays.js). Nie jest to usterka do
+          naprawienia - tej informacji nigdy nie było. */}
+      {spisDni.length > 0 && (
+        <div className="ui-row ui-row--wrap leaderboard-days">
+          <label className="leaderboard-days__pick">
+            <span className="ui-stat__hint">{t("leaderboard.days.label")}</span>
+
+            <select
+              value={dzien ?? ""}
+              onChange={(e) => pokazDzien(e.target.value || null)}
+            >
+              <option value="">{t("leaderboard.days.now")}</option>
+
+              {spisDni.map((d, i) => (
+                <option value={d.dzien} key={d.dzien}>
+                  {t("leaderboard.days.option", {
+                    n: i + 1,
+                    date: `${d.dzien.slice(8, 10)}.${d.dzien.slice(5, 7)}`,
+                  })}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {/* Strzałki, bo turniej czyta się dzień po dniu. Wybieranie
+              z listy za każdym razem znaczyłoby dwa kliknięcia na każdy
+              krok i zgubione miejsce w ciągu dni. */}
+          <div className="ui-row leaderboard-days__step">
+            <button
+              type="button"
+              className="ui-btn ui-btn--ghost ui-btn--sm"
+              disabled={!dzien || spisDni[0]?.dzien === dzien}
+              aria-label={t("leaderboard.days.prev")}
+              onClick={() => {
+                const i = spisDni.findIndex((d) => d.dzien === dzien);
+
+                if (i > 0) pokazDzien(spisDni[i - 1].dzien);
+              }}
+            >
+              ←
+            </button>
+
+            <button
+              type="button"
+              className="ui-btn ui-btn--ghost ui-btn--sm"
+              // Z ostatniego dnia idziemy na "teraz", a nie w pustkę:
+              // ostatni dzień i stan bieżący to ta sama tabela, ale tylko
+              // stan bieżący ma skuteczność, zarobione i rozbicie na fazy.
+              disabled={!dzien}
+              aria-label={t("leaderboard.days.next")}
+              onClick={() => {
+                const i = spisDni.findIndex((d) => d.dzien === dzien);
+
+                pokazDzien(
+                  i >= 0 && i < spisDni.length - 1
+                    ? spisDni[i + 1].dzien
+                    : null,
+                );
+              }}
+            >
+              →
+            </button>
+          </div>
+
+          {dzienLadowanie && (
+            <span className="ui-stat__hint">{t("leaderboard.days.loading")}</span>
+          )}
+        </div>
+      )}
+
+      {historyczny && (
+        <div className="ui-stack accuracy-note">
+          <p>
+            <T
+              k="leaderboard.days.intro"
+              vars={{
+                day: <strong>{dzienDane.numer}</strong>,
+                total: dzienDane.dniRazem,
+              }}
+            />
+          </p>
+
+          <p className="ui-stat__hint">
+            {t("leaderboard.days.stats", {
+              matches: dzienDane.meczow,
+              points: dzienDane.punktowDnia,
+            })}
+
+            {dzienDane.fazy?.length > 0 &&
+              ` · ${t("leaderboard.days.phases", {
+                phases: dzienDane.fazy
+                  .map((faza) => humanPhase(faza, t))
+                  .join(", "),
+              })}`}
+          </p>
+
+          {/* UCZCIWE ZASTRZEŻENIE. To nie jest zapis tego, co tabela
+              POKAZYWAŁA tamtego wieczoru: wynik wpisany z opóźnieniem
+              liczy się tutaj w dniu MECZU, a nie w dniu wpisania. */}
+          <p className="ui-note">{t("leaderboard.days.caveat")}</p>
+        </div>
+      )}
+
+      {szukaj && pager && (
         <p className="ui-stat__hint">
-          {strony.wszystkich > 0 ? (
+          {pager.wszystkich > 0 ? (
             <T
               k="leaderboard.foundOf"
               vars={{
-                found: <strong>{strony.wszystkich}</strong>,
-                count: strony.wRankingu,
+                found: <strong>{pager.wszystkich}</strong>,
+                count: pager.wRankingu,
               }}
             />
           ) : (
@@ -404,7 +686,13 @@ function LeaderboardPage() {
       {/* POPRZECZKA DLA WSZYSTKICH LICZB W TABELI.
           Ranking mówi, kto był lepszy od kogo. Nie mówi, czy ktokolwiek był
           lepszy od najprostszego możliwego sposobu typowania. */}
-      {tlum?.matches > 0 && <TlumKontraLudzie tlum={tlum} slug={slug} />}
+      {/* Nie w widoku dnia: wszystkie liczby poprzeczki - trafienia tłumu,
+          jego miejsce i ilu ludzi go pobiło - są z CAŁEGO turnieju. Nad
+          tabelą z czwartego dnia czytałyby się jak stan na tamten dzień,
+          a to ten sam błąd, przed którym broni ukrycie osi skuteczności. */}
+      {!historyczny && tlum?.matches > 0 && (
+        <TlumKontraLudzie tlum={tlum} slug={slug} />
+      )}
 
       {/* DRUGA OŚ TEJ SAMEJ TABELI.
           Punkty rosną z każdym oddanym typem, więc ranking punktowy w dużej
@@ -415,7 +703,7 @@ function LeaderboardPage() {
 
           Pokazuje się tylko tam, gdzie jest co przełączać: w turnieju
           z samych faz (StarLadder Budapest 2025) stawka jest pusta. */}
-      {(stawka?.players > 0 || stawkaZarobionych?.players > 0) && (
+      {!historyczny && (stawka?.players > 0 || stawkaZarobionych?.players > 0) && (
         <div
           className="ui-switcher"
           role="group"
@@ -497,8 +785,15 @@ function LeaderboardPage() {
         </div>
       )}
 
-      {leaderboard.length === 0 ? (
-        <div className="ui-empty">
+      {/* PUSTO ZNACZY DWIE RÓŻNE RZECZY.
+          Bez tabeli, bo turniej się jeszcze nie rozliczył - albo bez
+          tabeli, bo szukana fraza do nikogo nie pasuje. Drugi przypadek
+          ma już swoje zdanie wyżej („Nikt nie pasuje do..."), a ten blok
+          twierdził do niego „nikt nie ma jeszcze punktów" - w turnieju
+          dawno zakończonym, z pełną klasyfikacją obok. */}
+      {wiersze.length === 0 ? (
+        szukaj ? null : (
+          <div className="ui-empty">
           <span className="ui-empty__icon" aria-hidden="true">
             {uczestnicy > 0 ? "⏳" : "🎯"}
           </span>
@@ -522,7 +817,8 @@ function LeaderboardPage() {
               <p className="ui-empty__text">{t("leaderboard.nobody.text")}</p>
             </>
           )}
-        </div>
+          </div>
+        )
       ) : (
         <div className="ui-table leaderboard-table">
           <div className="ui-table__head" aria-hidden="true">
@@ -538,7 +834,7 @@ function LeaderboardPage() {
             </span>
           </div>
 
-          {leaderboard.map((player) => {
+          {wiersze.map((player) => {
             // Miejsce bierzemy z pola rank, policzonego po stronie serwera na
             // pełnej liście. Wcześniej szło z indeksu w tablicy, więc każda
             // strona zaczynała się od pierwszego miejsca i medali.
@@ -549,15 +845,35 @@ function LeaderboardPage() {
                 ? " ui-row-item--me"
                 : "";
 
-            const fazy = rozbicieNaFazy(player, t);
+            // Wiersz dnia NIE MA rozbicia na fazy ani statystyk typowania:
+            // tamte liczby są z całego turnieju, więc w dniu czwartym
+            // byłyby po prostu nieprawdziwe. Puste `fazy` dałoby w tym
+            // miejscu napis „brak punktów" obok wiersza z punktami,
+            // dlatego widok historyczny wypełnia je czym innym - ruchem
+            // względem poprzedniego dnia i liczbą trafionych zwycięzców.
+            const fazy = historyczny ? [] : rozbicieNaFazy(player, t);
 
-            const podpis = buildPickSummary({
-              player,
-              matches: meczow,
-              byAccuracy: poSkutecznosci,
-              byEarned: poZarobionych,
-              t,
-            });
+            const podpis = historyczny
+              ? (Number(player.trafione) > 0
+                ? [
+                  t("leaderboard.days.hits", {
+                    count: Number(player.trafione),
+                  }),
+                ]
+                : [])
+              : buildPickSummary({
+                player,
+                matches: meczow,
+                byAccuracy: poSkutecznosci,
+                byEarned: poZarobionych,
+                t,
+              });
+
+            // Ruch względem poprzedniego dnia. null znaczy „nie było go
+            // wtedy w tabeli" i wygląda inaczej niż zero, czyli „bez
+            // zmian" - te dwie rzeczy mylą się tylko temu, kto ich nie
+            // rozróżnia.
+            const zmiana = historyczny ? player.zmiana : null;
 
             return (
               <div
@@ -620,7 +936,22 @@ function LeaderboardPage() {
                 </Link>
 
                 <div className="ui-row-item__meta">
-                  {fazy.length > 0 ? (
+                  {historyczny ? (
+                    typeof zmiana === "number" ? (
+                      <span
+                        className={`ui-badge${zmiana === 0 ? "" : " ui-badge--accent"}`}
+                        title={t("leaderboard.days.moveTitle")}
+                      >
+                        {zmiana === 0
+                          ? `= ${t("leaderboard.days.moveNone")}`
+                          : `${zmiana > 0 ? "▲" : "▼"} ${Math.abs(zmiana)}`}
+                      </span>
+                    ) : (
+                      <span className="ui-badge">
+                        {t("leaderboard.days.moveNew")}
+                      </span>
+                    )
+                  ) : fazy.length > 0 ? (
                     fazy.map(([nazwa, punkty]) => (
                       <span className="ui-badge" key={nazwa}>
                         {nazwa} {punkty}
@@ -648,7 +979,7 @@ function LeaderboardPage() {
       )}
 
       {/* Pasek stron pokazuje się dopiero, gdy jest co przewijać. */}
-      {strony && strony.ile > 1 && (
+      {pager && pager.ile > 1 && (
         <nav
           className="ui-row ui-row--between leaderboard-pages"
           aria-label={t("leaderboard.pages")}
@@ -656,8 +987,8 @@ function LeaderboardPage() {
           <button
             type="button"
             className="ui-btn ui-btn--ghost ui-btn--sm"
-            disabled={strona <= 1}
-            onClick={() => idzDoStrony(strona - 1)}
+            disabled={pager.numer <= 1}
+            onClick={() => idzDoStrony(pager.numer - 1)}
           >
             {t("leaderboard.prev")}
           </button>
@@ -666,8 +997,8 @@ function LeaderboardPage() {
             <T
               k="leaderboard.pageOf"
               vars={{
-                page: <strong>{strony.numer}</strong>,
-                total: strony.ile,
+                page: <strong>{pager.numer}</strong>,
+                total: pager.ile,
               }}
             />
           </span>
@@ -675,8 +1006,8 @@ function LeaderboardPage() {
           <button
             type="button"
             className="ui-btn ui-btn--ghost ui-btn--sm"
-            disabled={strona >= strony.ile}
-            onClick={() => idzDoStrony(strona + 1)}
+            disabled={pager.numer >= pager.ile}
+            onClick={() => idzDoStrony(pager.numer + 1)}
           >
             {t("leaderboard.next")}
           </button>
