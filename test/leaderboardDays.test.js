@@ -541,7 +541,7 @@ function odpowiedzNaZapytanie(sql, { turniejIstnieje = true } = {}) {
     return turniejIstnieje ? [{ id: 102 }] : [];
   }
 
-  if (sql.includes("MAX(nazwa)")) return [{ user_id: "a", nazwa: "Ala" }];
+  if (sql.includes("MAX(zrodla.nazwa)")) return [{ user_id: "a", nazwa: "Ala" }];
 
   if (sql.includes("FROM match_points mp")) {
     return [
@@ -711,7 +711,7 @@ test("trasa dnia oddaje CALA tabele, a nie pierwsza strone", async () => {
 
   const pool = fakePool((sql) => {
     if (/^\s*SELECT id FROM events/.test(sql)) return [{ id: 102 }];
-    if (sql.includes("MAX(nazwa)")) return [];
+    if (sql.includes("MAX(zrodla.nazwa)")) return [];
 
     if (sql.includes("FROM match_points mp")) {
       return Array.from({ length: ilu }, (_, i) => ({
@@ -818,7 +818,7 @@ test("nazwy graczy maja JEDNO zapytanie, wspolne z biezacym rankingiem", async (
 
   assert.doesNotMatch(
     dane,
-    /MAX\(nazwa\)/,
+    /MAX\((zrodla\.)?nazwa\)/,
     "leaderboardData znowu ma wlasna kopie zapytania o nazwy",
   );
 
@@ -829,8 +829,40 @@ test("nazwy graczy maja JEDNO zapytanie, wspolne z biezacym rankingiem", async (
 
   assert.doesNotMatch(
     dni,
-    /MAX\(nazwa\)/,
+    /MAX\((zrodla\.)?nazwa\)/,
     "leaderboardDays ma wlasna kopie zapytania o nazwy",
+  );
+});
+
+test("nazwy siegaja po profil ze strony, nie tylko po tabele faz", async () => {
+  // ESL Pro League S24, miejsce 3: Sikor96 typowal WYLACZNIE mecze.
+  // match_points i match_predictions nie maja kolumny z nazwa, wiec jego
+  // nick lezy tylko w user_profiles. Bez tego zlaczenia biezacy ranking
+  // pokazywal "Sikor96", a ranking dnia "529315982007861258" - ta sama
+  // osoba pod dwiema nazwami, w dwoch tabelach obok siebie.
+  const { NAZWY_SQL } = await import("../server/lib/participantNames.js");
+
+  assert.match(
+    NAZWY_SQL,
+    /LEFT JOIN user_profiles/,
+    "nazwy przestaly siegac po profil ze strony",
+  );
+
+  assert.match(
+    NAZWY_SQL,
+    /FROM match_points/,
+    "typujacy wylacznie mecze wypadl z zapytania o nazwy",
+  );
+
+  // Kolejnosc zapasow musi byc TA SAMA, co w glownym zapytaniu rankingu
+  // (leaderboardData.js: row.profile_name || nazwa z faz || id). Odwrocenie
+  // jej nie wywala niczego - po prostu dwie tabele zaczynaja pokazywac
+  // rozne nazwy tej samej osoby, czyli dokladnie to, czemu ten wspolny
+  // modul ma zapobiegac.
+  assert.match(
+    NAZWY_SQL,
+    /COALESCE\(\s*MAX\(profil\.displayname\),\s*MAX\(profil\.username\),\s*MAX\(zrodla\.nazwa\)\s*\)/,
+    "zmieniona kolejnosc zapasow nazwy",
   );
 });
 

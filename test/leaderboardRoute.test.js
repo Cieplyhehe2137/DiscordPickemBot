@@ -232,7 +232,7 @@ test("nazwy z faz ida osobnym zapytaniem, nie zlaczeniem", async () => {
 
   assert.ok(
     pool.wywolania.some(
-      (w) => w.sql.includes("MAX(nazwa)") && !w.sql.includes("FROM leaderboard lb"),
+      (w) => w.sql.includes("MAX(zrodla.nazwa)") && !w.sql.includes("FROM leaderboard lb"),
     ),
     "brak osobnego zapytania o nazwy",
   );
@@ -253,7 +253,7 @@ test("nazwa gracza spada po kolei: profil, potem typy, na koncu id", async () =>
       ];
     }
 
-    if (sql.includes("MAX(nazwa)")) {
+    if (sql.includes("MAX(zrodla.nazwa)")) {
       return [
         { user_id: "z-typow", nazwa: "Nick z typow" },
         // "z-profilem" tez ma nazwe z typow - profil ma wygrac.
