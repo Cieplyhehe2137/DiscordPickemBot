@@ -262,6 +262,26 @@ const uk = {
   "leaderboard.next": "Вперед →",
   "leaderboard.pageOf": "Сторінка {page} з {total}",
 
+  // --- Таблиця за попередні дні --------------------------------------------
+  "leaderboard.days.label": "Стан на",
+  "leaderboard.days.now": "Зараз",
+  "leaderboard.days.option": "День {n} — {date}",
+  "leaderboard.days.prev": "Попередній день",
+  "leaderboard.days.next": "Наступний день",
+  "leaderboard.days.loading": "Завантажую день...",
+  "leaderboard.days.intro": "Таблиця після дня {day} з {total}.",
+  "leaderboard.days.stats": "Матчів зіграно: {matches} · Балів розіграно: {points}",
+  "leaderboard.days.phases": "Етапи цього дня: {phases}",
+  "leaderboard.days.caveat": "Це стан після матчів, зіграних до цього дня, а не запис того, що таблиця показувала того вечора: результат, внесений із запізненням, рахується в день МАТЧУ. Бали за етапні прогнози потрапляють у день, коли етап завершився.",
+  "leaderboard.days.hits": {
+    one: "{count} вгаданий переможець",
+    few: "{count} вгаданих переможці",
+    many: "{count} вгаданих переможців",
+  },
+  "leaderboard.days.moveTitle": "Рух порівняно з попереднім днем",
+  "leaderboard.days.moveNone": "без змін",
+  "leaderboard.days.moveNew": "новий у таблиці",
+
   // --- Lista druzyn --------------------------------------------------------
   "teams.kicker": "Команди",
   "teams.title": "Хто грав на цих турнірах",
@@ -899,6 +919,10 @@ const uk = {
   "server.notMember": "Ти не перебуваєш на цьому сервері.",
   "server.teamNotFound": "Команду не знайдено.",
   "server.eventNotFound": "Турнір не знайдено.",
+  "server.leaderboardDaysFailed": "Не вдалося завантажити дні турніру.",
+  "server.leaderboardDayFormat": "Невірний формат дня — очікується РРРР-ММ-ДД.",
+  "server.leaderboardDayNotFound": "У цьому турнірі немає такого дня.",
+  "server.leaderboardDayFailed": "Не вдалося завантажити таблицю за цей день.",
   "server.pickStatsFailed": "Не вдалося підрахувати статистику прогнозів.",
   "server.activityFailed": "Не вдалося завантажити останню активність.",
   "server.teamIdsArray": "Список команд має бути масивом ідентифікаторів.",

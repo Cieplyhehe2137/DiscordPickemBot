@@ -253,6 +253,25 @@ const de = {
   "leaderboard.next": "Weiter →",
   "leaderboard.pageOf": "Seite {page} von {total}",
 
+  // --- Tabelle früherer Tage -----------------------------------------------
+  "leaderboard.days.label": "Stand nach",
+  "leaderboard.days.now": "Jetzt",
+  "leaderboard.days.option": "Tag {n} — {date}",
+  "leaderboard.days.prev": "Vorheriger Tag",
+  "leaderboard.days.next": "Nächster Tag",
+  "leaderboard.days.loading": "Lade Tag...",
+  "leaderboard.days.intro": "Die Tabelle nach Tag {day} von {total}.",
+  "leaderboard.days.stats": "Gespielte Spiele: {matches} · Verteilte Punkte: {points}",
+  "leaderboard.days.phases": "Phasen an diesem Tag: {phases}",
+  "leaderboard.days.caveat": "Das ist der Stand nach den bis zu diesem Tag gespielten Spielen, nicht das, was die Tabelle an jenem Abend zeigte: ein spät eingetragenes Ergebnis zählt am Tag des SPIELS. Punkte für Phasen-Tipps fallen auf den Tag, an dem die Phase endete.",
+  "leaderboard.days.hits": {
+    one: "{count} richtiger Sieger",
+    other: "{count} richtige Sieger",
+  },
+  "leaderboard.days.moveTitle": "Bewegung zum Vortag",
+  "leaderboard.days.moveNone": "unverändert",
+  "leaderboard.days.moveNew": "neu in der Tabelle",
+
   // --- Lista druzyn --------------------------------------------------------
   "teams.kicker": "Teams",
   "teams.title": "Wer in diesen Turnieren gespielt hat",
@@ -854,6 +873,10 @@ const de = {
   "server.notMember": "Du gehörst nicht zu diesem Server.",
   "server.teamNotFound": "Team nicht gefunden.",
   "server.eventNotFound": "Turnier nicht gefunden.",
+  "server.leaderboardDaysFailed": "Die Turniertage konnten nicht geladen werden.",
+  "server.leaderboardDayFormat": "Falsches Datumsformat — erwartet JJJJ-MM-TT.",
+  "server.leaderboardDayNotFound": "Dieses Turnier hat keinen solchen Tag.",
+  "server.leaderboardDayFailed": "Die Tabelle dieses Tages konnte nicht geladen werden.",
   "server.pickStatsFailed": "Tipp-Statistiken konnten nicht berechnet werden.",
   "server.activityFailed": "Letzte Aktivität konnte nicht geladen werden.",
   "server.teamIdsArray": "Die Teamliste muss ein Array von Kennungen sein.",

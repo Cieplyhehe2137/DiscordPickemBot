@@ -283,6 +283,32 @@ const pl = {
   "leaderboard.next": "Następna →",
   "leaderboard.pageOf": "Strona {page} z {total}",
 
+  // --- Ranking z poprzednich dni -------------------------------------------
+  // Zglosil to gracz: suma punktow mowi, kto wygral, ale nie mowi, jak sie
+  // to robilo. Przelacznika nie ma w turnieju importowanym - tam mecze nie
+  // maja godzin, wiec nie ma dnia, do ktorego dalo by sie przypisac punkty.
+  "leaderboard.days.label": "Stan na dzień",
+  "leaderboard.days.now": "Teraz",
+  "leaderboard.days.option": "Dzień {n} — {date}",
+  "leaderboard.days.prev": "Poprzedni dzień",
+  "leaderboard.days.next": "Następny dzień",
+  "leaderboard.days.loading": "Wczytuję dzień...",
+  "leaderboard.days.intro": "Tabela po dniu {day} z {total}.",
+  // Liczby jako ETYKIETY, nie w zdaniu: forma liczby mnogiej wybiera sie
+  // po zmiennej "count", a tu sa dwie rozne liczby naraz - zdanie
+  // wychodzilo wiec jako "rozegrano 3 mecz(e)".
+  "leaderboard.days.stats": "Rozegranych meczów: {matches} · Rozdanych punktów: {points}",
+  "leaderboard.days.phases": "Fazy tego dnia: {phases}",
+  "leaderboard.days.caveat": "To stan po meczach rozegranych do tego dnia, a nie zapis tego, co tabela pokazywała tamtego wieczoru: wynik wpisany z opóźnieniem liczy się w dniu MECZU. Punkty za typy fazowe lądują w dniu, w którym kończył się dany etap.",
+  "leaderboard.days.hits": {
+    one: "{count} trafiony zwycięzca",
+    few: "{count} trafione zwycięzcy",
+    many: "{count} trafionych zwycięzców",
+  },
+  "leaderboard.days.moveTitle": "Ruch względem poprzedniego dnia",
+  "leaderboard.days.moveNone": "bez zmian",
+  "leaderboard.days.moveNew": "nowy w tabeli",
+
   // --- Lista druzyn --------------------------------------------------------
   "teams.kicker": "Drużyny",
   "teams.title": "Kto grał w tych turniejach",
@@ -920,6 +946,10 @@ const pl = {
   "server.notMember": "Nie należysz do tego serwera.",
   "server.teamNotFound": "Nie znaleziono drużyny.",
   "server.eventNotFound": "Nie znaleziono turnieju.",
+  "server.leaderboardDaysFailed": "Nie udało się wczytać dni turnieju.",
+  "server.leaderboardDayFormat": "Zły format dnia — oczekiwano RRRR-MM-DD.",
+  "server.leaderboardDayNotFound": "Ten turniej nie ma takiego dnia.",
+  "server.leaderboardDayFailed": "Nie udało się wczytać rankingu z tego dnia.",
   "server.pickStatsFailed": "Nie udało się policzyć statystyk typów.",
   "server.activityFailed": "Nie udało się pobrać ostatniej aktywności.",
   "server.teamIdsArray": "Lista drużyn musi być tablicą identyfikatorów.",

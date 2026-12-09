@@ -20,6 +20,10 @@
 // trase, ktora stronicuje i przeszukuje jej wynik - w routes/events.js.
 
 import { buildAccuracyRanking, progTypow } from "./accuracyRanking.js";
+// Zapytanie o nazwy stalo w tym pliku. Wyszlo do lib/participantNames.js,
+// bo ranking dzien po dniu potrzebuje tych samych nazw - dwie kopie tego
+// UNION-a znaczylyby te sama osobe pod dwiema nazwami.
+import { NAZWY_SQL, nazwyParams } from "./participantNames.js";
 import { buildCrowdBaseline } from "./crowdBaseline.js";
 import { buildEarnedRanking } from "./earnedRanking.js";
 import {
@@ -243,49 +247,7 @@ export async function loadLeaderboardData({
          * tym, że teraz CAST nie dotyka już kolumny, po której baza mogłaby
          * szukać - sklejenie robi JS, po zwykłym łańcuchu znaków.
          */
-        pool.query(
-          `
-      SELECT user_id, MAX(nazwa) AS nazwa
-      FROM (
-        SELECT CAST(user_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS user_id,
-               CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS nazwa
-          FROM swiss_predictions WHERE event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1) AND COALESCE(displayname, username) IS NOT NULL
-        UNION ALL
-        SELECT CAST(user_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci,
-               CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci
-          FROM swiss_scores WHERE event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1) AND COALESCE(displayname, username) IS NOT NULL
-        UNION ALL
-        SELECT CAST(user_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci,
-               CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci
-          FROM playoffs_predictions WHERE event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1) AND COALESCE(displayname, username) IS NOT NULL
-        UNION ALL
-        SELECT CAST(user_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci,
-               CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci
-          FROM playoffs_scores WHERE event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1) AND COALESCE(displayname, username) IS NOT NULL
-        UNION ALL
-        SELECT CAST(user_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci,
-               CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci
-          FROM playin_predictions WHERE event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1) AND COALESCE(displayname, username) IS NOT NULL
-        UNION ALL
-        SELECT CAST(user_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci,
-               CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci
-          FROM playin_scores WHERE event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1) AND COALESCE(displayname, username) IS NOT NULL
-        UNION ALL
-        SELECT CAST(user_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci,
-               CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci
-          FROM doubleelim_predictions WHERE event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1) AND COALESCE(displayname, username) IS NOT NULL
-        UNION ALL
-        SELECT CAST(user_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci,
-               CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci
-          FROM doubleelim_scores WHERE event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1) AND COALESCE(displayname, username) IS NOT NULL
-      ) zrodla
-      GROUP BY user_id
-          `,
-          [
-            slug, slug, slug, slug,
-            slug, slug, slug, slug,
-          ],
-        ),
+        pool.query(NAZWY_SQL, nazwyParams(slug)),
         pool.query(
           `
       SELECT

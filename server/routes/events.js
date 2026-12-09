@@ -21,6 +21,7 @@
 
 import { registerActiveEventRoutes } from "./activeEvents.js";
 import { registerEventLeaderboardRoutes } from "./eventLeaderboard.js";
+import { registerEventLeaderboardDaysRoutes } from "./eventLeaderboardDays.js";
 import { registerEventMatchListRoutes } from "./eventMatchList.js";
 import { registerEventStatusRoutes } from "./eventStatus.js";
 import { registerEventSummaryRoutes } from "./eventSummary.js";
@@ -82,6 +83,14 @@ export function registerEventRoutes(
     pool,
     scoring,
   });
+
+  // GET /api/events/:slug/leaderboard/days
+  // GET /api/events/:slug/leaderboard/days/:dzien
+  //
+  // PO rankingu, bo obie mają więcej segmentów - ":slug" nie pasuje do
+  // dwóch, więc nic się tu nie przysłania. Stoją jednak razem z rankingiem,
+  // a nie na końcu: to ta sama tabela, tylko w innym dniu.
+  registerEventLeaderboardDaysRoutes(app, { pool });
 
   // POST /api/events/:slug/status
   registerEventStatusRoutes(app, {

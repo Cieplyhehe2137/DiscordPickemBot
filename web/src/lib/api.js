@@ -143,6 +143,25 @@ export function getEventLeaderboard(
   );
 }
 
+// Dni turnieju, w których da się zobaczyć ranking wstecz. Sama LISTA, bez
+// tabel - przy trzynastu dniach i dwustu graczach komplet tabel to byłby
+// kilkaset kilobajtów wysłanych komuś, kto najczęściej nie wybierze żadnego
+// dnia. Turniej importowany, bez godzin meczów, oddaje dostepne: false.
+export function getEventLeaderboardDays(slug) {
+  return apiRequest(`/events/${slug}/leaderboard/days`);
+}
+
+// Ranking z jednego dnia - CAŁY, nie stroną. Lista przychodzi już ustawiona
+// po miejscach, więc stronicowanie i szukanie robi front: inaczej każde
+// przewinięcie byłoby osobnym żądaniem o dane, które już ma. Bieżący ranking
+// działa odwrotnie (strona z serwera), bo tam front dostaje wycinek i NIE
+// MOŻE sam sortować - przestawiłby tylko to, co widzi.
+export function getEventLeaderboardDay(slug, dzien) {
+  return apiRequest(
+    `/events/${slug}/leaderboard/days/${encodeURIComponent(dzien)}`,
+  );
+}
+
 export function saveMatchPrediction(matchId, prediction) {
   return apiRequest(`/public/matches/${matchId}/prediction`, {
     method: "POST",

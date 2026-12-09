@@ -253,6 +253,25 @@ const en = {
   "leaderboard.next": "Next →",
   "leaderboard.pageOf": "Page {page} of {total}",
 
+  // --- Standings from earlier days -----------------------------------------
+  "leaderboard.days.label": "Standings after",
+  "leaderboard.days.now": "Now",
+  "leaderboard.days.option": "Day {n} — {date}",
+  "leaderboard.days.prev": "Previous day",
+  "leaderboard.days.next": "Next day",
+  "leaderboard.days.loading": "Loading day...",
+  "leaderboard.days.intro": "The table after day {day} of {total}.",
+  "leaderboard.days.stats": "Matches played: {matches} · Points handed out: {points}",
+  "leaderboard.days.phases": "Stages that day: {phases}",
+  "leaderboard.days.caveat": "This is the state after the matches played up to that day, not a record of what the table showed that evening: a result entered late counts on the day of the MATCH. Points for stage picks land on the day that stage ended.",
+  "leaderboard.days.hits": {
+    one: "{count} correct winner",
+    other: "{count} correct winners",
+  },
+  "leaderboard.days.moveTitle": "Movement since the previous day",
+  "leaderboard.days.moveNone": "no change",
+  "leaderboard.days.moveNew": "new in the table",
+
   // --- Lista druzyn --------------------------------------------------------
   "teams.kicker": "Teams",
   "teams.title": "Who played in these tournaments",
@@ -854,6 +873,10 @@ const en = {
   "server.notMember": "You are not a member of this server.",
   "server.teamNotFound": "Team not found.",
   "server.eventNotFound": "Tournament not found.",
+  "server.leaderboardDaysFailed": "Could not load the tournament days.",
+  "server.leaderboardDayFormat": "Bad day format — expected YYYY-MM-DD.",
+  "server.leaderboardDayNotFound": "This tournament has no such day.",
+  "server.leaderboardDayFailed": "Could not load the standings for that day.",
   "server.pickStatsFailed": "Could not calculate pick statistics.",
   "server.activityFailed": "Could not load recent activity.",
   "server.teamIdsArray": "The team list has to be an array of identifiers.",

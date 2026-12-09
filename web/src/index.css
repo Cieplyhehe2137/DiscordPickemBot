@@ -1232,6 +1232,55 @@ main > .page-back {
   color: var(--text-faint);
 }
 
+/* WYBÓR DNIA: stan rankingu po którymś dniu turnieju.
+   Jeden rząd z listą dni i dwiema strzałkami. Strzałki stoją obok listy,
+   a nie pod tabelą, bo turniej czyta się dzień po dniu - przy wybieraniu
+   z listy każdy krok to dwa kliknięcia i zgubione miejsce w ciągu dni. */
+.leaderboard-days {
+  align-self: stretch;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+
+  margin-top: var(--space-4);
+}
+
+/* Podpis nad listą, nie przed nią: przy wąskim ekranie "Stan na dzień"
+   i sama lista nie zmieściłyby się w jednym rzędzie, a zawinięcie
+   rozdzieliłoby etykietę od pola, które opisuje. */
+.leaderboard-days__pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.leaderboard-days__pick select {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--layer-sunken);
+
+  color: var(--text);
+  font-size: var(--text-md);
+  cursor: pointer;
+}
+
+.leaderboard-days__pick select:focus {
+  outline: none;
+  border-color: var(--accent-border);
+}
+
+/* Strzałki wyrównane do DOLNEJ krawędzi listy, bo nad listą stoi jeszcze
+   jej podpis - bez tego wisiałyby w połowie wysokości etykiety. */
+.leaderboard-days__step {
+  align-self: flex-end;
+  gap: var(--space-2);
+}
+
 .leaderboard-search input:focus {
   outline: none;
   border-color: var(--accent-border);
