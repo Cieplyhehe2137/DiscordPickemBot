@@ -362,26 +362,40 @@ export function registerPhaseResultRoutes(
           });
         }
 
-        await runInTransaction(pool, async (conn) => {
-          await conn.query(
-            "UPDATE playoffs_results SET active = 0 WHERE guild_id = ? AND event_id = ?",
-            [guildId, event.id],
-          );
-
-          await conn.query(
-            `INSERT INTO playoffs_results
-                      (guild_id, event_id, correct_semifinalists, correct_finalists, correct_winner, correct_third_place_winner, active)
-                   VALUES (?, ?, ?, ?, ?, ?, 1)`,
-            [
-              guildId,
-              event.id,
-              semifinalists.join(", "),
-              finalists.join(", "),
-              winner || null,
-              third || null,
-            ],
-          );
-        });
+        // Jeden INSERT z ON DUPLICATE KEY UPDATE, tak samo jak w Swissie.
+        //
+        // Wczesniej bylo to "UPDATE ... active = 0" i zwykly INSERT, czyli
+        // zapis wersjonowany - tyle ze tabela ma UNIQUE (guild_id, event_id)
+        // i drugiego wiersza dla tego samego turnieju nigdy nie przyjmie.
+        // Pierwszy zapis przechodzil, a KAZDY nastepny wywalal sie na
+        // ER_DUP_ENTRY i wracal jako "Blad bazy danych." - mimo ze panel jest
+        // zrobiony wlasnie do wpisywania wyniku etapami (najpierw
+        // polfinalisci, potem finalisci, na koncu zwyciezca).
+        //
+        // Zlapane na zywo w PGL Major Singapore 2026: w bazie lezal wiersz
+        // z dwoma polfinalistami, a dopisanie dwoch pozostalych juz nie
+        // przechodzilo.
+        await pool.query(
+          `
+              INSERT INTO playoffs_results
+                (guild_id, event_id, correct_semifinalists, correct_finalists, correct_winner, correct_third_place_winner, active)
+              VALUES (?, ?, ?, ?, ?, ?, 1)
+              ON DUPLICATE KEY UPDATE
+                correct_semifinalists = VALUES(correct_semifinalists),
+                correct_finalists = VALUES(correct_finalists),
+                correct_winner = VALUES(correct_winner),
+                correct_third_place_winner = VALUES(correct_third_place_winner),
+                active = 1
+              `,
+          [
+            guildId,
+            event.id,
+            semifinalists.join(", "),
+            finalists.join(", "),
+            winner || null,
+            third || null,
+          ],
+        );
 
         res.json({ ok: true, semifinalists, finalists, winner, third });
       } catch (err) {
@@ -527,26 +541,32 @@ export function registerPhaseResultRoutes(
           });
         }
 
-        await runInTransaction(pool, async (conn) => {
-          await conn.query(
-            "UPDATE doubleelim_results SET active = 0 WHERE guild_id = ? AND event_id = ? AND active = 1",
-            [guildId, event.id],
-          );
-
-          await conn.query(
-            `INSERT INTO doubleelim_results
-                      (guild_id, event_id, upper_final_a, lower_final_a, upper_final_b, lower_final_b, active, created_at)
-                   VALUES (?, ?, ?, ?, ?, ?, 1, NOW())`,
-            [
-              guildId,
-              event.id,
-              upperFinalA.join(", ") || null,
-              lowerFinalA.join(", ") || null,
-              upperFinalB.join(", ") || null,
-              lowerFinalB.join(", ") || null,
-            ],
-          );
-        });
+        // Ta sama poprawka co w playoffach: tabela ma UNIQUE
+        // (guild_id, event_id), wiec drugi zapis tej samej fazy wywalal sie
+        // na ER_DUP_ENTRY. Tutaj nikt tego jeszcze nie zglosil tylko
+        // dlatego, ze double elim ma w bazie jeden jedyny wiersz.
+        await pool.query(
+          `
+              INSERT INTO doubleelim_results
+                (guild_id, event_id, upper_final_a, lower_final_a, upper_final_b, lower_final_b, active, created_at)
+              VALUES (?, ?, ?, ?, ?, ?, 1, NOW())
+              ON DUPLICATE KEY UPDATE
+                upper_final_a = VALUES(upper_final_a),
+                lower_final_a = VALUES(lower_final_a),
+                upper_final_b = VALUES(upper_final_b),
+                lower_final_b = VALUES(lower_final_b),
+                active = 1,
+                created_at = NOW()
+              `,
+          [
+            guildId,
+            event.id,
+            upperFinalA.join(", ") || null,
+            lowerFinalA.join(", ") || null,
+            upperFinalB.join(", ") || null,
+            lowerFinalB.join(", ") || null,
+          ],
+        );
 
         res.json({
           ok: true,
@@ -649,17 +669,30 @@ export function registerPhaseResultRoutes(
           });
         }
 
+        // Play-In dostaje UPDATE, a dopiero jak nie bylo czego poprawic -
+        // INSERT. Nie ON DUPLICATE KEY UPDATE jak w pozostalych fazach,
+        // bo ta tabela ma klucz unikalny TYLKO po guild_id (patrz
+        // migracja 0015): dopoki ona nie pojdzie na bazie, ON DUPLICATE
+        // nadpisalby wiersz INNEGO turnieju tego serwera, podmieniajac mu
+        // event_id. Tak napisany zapis zachowuje sie poprawnie i przed
+        // migracja, i po niej - poprawka tego samego turnieju przechodzi
+        // zawsze, a proba zapisania drugiego turnieju na starym kluczu
+        // konczy sie bledem zamiast po cichu skasowac stary wynik.
         await runInTransaction(pool, async (conn) => {
-          await conn.query(
-            "UPDATE playin_results SET active = 0 WHERE guild_id = ? AND event_id = ?",
-            [guildId, event.id],
+          const [wynik] = await conn.query(
+            `UPDATE playin_results
+                SET correct_teams = ?, active = 1
+              WHERE guild_id = ? AND event_id = ?`,
+            [teams.join(", "), guildId, event.id],
           );
 
-          await conn.query(
-            `INSERT INTO playin_results (guild_id, event_id, correct_teams, active)
+          if (wynik.affectedRows === 0) {
+            await conn.query(
+              `INSERT INTO playin_results (guild_id, event_id, correct_teams, active)
                    VALUES (?, ?, ?, 1)`,
-            [guildId, event.id, teams.join(", ")],
-          );
+              [guildId, event.id, teams.join(", ")],
+            );
+          }
         });
 
         res.json({ ok: true, teams });

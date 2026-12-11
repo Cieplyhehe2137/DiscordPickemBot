@@ -1,0 +1,509 @@
+// Zapis wynikow fazy DRUGI raz.
+//
+// Panel jest zrobiony do wpisywania wyniku etapami: najpierw polfinalisci,
+// potem finalisci, na koncu zwyciezca i trzecie miejsce. Kazdy taki krok to
+// osobny zapis tej samej fazy.
+//
+// Trasy playoffow i double elim robily wtedy "UPDATE ... active = 0" i zwykly
+// INSERT - zapis wersjonowany. Tyle ze obie tabele maja UNIQUE
+// (guild_id, event_id) i drugiego wiersza dla tego samego turnieju nigdy nie
+// przyjma. Pierwszy zapis przechodzil, kazdy nastepny wywalal sie na
+// ER_DUP_ENTRY, a poniewaz trasa ma try/catch, wracalo to jako zwykle
+// "Blad bazy danych." Zlapane na zywo w PGL Major Singapore 2026.
+//
+// DLATEGO ATRAPA PULI PILNUJE KLUCZA UNIKALNEGO. Atrapa, ktora przyjmuje
+// kazdy INSERT, przepuscilaby te usterke bez mrugniecia - obie wersje kodu
+// wygladalyby w niej tak samo.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const TRASY = "../server/routes/phaseResults.js";
+
+const { runInTransaction } = require("../utils/runInTransaction");
+
+const GUILD = "1161660208951607397";
+
+/* ============================================================
+   ATRAPA BAZY Z KLUCZEM UNIKALNYM
+   ============================================================ */
+
+// Klucze unikalne tabel wynikow, przepisane ze schema.sql. playin_results
+// ODSTAJE - ma klucz po samym guild_id, czyli jeden wiersz na serwer przez
+// wszystkie turnieje. Migracja 0015 to zawęża; test sprawdza obie wersje.
+const KLUCZE = {
+  playoffs_results: ["guild_id", "event_id"],
+  doubleelim_results: ["guild_id", "event_id"],
+  playin_results: ["guild_id"],
+  playin_results_po_migracji: ["guild_id", "event_id"],
+};
+
+function fakeDb({ playinKlucz = KLUCZE.playin_results } = {}) {
+  const tabele = {
+    playoffs_results: [],
+    doubleelim_results: [],
+    playin_results: [],
+  };
+
+  const kluczTabeli = (tabela) =>
+    tabela === "playin_results" ? playinKlucz : KLUCZE[tabela];
+
+  const klucz = (tabela, wiersz) =>
+    kluczTabeli(tabela)
+      .map((k) => String(wiersz[k]))
+      .join("|");
+
+  function nazwaTabeli(sql) {
+    const m = sql.match(/(?:INTO|UPDATE)\s+`?(\w+_results)`?/);
+
+    return m ? m[1] : null;
+  }
+
+  // Ktore kolumny naprawde rusza ON DUPLICATE KEY UPDATE. Atrapa, ktora po
+  // prostu nadpisuje caly wiersz, przespalaby kolumne wypadnieta z tej
+  // klauzuli: odznaczony zwyciezca zostawalby w bazie, a panel pokazywalby
+  // cos, czego admin wlasnie nie zaznaczyl.
+  function kolumnyKlauzuli(sql) {
+    const znacznik = /ON DUPLICATE KEY UPDATE/i;
+    const i = sql.search(znacznik);
+
+    if (i < 0) return null;
+
+    const klauzula = sql.slice(i + "ON DUPLICATE KEY UPDATE".length);
+
+    return [...klauzula.matchAll(/(\w+)\s*=/g)].map((m) => m[1]);
+  }
+
+  function wstaw(tabela, wiersz, kolumnyDoNadpisania) {
+    const zNadpisaniem = kolumnyDoNadpisania !== null;
+
+    const istniejacy = tabele[tabela].find(
+      (w) => klucz(tabela, w) === klucz(tabela, wiersz),
+    );
+
+    if (istniejacy) {
+      if (!zNadpisaniem) {
+        const err = new Error(
+          `Duplicate entry '${klucz(tabela, wiersz)}' for key 'uniq_${tabela}'`,
+        );
+
+        err.code = "ER_DUP_ENTRY";
+        err.errno = 1062;
+
+        throw err;
+      }
+
+      for (const kolumna of kolumnyDoNadpisania) {
+        istniejacy[kolumna] = kolumna in wiersz ? wiersz[kolumna] : 1;
+      }
+
+      return { affectedRows: 2, insertId: istniejacy.id };
+    }
+
+    const id = tabele[tabela].length + 1;
+
+    tabele[tabela].push({ id, ...wiersz, active: 1 });
+
+    return { affectedRows: 1, insertId: id };
+  }
+
+  async function query(sql, params = []) {
+    const tekst = String(sql);
+
+    if (/^\s*SELECT id FROM events/.test(tekst)) return [[{ id: 102 }], []];
+
+    const tabela = nazwaTabeli(tekst);
+
+    if (tabela && /^\s*INSERT/.test(tekst)) {
+      const kolumny = tekst
+        .slice(tekst.indexOf("(") + 1, tekst.indexOf(")"))
+        .split(",")
+        .map((k) => k.trim());
+
+      const wiersz = {};
+
+      // Kolumny domyslne (active = 1, created_at = NOW()) nie maja znaku
+      // zapytania, wiec biora sie z kolejnosci parametrow, a nie z nazw.
+      let i = 0;
+
+      for (const kolumna of kolumny) {
+        wiersz[kolumna] = ["active", "created_at"].includes(kolumna)
+          ? 1
+          : params[i++];
+      }
+
+      return [wstaw(tabela, wiersz, kolumnyKlauzuli(tekst)), []];
+    }
+
+    if (tabela && /^\s*UPDATE/.test(tekst)) {
+      // Jedyne UPDATE w tych trasach to zapis Play-In po parze
+      // (guild_id, event_id): korekta wyniku tego samego turnieju.
+      const [teams, guildId, eventId] = params;
+
+      const pasujace = tabele[tabela].filter(
+        (w) => String(w.guild_id) === String(guildId) &&
+               String(w.event_id) === String(eventId),
+      );
+
+      for (const w of pasujace) {
+        w.correct_teams = teams;
+        w.active = 1;
+      }
+
+      return [{ affectedRows: pasujace.length }, []];
+    }
+
+    return [[], []];
+  }
+
+  return {
+    tabele,
+    query,
+    async getConnection() {
+      return {
+        query,
+        beginTransaction: async () => {},
+        commit: async () => {},
+        rollback: async () => {},
+        release: () => {},
+      };
+    },
+  };
+}
+
+/* ============================================================
+   REJESTRACJA TRAS
+   ============================================================ */
+
+function fakeApp() {
+  const trasy = new Map();
+  const nic = () => {};
+
+  const zapamietaj = (metoda) => (sciezka, ...reszta) => {
+    // Ostatni argument to wlasciwy handler; przed nim stoi requireGuildAdmin.
+    trasy.set(`${metoda} ${sciezka}`, reszta[reszta.length - 1]);
+  };
+
+  return {
+    trasy,
+    get: zapamietaj("GET"),
+    post: zapamietaj("POST"),
+    put: zapamietaj("PUT"),
+    patch: zapamietaj("PATCH"),
+    delete: zapamietaj("DELETE"),
+    use: nic,
+  };
+}
+
+const DRUZYNY = [
+  "Vitality",
+  "Spirit",
+  "FURIA",
+  "G2",
+  "Natus Vincere",
+  "1win",
+  "Ninjas in Pyjamas",
+  "FUT",
+];
+
+async function zarejestruj(pool) {
+  const { registerPhaseResultRoutes } = await import(TRASY);
+
+  const app = fakeApp();
+  const nic = () => {};
+
+  registerPhaseResultRoutes(app, {
+    calculateScores: async () => ({}),
+    getCurrentDoubleElimResults: async () => null,
+    getCurrentPlayinResults: async () => null,
+    getCurrentPlayoffs: async () => null,
+    getCurrentSwissResults: async () => null,
+    getPhaseLimits: async () => ({}),
+    guildIdFromEventSlug: async () => GUILD,
+    io: { emit: nic },
+    loadEventTeamNames: async () => DRUZYNY,
+    pool,
+    requireGuildAdmin: () => nic,
+    runInTransaction,
+    sprawdzWynik: () => ({ ok: true }),
+  });
+
+  return app;
+}
+
+function fakeRes() {
+  const zapis = { kod: 200, tresc: null };
+
+  const res = {
+    zapis,
+    status(kod) {
+      zapis.kod = kod;
+
+      return res;
+    },
+    json(tresc) {
+      zapis.tresc = tresc;
+
+      return res;
+    },
+  };
+
+  return res;
+}
+
+async function zapisz(app, sciezka, body, slug = "pgl-major-singapore-2026") {
+  const res = fakeRes();
+
+  await app.trasy.get(`POST ${sciezka}`)(
+    { params: { slug }, body, guildId: GUILD, query: {} },
+    res,
+  );
+
+  return res.zapis;
+}
+
+const SCIEZKA = {
+  playoffs: "/api/events/:slug/playoffs-results",
+  doubleelim: "/api/events/:slug/doubleelim-results",
+  playin: "/api/events/:slug/playin-results",
+};
+
+/* ============================================================
+   PLAYOFFS
+   ============================================================ */
+
+test("wynik playoffow da sie POPRAWIC, nie tylko zapisac raz", async () => {
+  const pool = fakeDb();
+  const app = await zarejestruj(pool);
+
+  // Tak to wygladalo na zywo: najpierw dwoch polfinalistow...
+  const pierwszy = await zapisz(app, SCIEZKA.playoffs, {
+    semifinalists: ["G2", "Natus Vincere"],
+    finalists: [],
+  });
+
+  assert.equal(pierwszy.kod, 200);
+  assert.equal(pierwszy.tresc.ok, true);
+
+  // ...a potem dopisanie dwoch pozostalych. To wlasnie tu wychodzil
+  // "Blad bazy danych.".
+  const drugi = await zapisz(app, SCIEZKA.playoffs, {
+    semifinalists: ["FURIA", "G2", "Natus Vincere", "1win"],
+    finalists: [],
+  });
+
+  assert.equal(drugi.kod, 200, "drugi zapis tej samej fazy musi przejsc");
+  assert.equal(drugi.tresc.ok, true);
+});
+
+test("poprawka NADPISUJE wiersz turnieju, nie dokłada drugiego", async () => {
+  const pool = fakeDb();
+  const app = await zarejestruj(pool);
+
+  await zapisz(app, SCIEZKA.playoffs, {
+    semifinalists: ["G2", "Natus Vincere"],
+    finalists: [],
+  });
+
+  await zapisz(app, SCIEZKA.playoffs, {
+    semifinalists: ["FURIA", "G2", "Natus Vincere", "1win"],
+    finalists: ["FURIA", "G2"],
+    winner: "FURIA",
+  });
+
+  const wiersze = pool.tabele.playoffs_results;
+
+  assert.equal(wiersze.length, 1, "turniej ma miec JEDEN wiersz wyniku");
+  assert.equal(wiersze[0].active, 1);
+  assert.equal(
+    wiersze[0].correct_semifinalists,
+    "FURIA, G2, Natus Vincere, 1win",
+  );
+  assert.equal(wiersze[0].correct_finalists, "FURIA, G2");
+  assert.equal(wiersze[0].correct_winner, "FURIA");
+});
+
+test("wyczyszczenie pola zapisuje sie tak samo jak wpisanie", async () => {
+  // Zwyciezca wpisany pomylkowo i odznaczony musi ZNIKNAC z wiersza.
+  // ON DUPLICATE KEY UPDATE bez tej kolumny zostawilby stara wartosc,
+  // a panel pokazywalby cos, czego admin wlasnie nie zaznaczyl.
+  const pool = fakeDb();
+  const app = await zarejestruj(pool);
+
+  await zapisz(app, SCIEZKA.playoffs, {
+    semifinalists: ["FURIA", "G2", "Natus Vincere", "1win"],
+    finalists: ["FURIA", "G2"],
+    winner: "FURIA",
+    third: "G2",
+  });
+
+  await zapisz(app, SCIEZKA.playoffs, {
+    semifinalists: ["FURIA", "G2", "Natus Vincere", "1win"],
+    finalists: ["FURIA", "G2"],
+  });
+
+  const wiersz = pool.tabele.playoffs_results[0];
+
+  assert.equal(wiersz.correct_winner, null);
+  assert.equal(wiersz.correct_third_place_winner, null);
+});
+
+/* ============================================================
+   DOUBLE ELIM
+   ============================================================ */
+
+test("wynik double elim tez da sie poprawic", async () => {
+  // Ta sama usterka, ten sam ksztalt klucza. Nikt jej nie zglosil tylko
+  // dlatego, ze double elim ma w bazie jeden jedyny wiersz.
+  const pool = fakeDb();
+  const app = await zarejestruj(pool);
+
+  const pierwszy = await zapisz(app, SCIEZKA.doubleelim, {
+    upperFinalA: ["Vitality"],
+    lowerFinalA: ["Spirit"],
+  });
+
+  assert.equal(pierwszy.kod, 200);
+
+  const drugi = await zapisz(app, SCIEZKA.doubleelim, {
+    upperFinalA: ["Vitality"],
+    lowerFinalA: ["Spirit"],
+    upperFinalB: ["FURIA"],
+    lowerFinalB: ["G2"],
+  });
+
+  assert.equal(drugi.kod, 200, "drugi zapis double elim musi przejsc");
+  assert.equal(pool.tabele.doubleelim_results.length, 1);
+  assert.equal(pool.tabele.doubleelim_results[0].upper_final_b, "FURIA");
+});
+
+/* ============================================================
+   PLAY-IN: klucz tylko po guild_id
+   ============================================================ */
+
+test("wynik Play-In tego samego turnieju da sie poprawic", async () => {
+  const pool = fakeDb();
+  const app = await zarejestruj(pool);
+
+  const pierwszy = await zapisz(app, SCIEZKA.playin, {
+    teams: ["Vitality", "Spirit"],
+  });
+
+  assert.equal(pierwszy.kod, 200);
+
+  const drugi = await zapisz(app, SCIEZKA.playin, {
+    teams: ["Vitality", "Spirit", "FURIA"],
+  });
+
+  assert.equal(drugi.kod, 200, "poprawka Play-In musi przejsc");
+  assert.equal(pool.tabele.playin_results.length, 1);
+  assert.equal(
+    pool.tabele.playin_results[0].correct_teams,
+    "Vitality, Spirit, FURIA",
+  );
+});
+
+test("Play-In na starym kluczu ODMAWIA, zamiast skasowac wynik poprzedniego turnieju", async () => {
+  // Dopoki migracja 0015 nie pojdzie, klucz jest po samym guild_id i drugi
+  // turniej tego serwera nie ma gdzie sie zapisac. Blad jest tu zachowaniem
+  // POZADANYM: ON DUPLICATE KEY UPDATE "naprawilby" zapis, podmieniajac
+  // event_id cudzego wiersza - czyli po cichu odbierajac poprzedniemu
+  // turniejowi jego wynik.
+  const pool = fakeDb();
+  const app = await zarejestruj(pool);
+
+  await zapisz(app, SCIEZKA.playin, { teams: ["Vitality"] });
+
+  // Drugi turniej tego samego serwera: trasa czyta event po slugu, wiec
+  // podmieniamy odpowiedz bazy na inne id.
+  const oryginalnyQuery = pool.query;
+
+  pool.query = async (sql, params) => {
+    if (/^\s*SELECT id FROM events/.test(String(sql))) return [[{ id: 103 }], []];
+
+    return oryginalnyQuery(sql, params);
+  };
+
+  const drugi = await zapisz(
+    app,
+    SCIEZKA.playin,
+    { teams: ["FURIA"] },
+    "inny-turniej",
+  );
+
+  assert.equal(drugi.kod, 500);
+  assert.equal(drugi.tresc.code, "server.dbError");
+
+  // Najwazniejsze: wiersz pierwszego turnieju stoi nietkniety.
+  assert.equal(pool.tabele.playin_results.length, 1);
+  assert.equal(pool.tabele.playin_results[0].event_id, 102);
+  assert.equal(pool.tabele.playin_results[0].correct_teams, "Vitality");
+});
+
+test("po migracji 0015 drugi turniej Play-In zapisuje sie normalnie", async () => {
+  const pool = fakeDb({ playinKlucz: KLUCZE.playin_results_po_migracji });
+  const app = await zarejestruj(pool);
+
+  await zapisz(app, SCIEZKA.playin, { teams: ["Vitality"] });
+
+  const oryginalnyQuery = pool.query;
+
+  pool.query = async (sql, params) => {
+    if (/^\s*SELECT id FROM events/.test(String(sql))) return [[{ id: 103 }], []];
+
+    return oryginalnyQuery(sql, params);
+  };
+
+  const drugi = await zapisz(
+    app,
+    SCIEZKA.playin,
+    { teams: ["FURIA"] },
+    "inny-turniej",
+  );
+
+  assert.equal(drugi.kod, 200);
+  assert.equal(pool.tabele.playin_results.length, 2);
+});
+
+/* ============================================================
+   KSZTALT ZAPYTAN
+   ============================================================ */
+
+test("tabele z kluczem na pare uzywaja ON DUPLICATE KEY UPDATE", async () => {
+  // Pilnuje samego ksztaltu zapisu, bo "UPDATE active = 0 + INSERT" wyglada
+  // sensownie - jak wersjonowanie - i latwo tu wroci. Przy kluczu
+  // (guild_id, event_id) drugiej wersji po prostu nie da sie zapisac.
+  const fs = require("node:fs");
+  const path = require("node:path");
+
+  const kod = fs.readFileSync(
+    path.join(__dirname, "..", "server", "routes", "phaseResults.js"),
+    "utf8",
+  );
+
+  for (const tabela of [
+    "swiss_results",
+    "playoffs_results",
+    "doubleelim_results",
+  ]) {
+    const wstawienie = kod.slice(kod.indexOf(`INSERT INTO ${tabela}`));
+
+    assert.match(
+      wstawienie.slice(0, 1200),
+      /ON DUPLICATE KEY UPDATE/,
+      `${tabela}: zapis znowu dokłada wiersz zamiast nadpisywać`,
+    );
+  }
+
+  assert.doesNotMatch(
+    kod,
+    /UPDATE playoffs_results SET active = 0/,
+    "wrocil zapis wersjonowany w playoffach",
+  );
+
+  assert.doesNotMatch(
+    kod,
+    /UPDATE doubleelim_results SET active = 0/,
+    "wrocil zapis wersjonowany w double elim",
+  );
+});
