@@ -14,6 +14,11 @@ import {
   recalculateScores,
   getEventPickemConfig,
 } from "../../lib/api.js";
+import {
+  grupaNadrzedna,
+  poOdznaczeniu,
+  powodBlokady,
+} from "../../lib/phaseResultRules.js";
 
 // Wpisywanie oficjalnych wyników faz Pick'Em.
 //
@@ -190,24 +195,43 @@ function PhaseResultsAdmin({ slug, teams }) {
   }
 
   /**
-   * Drużyny zajęte w INNEJ grupie tego etapu.
+   * Dlaczego drużyny nie można teraz kliknąć w tej kategorii - albo null.
    *
-   * Serwer odrzuca cały zapis, gdy drużyna stoi w dwóch kategoriach
-   * („Drużyna nie może wystąpić w więcej niż jednej kategorii") - i odrzuca
-   * go w całości, więc przepadają też poprawnie wpisane 3-0 i 0-3. Bot nie
-   * dopuszcza do tego, bo w ogóle nie pokazuje zajętych drużyn; tutaj było
-   * odwrotnie: klikalne wszystko, a odmowa dopiero po zapisie.
+   * Reguły siedzą w lib/phaseResultRules.js, bo są RÓŻNE dla różnych faz
+   * i obie pochodzą z serwera. W Swissie drużyna może stać tylko w jednej
+   * kategorii (serwer odrzuca cały zapis, więc przepadają też poprawnie
+   * wpisane 3-0 i 0-3). W playoffach jest odwrotnie: finalista MUSI być
+   * półfinalistą. Wspólna blokada "zajęta gdzie indziej" dla wszystkich faz
+   * sprawiała, że po wpisaniu czterech półfinalistów nie dało się zaznaczyć
+   * ani jednego finalisty.
    */
-  function zajeteGdzieIndziej(klucz) {
-    const zajete = new Set();
+  function blokada(klucz, nazwa) {
+    return powodBlokady({
+      faza,
+      grupa: klucz,
+      nazwa,
+      wartosci,
+      grupy: konfiguracja.grupy.map((g) => g.klucz),
+    });
+  }
 
-    for (const g of konfiguracja.grupy) {
-      if (g.klucz === klucz) continue;
+  /** Przetłumaczona nazwa kategorii, do podpowiedzi przy blokadzie. */
+  function nazwaGrupy(klucz) {
+    const grupa = konfiguracja.grupy.find((g) => g.klucz === klucz);
 
-      for (const nazwa of wartosci[g.klucz] || []) zajete.add(nazwa);
-    }
+    if (!grupa) return "";
 
-    return zajete;
+    return grupa.kluczNapisu ? t(grupa.kluczNapisu) : grupa.etykieta || "";
+  }
+
+  function podpowiedzBlokady(klucz, powod) {
+    if (powod === "zajeta") return t("admin.results.usedElsewhere");
+
+    if (powod === "toZwyciezca") return t("admin.results.thirdNotWinner");
+
+    return t("admin.results.pickHigherFirst", {
+      group: nazwaGrupy(grupaNadrzedna(faza, klucz)),
+    });
   }
 
   useEffect(() => {
@@ -247,7 +271,11 @@ function PhaseResultsAdmin({ slug, teams }) {
       const lista = biezace[klucz] || [];
 
       if (lista.includes(nazwa)) {
-        return { ...biezace, [klucz]: lista.filter((t) => t !== nazwa) };
+        // Odznaczenie zabiera drużynę też z kategorii zależnych: półfinalista
+        // odkliknięty wyżej nie może zostać finalistą ani zwycięzcą, bo
+        // serwer takiego zapisu nie przyjmie, a w formularzu nie byłoby tego
+        // widać - kategoria wyżej wygląda wtedy po prostu na pustą.
+        return poOdznaczeniu({ faza, grupa: klucz, nazwa, wartosci: biezace });
       }
 
       // Limit 1 (zwycięzca, 3. miejsce) działa jak wybór pojedynczy -
@@ -320,7 +348,6 @@ function PhaseResultsAdmin({ slug, teams }) {
         konfiguracja.grupy.map((grupa) => {
           const wybrane = wartosci[grupa.klucz] || [];
           const limit = limitGrupy(grupa);
-          const zajete = zajeteGdzieIndziej(grupa.klucz);
           const pelna = wybrane.length >= limit;
 
           return (
@@ -344,12 +371,11 @@ function PhaseResultsAdmin({ slug, teams }) {
               <div className="ui-choice ui-choice--grid">
                 {teams.map((team) => {
                   const zaznaczona = wybrane.includes(team.name);
-                  const gdzieIndziej = zajete.has(team.name);
+                  const powod = blokada(grupa.klucz, team.name);
 
                   // Pełna kategoria nie blokuje ODZNACZANIA - inaczej nie
                   // dałoby się poprawić pomyłki bez czyszczenia wszystkiego.
-                  const zablokowana =
-                    gdzieIndziej || (pelna && !zaznaczona);
+                  const zablokowana = Boolean(powod) || (pelna && !zaznaczona);
 
                   return (
                     <button
@@ -359,8 +385,8 @@ function PhaseResultsAdmin({ slug, teams }) {
                       aria-pressed={zaznaczona}
                       disabled={zablokowana}
                       title={
-                        gdzieIndziej
-                          ? t("admin.results.usedElsewhere")
+                        powod
+                          ? podpowiedzBlokady(grupa.klucz, powod)
                           : undefined
                       }
                       onClick={() => przelacz(grupa.klucz, team.name, limit)}
