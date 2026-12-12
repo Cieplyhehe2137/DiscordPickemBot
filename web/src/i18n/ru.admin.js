@@ -52,6 +52,8 @@ const ruAdmin = {
   "admin.results.saveError": "Не удалось сохранить результаты.",
   "admin.results.saved": "Результаты сохранены: {phase}. Очки пересчитаются после нажатия «Пересчитать очки».",
   "admin.results.usedElsewhere": "Эта команда уже в другой категории этого этапа. Снимите её там, чтобы выбрать здесь.",
+  "admin.results.pickHigherFirst": "Сначала отметьте эту команду в категории «{group}».",
+  "admin.results.thirdNotWinner": "Победитель не может занять третье место.",
   "admin.results.groupFull": "Эта категория заполнена. Снимите какую-нибудь команду, чтобы выбрать другую.",
   "admin.results.recalcDone": "Очки пересчитаны, рейтинг обновлён.",
   "admin.results.recalcError": "Не удалось пересчитать очки.",
