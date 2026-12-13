@@ -13,6 +13,11 @@
 // Wydzielone z events.js - tam stoi wywolanie i tam opisana jest
 // umowa o kolejnosci rejestracji.
 
+import {
+  OTHER_PHASES_DATA_COUNTS_SQL,
+  SWISS_STAGES_WITH_DATA_SQL,
+} from "../lib/phaseDataQueries.js";
+
 export function registerEventSummaryRoutes(
   app,
   {
@@ -190,28 +195,15 @@ export function registerEventSummaryRoutes(
         [swissMojeTypy],
         [inneMojeTypy],
       ] = await Promise.all([
-        pool.query(
-          `
-          SELECT DISTINCT stage FROM swiss_predictions
-           WHERE event_id = ? AND stage IS NOT NULL
-          UNION
-          SELECT DISTINCT stage FROM swiss_results
-           WHERE event_id = ? AND stage IS NOT NULL
-          `,
-          [event.id, event.id],
-        ),
-        pool.query(
-          `
-          SELECT
-            (SELECT COUNT(*) FROM playoffs_predictions WHERE event_id = ?)
-          + (SELECT COUNT(*) FROM playoffs_results     WHERE event_id = ?) AS playoffs,
-            (SELECT COUNT(*) FROM playin_predictions   WHERE event_id = ?)
-          + (SELECT COUNT(*) FROM playin_results       WHERE event_id = ?) AS playin,
-            (SELECT COUNT(*) FROM doubleelim_predictions WHERE event_id = ?)
-          + (SELECT COUNT(*) FROM doubleelim_results     WHERE event_id = ?) AS doubleelim
-          `,
-          [event.id, event.id, event.id, event.id, event.id, event.id],
-        ),
+        pool.query(SWISS_STAGES_WITH_DATA_SQL, [event.id, event.id]),
+        pool.query(OTHER_PHASES_DATA_COUNTS_SQL, [
+          event.id,
+          event.id,
+          event.id,
+          event.id,
+          event.id,
+          event.id,
+        ]),
 
         // Które fazy mają już OPUBLIKOWANY oficjalny wynik (nie tylko typy).
         pool.query(

@@ -3,6 +3,12 @@
 // Powody sa stalymi, a nie literalami w kodzie, bo trafiaja do odpowiedzi API
 // i na ekran - test ma sie o nie opierac, a nie przepisywac ich tekst.
 
+import {
+  OTHER_PHASES,
+  OTHER_PHASES_DATA_COUNTS_SQL,
+  SWISS_STAGES_WITH_DATA_SQL,
+} from "./phaseDataQueries.js";
+
 export const FROZEN_EVENT_OVER = "event zakończony";
 export const FROZEN_HAS_PICKS = "są już typy lub wynik";
 
@@ -46,30 +52,17 @@ export function createFrozenPhases({ pool, phases, normalizePhase }) {
 
     const [[swissStages], [others]] = await Promise.all([
       pool
-        .query(
-          `
-          SELECT DISTINCT stage FROM swiss_predictions
-           WHERE event_id = ? AND stage IS NOT NULL
-          UNION
-          SELECT DISTINCT stage FROM swiss_results
-           WHERE event_id = ? AND stage IS NOT NULL
-          `,
-          [eventId, eventId],
-        )
+        .query(SWISS_STAGES_WITH_DATA_SQL, [eventId, eventId])
         .then(([rows]) => [rows]),
       pool
-        .query(
-          `
-          SELECT
-            (SELECT COUNT(*) FROM playoffs_predictions WHERE event_id = ?)
-          + (SELECT COUNT(*) FROM playoffs_results     WHERE event_id = ?) AS playoffs,
-            (SELECT COUNT(*) FROM playin_predictions   WHERE event_id = ?)
-          + (SELECT COUNT(*) FROM playin_results       WHERE event_id = ?) AS playin,
-            (SELECT COUNT(*) FROM doubleelim_predictions WHERE event_id = ?)
-          + (SELECT COUNT(*) FROM doubleelim_results     WHERE event_id = ?) AS doubleelim
-          `,
-          [eventId, eventId, eventId, eventId, eventId, eventId],
-        )
+        .query(OTHER_PHASES_DATA_COUNTS_SQL, [
+          eventId,
+          eventId,
+          eventId,
+          eventId,
+          eventId,
+          eventId,
+        ])
         .then(([rows]) => [rows[0]]),
     ]);
 
@@ -91,7 +84,7 @@ export function createFrozenPhases({ pool, phases, normalizePhase }) {
       }
     }
 
-    for (const phase of ["playoffs", "playin", "doubleelim"]) {
+    for (const phase of OTHER_PHASES) {
       if (Number(others?.[phase] || 0) > 0) {
         frozen[phase] = FROZEN_HAS_PICKS;
       }
