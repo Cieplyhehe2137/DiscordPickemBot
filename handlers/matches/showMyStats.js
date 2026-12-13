@@ -1174,7 +1174,7 @@ module.exports = async function showMyStats(interaction) {
       // MAPY
       // ==================================================
 
-      const [mapRows] = await pool.query(
+      const [mapRowsRaw] = await pool.query(
         `
               SELECT
                 p.match_id,
@@ -1199,6 +1199,23 @@ module.exports = async function showMyStats(interaction) {
                 AND p.user_id = ?
               `,
         [guildId, eventId, userId],
+      );
+
+      // Mapa bez zapisanego wyniku to mapa, ktora sie NIE ODBYLA: trzecia
+      // mapa BO3 zakonczonego 2:0 dostaje wiersz w match_map_results, ale
+      // z pustymi exact_a i exact_b. Typ na nia nie moze liczyc sie ani jako
+      // trafienie, ani - co wazniejsze - do mianownika "na ilu mapach".
+      //
+      // Bez tego gracz jest rozliczany z mapy, ktorej nikt nie zagral:
+      // porownanie wypada wobec 0:0, bo Number(null) daje 0. Dokladanie
+      // syntetycznego BO1 nizej ma te sama bramke od poczatku - brakowalo
+      // jej tylko na wierszach prosto z bazy.
+      const mapRows = mapRowsRaw.filter(
+        (row) =>
+          row.pred_exact_a != null &&
+          row.pred_exact_b != null &&
+          row.exact_a != null &&
+          row.exact_b != null,
       );
 
       // ==================================================

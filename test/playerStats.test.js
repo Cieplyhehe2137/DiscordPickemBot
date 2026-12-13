@@ -344,6 +344,42 @@ test("trafnosc map na pustej liscie nie dzieli przez zero", () => {
   assert.equal(wynik.averageError, 0);
 });
 
+test("mapa bez zapisanego wyniku nie jest porownywana z zerem", () => {
+  // Mapa, ktora sie NIE ODBYLA, i tak ma wiersz w match_map_results -
+  // z pustymi exact_a i exact_b. Na produkcji wszystkie 37 takich wierszy
+  // to trzecia mapa BO3 zakonczonego 2:0 albo czwarta i piata mapa BO5
+  // zakonczonego 0:3, czyli mapy, ktorych nikt nie zagral.
+  //
+  // Bez bramki Number(null) daje 0, wiec typ 13:7 byl porownywany z 0:0:
+  // blad szesciu rund i jeden wiersz wiecej w mianowniku. Dotykalo to 906
+  // typow od 114 graczy. isMapExact mial te bramke od poczatku, wiec dwie
+  // funkcje w jednym pliku odpowiadaly na to samo pytanie inaczej.
+  const niezagrana = mapa({ nr: 3, typ: [13, 7], wynik: null });
+
+  assert.equal(isMapExact(niezagrana), false, "to akurat dzialalo zawsze");
+
+  const wynik = calculateMapAccuracy([
+    mapa({ nr: 1, typ: [13, 7], wynik: [13, 7] }),
+    mapa({ nr: 2, typ: [13, 7], wynik: [13, 9] }),
+    niezagrana,
+  ]);
+
+  assert.equal(wynik.total, 2, "niezagrana mapa nie wchodzi do mianownika");
+  assert.equal(wynik.errorSum, 2, "ani do sumy bledow");
+  assert.equal(wynik.error3plus, 0, "ani do kubelka duzych pomylek");
+  assert.equal(wynik.averageError, 1);
+});
+
+test("mapa, ktorej gracz nie typowal, tez nie wchodzi do mianownika", () => {
+  // Druga strona tej samej bramki: wynik jest, typu nie ma.
+  const wynik = calculateMapAccuracy([
+    mapa({ nr: 1, typ: [13, 7], wynik: [13, 7] }),
+    mapa({ nr: 2, typ: null, wynik: [13, 7] }),
+  ]);
+
+  assert.equal(wynik.total, 1);
+});
+
 /* ============================================================
    5. SERIE TRAFIEN
    ============================================================ */
@@ -1054,6 +1090,36 @@ test("styl nie dzieli przez zero, gdy czegos nie bylo wcale", () => {
 /* ============================================================
    13. OBIE SCIEZKI CZYTAJA TE SAMA MATEMATYKE
    ============================================================ */
+
+test("obie sciezki odsiewaja mapy bez wyniku, zanim policza mianownik", () => {
+  // Bramka w getMapMarginError naprawia sredni blad i kubelki, ale NIE
+  // mianownik "na ilu mapach" - ten liczy sie u wolajacych jako
+  // mapRows.length. Bez odsiania przy zrodle "Zwyciezca: 12/40" nadal
+  // mialoby w czterdziestce mapy, ktorych nikt nie zagral.
+  const fs = require("node:fs");
+  const path = require("node:path");
+
+  const ROOT = path.join(__dirname, "..");
+
+  for (const plik of [
+    path.join("handlers", "matches", "showMyStats.js"),
+    path.join("server", "routes", "publicMyStats.js"),
+  ]) {
+    const tresc = fs
+      .readFileSync(path.join(ROOT, plik), "utf8")
+      .replace(/\r\n/g, "\n");
+
+    assert.ok(
+      /mapRows\s*=\s*mapRowsRaw\.filter\(/.test(tresc),
+      `${plik} nie odsiewa map bez wyniku przy zrodle`,
+    );
+
+    assert.ok(
+      tresc.includes("const settledMaps = mapRows.length"),
+      `${plik}: mianownik przestal liczyc sie z odsianej listy`,
+    );
+  }
+});
 
 test("bot i strona licza statystyki z jednego modulu", () => {
   const fs = require("node:fs");
