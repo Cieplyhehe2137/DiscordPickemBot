@@ -20,11 +20,26 @@
 // na jej kolumnie kosztowało 62-124 ms. Dlatego sklejenie robi JS, po
 // zwykłym łańcuchu znaków.
 //
-// Skąd biorą się nazwy: z tabel FAZOWYCH (typy i punkty), bo tylko one
-// zapamiętują displayname/username w chwili typowania. match_predictions
-// takiej kolumny nie ma, więc ktoś, kto typował WYŁĄCZNIE mecze i ani
-// razu fazy, nie ma tu wiersza - i widok pokazuje jego id. Tak było przed
-// wydzieleniem i tak zostaje; zmiana tego jest osobną decyzją.
+// Skąd biorą się nazwy, w kolejności zapasów - tej samej, co w głównym
+// zapytaniu rankingu:
+//
+//   1. user_profiles - wiersz ma każdy, kto choć raz zalogował się na
+//      stronie. Nazwa jest tam najświeższa, bo odświeża się przy logowaniu.
+//   2. tabele FAZOWE - zapamiętują displayname/username w chwili
+//      typowania, więc mają je także gracze wyłącznie discordowi.
+//   3. samo id - gdy nie ma ani jednego, ani drugiego.
+//
+// Gałąź z match_points nie wnosi żadnej nazwy (ta tabela ma tylko id) i
+// jest tu po to, żeby do kroku 1 trafił ktoś, kto typował WYŁĄCZNIE mecze
+// i ani razu fazy. Bez niej taki gracz nie miał w tym zapytaniu wiersza
+// i wypadał na samo id.
+//
+// To nie jest teoria: w ESL Pro League S24 miejsce 3 zajmuje Sikor96,
+// który typował tylko mecze. Bieżący ranking pokazywał nick (bo dokłada
+// profil u siebie), a ranking dzień po dniu - 529315982007861258. Ta sama
+// osoba, dwie nazwy, dwie tabele obok siebie. Dokładnie to, przed czym
+// broni wspólne zapytanie, więc profil wchodzi TUTAJ, a nie w jednym
+// z dwóch miejsc użycia.
 
 const ZRODLA = [
   "swiss_predictions",
@@ -42,6 +57,17 @@ const GALAZ = (tabela) => `
                CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS nazwa
           FROM ${tabela} WHERE event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1) AND COALESCE(displayname, username) IS NOT NULL`;
 
+// Sami typujący mecze, bez nazwy - po nią idzie się do user_profiles.
+//
+// DISTINCT nie jest ozdobą: match_points trzyma wiersz na każdą parę
+// gracz-mecz razy źródło (seria i mapa), więc w Singapurze to blisko
+// czterdzieści tysięcy wierszy na dwustu graczy. Bez DISTINCT cała ta
+// sterta szłaby przez UNION do grupowania.
+const GALAZ_PUNKTOW = `
+        SELECT DISTINCT CAST(user_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS user_id,
+               NULL AS nazwa
+          FROM match_points WHERE event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1)`;
+
 /**
  * Zapytanie oddające `{ user_id, nazwa }` dla każdego typującego.
  *
@@ -51,10 +77,30 @@ const GALAZ = (tabela) => `
  * tyle co nic (różnice od -16 do +12 ms na tych właśnie zapytaniach).
  */
 export const NAZWY_SQL = `
-      SELECT user_id, MAX(nazwa) AS nazwa
+      SELECT
+        zrodla.user_id,
+
+        -- Kolejność zapasów stoi w nagłówku pliku. MAX() jest tu tylko po
+        -- to, żeby zadowolić GROUP BY - złączenie idzie po kluczu głównym
+        -- user_profiles, więc w grupie jest zawsze jeden i ten sam profil.
+        COALESCE(
+          MAX(profil.displayname),
+          MAX(profil.username),
+          MAX(zrodla.nazwa)
+        ) AS nazwa
+
       FROM (${ZRODLA.map(GALAZ).join("\n        UNION ALL")}
+        UNION ALL${GALAZ_PUNKTOW}
       ) zrodla
-      GROUP BY user_id
+
+      -- CAST po stronie user_profiles, nie po stronie tabeli pochodnej:
+      -- ta sama para co w dwóch innych złączeniach tego profilu
+      -- w leaderboardData.js.
+      LEFT JOIN user_profiles profil
+        ON CAST(profil.user_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci
+         = zrodla.user_id
+
+      GROUP BY zrodla.user_id
           `;
 
 /**
@@ -65,7 +111,9 @@ export const NAZWY_SQL = `
  * przy zapytaniu - czyli na produkcji, nie w teście.
  */
 export function nazwyParams(slug) {
-  return ZRODLA.map(() => slug);
+  // Źródła nazw plus gałąź match_points, która nazwy nie wnosi, ale ma
+  // własny znacznik zapytania.
+  return [...ZRODLA, "match_points"].map(() => slug);
 }
 
 /**
