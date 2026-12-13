@@ -2939,6 +2939,22 @@ main > .page-back {
   white-space: normal;
 }
 
+/* Czym rozstrzygnięto remis punktowy na podium.
+
+   Na --text-muted, nie na --text-faint: to jest ODPOWIEDŹ na pytanie
+   „dlaczego on jest wyżej ode mnie przy tylu samo punktach", a nie
+   dopisek. Ten sam wybór i ten sam powód co przy wyjaśnieniu zasady
+   wyżej w tym pliku.
+
+   Kursywa, bo podpis nad nim mówi o liczbach gracza, a ten o liczbach
+   DWÓCH graczy naraz - bez różnicy w kroju oba czytają się jak jeden
+   ciąg przecinków. Rysuje się tylko w pierwszej trójce i tylko przy
+   remisie, więc nie ma mowy o kursywie przez całą tabelę. */
+.leaderboard-tie {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 /* =========================================================
    AUDYT GRACZA W PANELU
    ========================================================= */

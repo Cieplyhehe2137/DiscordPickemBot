@@ -1,11 +1,9 @@
 // Czołówka klasyfikacji turnieju - pobrana z WŁASNEGO API, nie policzona tu.
 //
 // DLACZEGO NIE ZAPYTANIE DO BAZY, skoro bot ma do niej dostęp. Bo ranking nie
-// układa się po samych punktach. Serwis sortuje go po TRZECH kluczach:
-//
-//   total_points DESC, correct_winners DESC, lb.user_id ASC
-//
-// a `correct_winners` dochodzi z osobnego podzapytania o statystyki meczowe.
+// układa się po samych punktach. Przy równych punktach rozstrzyga go DRABINA
+// REMISOWA z server/lib/tieBreak.js - dziś zarobione trafienia, potem exacty,
+// potem skuteczność - a każdy jej szczebel dochodzi z innego podzapytania.
 // Zapytanie "ORDER BY total_points" w bocie wyglądałoby na to samo i dawałoby
 // inną czołówkę przy remisie.
 //
@@ -85,6 +83,14 @@ async function fetchTournamentStandings({
         name: String(r?.displayname || r?.user_id || "?"),
         userId: String(r?.user_id || ""),
         points: Number(r?.total_points || 0),
+
+        // Czym rozstrzygnięto remis punktowy. Serwis dopisuje to pole tylko
+        // tam, gdzie równe punkty dotykają podium - czyli dokładnie tam,
+        // gdzie ta wiadomość ogłasza zwycięzcę. Przepisywane JAK LECI,
+        // bez interpretacji: nazwy szczebli należą do
+        // server/lib/tieBreak.js, a zdanie składa
+        // utils/tournamentRecapEmbed.js.
+        tieBreak: r?.tie_break ?? null,
       })),
     };
   } catch (err) {

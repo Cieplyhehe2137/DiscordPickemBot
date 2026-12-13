@@ -114,6 +114,10 @@ export function buildEarnedRanking({
         // wedlug zarobionych stoi punktowo na dziewiatym - a po to sie tu
         // przychodzi.
         points_rank: pointsRank > 0 ? pointsRank : null,
+
+        // Wyjasnienie remisu zostaje w tabeli PUNKTOWEJ - patrz ten sam
+        // komentarz w lib/accuracyRanking.js.
+        tie_break: null,
       };
     }),
   };

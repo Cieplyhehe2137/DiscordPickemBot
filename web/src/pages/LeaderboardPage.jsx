@@ -9,6 +9,7 @@ import {
   getEventLeaderboardDays,
 } from "../lib/api.js";
 import { buildPickSummary } from "../lib/pickSummary.js";
+import { tieBreakNote } from "../lib/tieBreakNote.js";
 import { humanPhase } from "../lib/phaseLabels.js";
 import { useAuth } from "../auth/useAuth.js";
 import { useT } from "../i18n/useLanguage.js";
@@ -875,6 +876,13 @@ function LeaderboardPage() {
             // rozróżnia.
             const zmiana = historyczny ? player.zmiana : null;
 
+            // Remis punktowy na podium. Warunek jest po stronie serwera:
+            // `tie_break` przychodzi tylko tam, gdzie równe punkty dotykają
+            // pierwszej trójki, i tylko w tabeli punktowej (patrz
+            // server/lib/tieBreak.js). Tutaj nie ma więc co filtrować -
+            // jest podpis albo go nie ma.
+            const remis = tieBreakNote(player, t);
+
             return (
               <div
                 className={`ui-row-item ui-row-item--link${podium}${ja}`}
@@ -930,6 +938,16 @@ function LeaderboardPage() {
                     {podpis.length > 0 && (
                       <span className="ui-row-item__sub">
                         {podpis.join(" \u00b7 ")}
+                      </span>
+                    )}
+
+                    {/* Czym rozstrzygni\u0119to remis punktowy. Osobna linia,
+                        a nie cz\u0142on podpisu wy\u017cej: tamten m\u00f3wi, z czego
+                        wzi\u0105\u0142 si\u0119 wynik, a ten - dlaczego przy r\u00f3wnym
+                        wyniku ten wiersz stoi tu, a nie pi\u0119tro dalej. */}
+                    {remis && (
+                      <span className="ui-row-item__sub leaderboard-tie">
+                        {remis}
                       </span>
                     )}
                   </span>
