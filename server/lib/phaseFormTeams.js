@@ -7,7 +7,12 @@
 // powstał pierwszy etap tych porządków.
 //
 // loadPhaseTeams dostaje `pool` argumentem, bo nie jest już domknięciem.
-// To jedyna zmiana w treści obu funkcji.
+//
+// Odczyt nazw z meczów stał tu własną kopią zapytania, co do bajtu taką samą
+// jak w server/routes/eventTeams.js. Teraz obaj wołają jeden moduł; co każdy
+// robi z wynikiem, zostało u niego.
+
+import { loadMatchTeamNames } from "./matchTeamNames.js";
 
 /**
  * Lista drużyn do formularza fazy uzupełniona o drużyny z zapisanego typu.
@@ -82,32 +87,11 @@ export async function loadPhaseTeams({
     return loadEventTeamRows(pool, { eventId, guildId, order: "name" });
   }
 
-  const [wiersze] = await pool.query(
-    `
-    -- Bez sprawdzania NULL-a: obie kolumny sa NOT NULL w schemacie.
-    -- Pusty napis NOT NULL przepuszcza, wiec odsiewamy tylko jego.
-    -- UNION (a nie UNION ALL) sam usuwa powtorzenia - kazda druzyna gra
-    -- w turnieju wiele razy i raz po jednej, raz po drugiej stronie.
-    SELECT team_a AS name
-    FROM matches
-    WHERE event_id = ?
-      AND team_a <> ''
-
-    UNION
-
-    SELECT team_b AS name
-    FROM matches
-    WHERE event_id = ?
-      AND team_b <> ''
-
-    ORDER BY name ASC
-    `,
-    [eventId, eventId],
-  );
+  const nazwy = await loadMatchTeamNames(pool, eventId);
 
   // Identyfikatory syntetyczne i DODATNIE - tak samo jak w formularzu Swiss.
   // Front używa ich wyłącznie jako klucza React. Ujemne są już zajęte przez
   // withPickedTeams na nazwy dokładane z zapisanego typu, a dwa zestawy
   // liczone od tej samej strony dałyby powtórzone klucze.
-  return wiersze.map((wiersz, index) => ({ id: index + 1, name: wiersz.name }));
+  return nazwy.map((name, index) => ({ id: index + 1, name }));
 }

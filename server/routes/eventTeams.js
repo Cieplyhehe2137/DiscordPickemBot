@@ -27,6 +27,7 @@
 // dowolna. Odczyt oddaje wtedy `tableMissing: true` i panel pokazuje, co
 // uruchomic, a zapis odmawia osobnym kodem zamiast udawac blad bazy.
 
+import { loadMatchTeamNames } from "../lib/matchTeamNames.js";
 import { teamKey } from "../lib/teamLogos.js";
 
 // Gorna granica jednego zapisu. Turniej ma najwyzej kilkadziesiat druzyn
@@ -38,45 +39,11 @@ function brakTabeli(err) {
   return err?.code === "ER_NO_SUCH_TABLE";
 }
 
-/**
- * Nazwy druzyn wystepujace w meczach turnieju.
- *
- * To samo zapytanie co zapas zamknietej fazy w server/lib/phaseFormTeams.js -
- * i z tego samego powodu: dla turnieju, ktory sie odbyl, mecze sa jedynym
- * miejscem, gdzie prawdziwa lista uczestnikow przetrwala. Na produkcji
- * zakonczony IEM Krakow 2026 mial w rosterze serwera dziesiec nazw w rodzaju
- * "DFGDFGDFGS" i ani jednej ze swoich dwudziestu czterech druzyn.
- *
- * Panel wystawia to jako skrot "wez druzyny z meczow" - bez niego wskazanie
- * rostera dla kilkunastu archiwalnych turniejow to recznie przeklikana lista
- * po kazdym z nich.
- */
-async function nazwyZMeczow(pool, eventId) {
-  const [wiersze] = await pool.query(
-    `
-    -- Bez sprawdzania NULL-a: obie kolumny sa NOT NULL w schemacie.
-    -- Pusty napis NOT NULL przepuszcza, wiec odsiewamy tylko jego.
-    -- UNION (a nie UNION ALL) sam usuwa powtorzenia - kazda druzyna gra
-    -- w turnieju wiele razy i raz po jednej, raz po drugiej stronie.
-    SELECT team_a AS name
-    FROM matches
-    WHERE event_id = ?
-      AND team_a <> ''
-
-    UNION
-
-    SELECT team_b AS name
-    FROM matches
-    WHERE event_id = ?
-      AND team_b <> ''
-
-    ORDER BY name ASC
-    `,
-    [eventId, eventId],
-  );
-
-  return wiersze.map((wiersz) => wiersz.name).filter(Boolean);
-}
+// Nazwy druzyn z meczow turnieju czyta server/lib/matchTeamNames.js - tam
+// stoi powod, dla ktorego mecze sa dla zakonczonego turnieju jedynym
+// wiarygodnym zrodlem. Panel wystawia to jako skrot "wez druzyny z meczow":
+// bez niego wskazanie rostera dla kilkunastu archiwalnych turniejow to
+// recznie przeklikana lista po kazdym z nich.
 
 export function registerEventTeamsRoutes(
   app,
@@ -163,7 +130,9 @@ export function registerEventTeamsRoutes(
         // dopasowaniu nazw DOSTAWCY wynikow (utils/matchProposals.js), a nie
         // scalaniu nazw w naszych meczach. Dolozenie ich tutaj zaznaczaloby
         // druzyny, ktore strona nadal pokazuje jako dwie osobne.
-        const nazwy = await nazwyZMeczow(pool, event.id);
+        const nazwy = (await loadMatchTeamNames(pool, event.id)).filter(
+          Boolean,
+        );
         const poKluczu = new Map();
 
         for (const d of druzyny) {
