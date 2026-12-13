@@ -23,7 +23,6 @@ export function registerPublicMyStatsRoutes(
     calculateStreaks,
     calculateTeamStats,
     calculateTrendStats,
-    countParticipants,
     getBoStats,
     isGuildMember,
     isMapExact,
@@ -424,8 +423,20 @@ export function registerPublicMyStatsRoutes(
       // Przez to profil pokazywal "Miejsce #1" nawet wtedy, gdy ranking eventu
       // byl jeszcze pusty, i pomijal punkty ze Swiss, Playoffs, Play-In,
       // Double Elim oraz MVP.
-      const participantCount = await countParticipants(eventId);
-
+      //
+      // Ta naprawa objela jednak tylko MIEJSCE. Stawka i srednia calosci szly
+      // dalej po staremu: countParticipants liczylo typujacych w szesciu
+      // tabelach, a srednia punktow - sumy z samych match_points. Bot liczyl
+      // je juz z `leaderboard`, wiec ten sam gracz widzial dwie rozne wartosci.
+      // Zmierzone na zywej bazie (strona przed -> po, czyli zgodnie z botem):
+      //
+      //   Singapore 2026  srednia 70,06 -> 61,68   stawka 217 -> 220
+      //   EPL Season 24   srednia 29,50 -> 25,02   stawka  57 ->  59
+      //   IEM Krakow 2026 srednia 30,70 -> 34,95   stawka 262 -> 262
+      //   Kolonia 2026    srednia 35,43 -> 40,47   stawka 523 -> 523
+      //
+      // Teraz wszystkie trzy liczby - miejsce, stawka i srednia - czytaja
+      // z tej samej klasyfikacji, wiec nie da sie ich juz rozjechac osobno.
       const [klasyfikacja] = await pool.query(
         `
         SELECT
@@ -437,6 +448,8 @@ export function registerPublicMyStatsRoutes(
         `,
         [eventId],
       );
+
+      const participantCount = klasyfikacja.length;
 
       const mojWiersz = klasyfikacja.find(
         (row) => String(row.user_id) === String(userId),
@@ -456,44 +469,34 @@ export function registerPublicMyStatsRoutes(
           ? Math.max(0.1, (rank / klasyfikacja.length) * 100)
           : null;
 
-      // Srednie spolecznosci zostaja na punktach meczowych, bo zestawiamy je
-      // ze statystykami meczowymi gracza (skutecznosc, punkty na mecz).
-      const [allPlayerPoints] = await pool.query(
-        `
-        SELECT
-          user_id,
-          COALESCE(SUM(points), 0) AS total_points
-        FROM match_points
-        WHERE guild_id = ?
-          AND event_id = ?
-        GROUP BY user_id
-        `,
-        [guildId, eventId],
-      );
-
-      const [[matchParticipants]] = await pool.query(
-        `
-        SELECT COUNT(DISTINCT user_id) AS ilu
-        FROM match_predictions
-        WHERE guild_id = ?
-          AND event_id = ?
-        `,
-        [guildId, eventId],
-      );
-
-      const matchParticipantCount = Number(matchParticipants?.ilu || 0);
-
-      const communityTotalPoints = allPlayerPoints.reduce(
-        (sum, row) => sum + Number(row.total_points || 0),
+      // Srednia CALOSCI idzie z klasyfikacji - tej samej, z ktorej wyzej
+      // bierzemy miejsce i stawke. Obejmuje punkty fazowe, wiec zestawia sie
+      // z calymi punktami gracza, a nie z samymi meczowymi.
+      const communityTotalPoints = klasyfikacja.reduce(
+        (suma, row) => suma + Number(row.total_points || 0),
         0,
       );
 
-      const communityAverageTotalPoints = matchParticipantCount
-        ? communityTotalPoints / matchParticipantCount
+      const communityAverageTotalPoints = participantCount
+        ? communityTotalPoints / participantCount
         : 0;
 
+      // Srednia NA MECZ zostaje za to na punktach meczowych:
+      // communityTotalPoints zawiera teraz takze punkty fazowe, ktore do
+      // zadnego meczu nie naleza. Jedna suma zamiast sum per gracz - i tak
+      // zaraz bylyby zsumowane, a baza robi to taniej.
+      const [[spolecznoscMecze]] = await pool.query(
+        `
+        SELECT COALESCE(SUM(points), 0) AS punkty
+        FROM match_points
+        WHERE guild_id = ?
+          AND event_id = ?
+        `,
+        [guildId, eventId],
+      );
+
       const communityAveragePoints = communitySettledMatches
-        ? communityTotalPoints / communitySettledMatches
+        ? Number(spolecznoscMecze?.punkty || 0) / communitySettledMatches
         : 0;
 
       // ============================================

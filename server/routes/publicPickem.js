@@ -81,7 +81,6 @@ export function registerPublicPickemRoutes(
     calculateStreaks,
     calculateTeamStats,
     calculateTrendStats,
-    countParticipants,
     getBoStats,
     isGuildMember,
     isMapExact,
