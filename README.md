@@ -16,8 +16,8 @@ Two processes, one database.
 
 | Process | Runs | Purpose |
 | --- | --- | --- |
-| `pickembot` | `index.js` | Discord bot: slash commands, prediction panels, deadline watchers |
-| `pickembot-server` | `server/index.js` | HTTP API, Discord OAuth login, and the website |
+| `pickembot` (PM2) | `index.js` | Discord bot: slash commands, prediction panels, deadline watchers |
+| the API (Plesk) | `web-server.js` | HTTP API, Discord OAuth login, and the website |
 
 They share **only MySQL**. The API has no Discord client and cannot post
 messages; the bot does not serve HTTP. Anything that has to cross between them
@@ -209,11 +209,16 @@ one is running decides which restart does anything:
 | Entry point | Started by | Restarted by |
 | --- | --- | --- |
 | `web-server.js` | Plesk's Node.js extension — **this is the live one** | Restart App in Plesk |
-| `server/index.js` | PM2, as `pickembot-server` | `pm2 restart pickembot-server` |
+| `server/index.js` | nothing, as the repository stands | — |
 
-`ecosystem.config.js` lists only the PM2 pair, so nothing in it hints that the
-Plesk entry point exists. Restarting PM2 while Plesk serves the API succeeds,
-reports success, and changes nothing.
+`ecosystem.config.js` defines **one** process, the bot, so nothing in it hints
+that the Plesk entry point exists. It used to carry a second entry,
+`pickembot-server`, pointing at `server/index.js`; that entry was unused once
+Plesk took over the API and was removed. Anyone running `server/index.js` under
+PM2 today is starting it by hand, outside this repository.
+
+The trap this leaves is unchanged: restarting PM2 while Plesk serves the API
+succeeds, reports success, and changes nothing.
 
 ### Shipping a front-end change
 
@@ -242,9 +247,9 @@ If something is missing, ask in this order: did the commit reach the place
 that builds it, and did the right thing rebuild or restart? The first question
 is usually the wrong one and is cheaper to answer.
 
-`ecosystem.config.js` sets `kill_timeout: 10000` on both PM2 processes. PM2's
-default of 1600 ms is not enough to close the MySQL pool and disconnect from
-Discord, so a process would take SIGKILL halfway through shutting down.
+`ecosystem.config.js` sets `kill_timeout: 10000` on the bot. PM2's default of
+1600 ms is not enough to close the MySQL pool and disconnect from Discord, so
+the process would take SIGKILL halfway through shutting down.
 
 ### The front end and the API are separate origins
 

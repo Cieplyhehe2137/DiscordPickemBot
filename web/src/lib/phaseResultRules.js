@@ -37,8 +37,11 @@ export const UNIKALNE_MIEDZY_GRUPAMI = {
  *   finalists -> musi zawierać się w semifinalists
  *   winner    -> musi zawierać się w finalists
  *   third     -> musi zawierać się w semifinalists (i nie być zwycięzcą)
+ *
+ * Nie jest eksportowana: na zewnątrz tę zależność podaje grupaNadrzedna(),
+ * bo podpowiedź w panelu potrzebuje jednej nazwy, a nie całej tablicy.
  */
-export const GRUPA_NADRZEDNA = {
+const GRUPA_NADRZEDNA = {
   playoffs: {
     finalists: "semifinalists",
     winner: "finalists",

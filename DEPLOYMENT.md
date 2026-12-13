@@ -204,7 +204,7 @@ Logi aplikacji: panel Plesk → Node.js → **Log file**, albo Logs domeny.
 
 ## Co zostaje bez zmian
 
-- **Bot Discord** — działa na dotychczasowym hostingu, bez żadnych zmian. `ecosystem.config.js` nadal opisuje oba procesy, ale przy tym wariancie wpis `pickembot-server` jest nieużywany (aplikacją webową zarządza Passenger, nie PM2).
+- **Bot Discord** — działa na dotychczasowym hostingu, bez żadnych zmian. `ecosystem.config.js` opisuje już tylko jego: wpis `pickembot-server` był przy tym wariancie nieużywany (aplikacją webową zarządza Passenger, nie PM2) i został usunięty.
 - **Baza danych** — jedna, wspólna. Nic nie migrujesz i nie duplikujesz.
 - **Development lokalny** — bez zmian. Serwowanie `web/dist` i bezpieczne ciasteczka włączają się dopiero przy `NODE_ENV=production`.
 
