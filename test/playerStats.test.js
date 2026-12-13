@@ -1101,22 +1101,32 @@ test("obie sciezki odsiewaja mapy bez wyniku, zanim policza mianownik", () => {
 
   const ROOT = path.join(__dirname, "..");
 
+  const czytaj = (plik) =>
+    fs.readFileSync(path.join(ROOT, plik), "utf8").replace(/\r\n/g, "\n");
+
+  // Odsiewanie stoi juz w JEDNYM miejscu - we wspolnym potoku, z ktorego
+  // korzysta i bot, i strona. Wczesniej ten test pilnowal dwoch kopii.
+  const potok = czytaj(path.join("utils", "playerEventStats.js"));
+
+  assert.ok(
+    /mapRowsRaw\.filter\(maZapisanyWynik\)/.test(potok),
+    "wspolny potok nie odsiewa map bez zapisanego wyniku",
+  );
+
+  assert.ok(
+    potok.includes("const settledMaps = mapRows.length"),
+    "mianownik przestal liczyc sie z odsianej listy",
+  );
+
+  // A oba ekrany musza nadal brac liczby WLASNIE stamtad, bo inaczej
+  // odsianie niczego nie zmienia.
   for (const plik of [
     path.join("handlers", "matches", "showMyStats.js"),
     path.join("server", "routes", "publicMyStats.js"),
   ]) {
-    const tresc = fs
-      .readFileSync(path.join(ROOT, plik), "utf8")
-      .replace(/\r\n/g, "\n");
-
     assert.ok(
-      /mapRows\s*=\s*mapRowsRaw\.filter\(/.test(tresc),
-      `${plik} nie odsiewa map bez wyniku przy zrodle`,
-    );
-
-    assert.ok(
-      tresc.includes("const settledMaps = mapRows.length"),
-      `${plik}: mianownik przestal liczyc sie z odsianej listy`,
+      czytaj(plik).includes("loadPlayerEventStats"),
+      `${plik} nie korzysta ze wspolnego potoku statystyk`,
     );
   }
 });

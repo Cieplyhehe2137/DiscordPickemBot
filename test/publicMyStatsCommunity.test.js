@@ -114,10 +114,16 @@ async function wywolaj({ countParticipants } = {}) {
 
   const stats = require("../utils/playerStats");
 
+  // PRAWDZIWY potok, nie atrapa. Trasa sama juz nic nie liczy - gdyby
+  // wstrzyknac tu wlasna funkcje, test sprawdzalby wlasne wyobrazenie
+  // o statystykach zamiast kodu, ktory widzi gracz.
+  const { loadPlayerEventStats } = require("../utils/playerEventStats");
+
   registerPublicMyStatsRoutes(
     { get: (_sciezka, handler) => { uchwyt = handler; } },
     {
       ...stats,
+      loadPlayerEventStats,
       pool,
       isGuildMember: () => true,
 
