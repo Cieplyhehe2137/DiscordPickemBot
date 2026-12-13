@@ -2,6 +2,11 @@
 
 const SCORING = require("../rules/scoring");
 
+// Stawki sprzed bonusow, liczone raz. Funkcje punktujace uzywaja ich jako
+// wartosci domyslnej, wiec wywolanie bez podanego regulaminu zachowuje sie
+// dokladnie tak, jak zachowywalo sie przed ta zmiana.
+const BEZ_BONUSOW = SCORING.zasadyDlaTurnieju(null);
+
 function getWinner(a, b) {
   if (a === b) return null;
   return a > b ? "A" : "B";
@@ -19,9 +24,18 @@ function toFiniteNumber(value) {
  * - 2 PKT → trafiony zwycięzca serii
  * - 0 PKT → pudło
  *
- * Dokładny wynik serii 2:0 / 2:1 nie daje już osobnych punktów.
+ * Od turnieju po OSTATNI_TURNIEJ_STARYCH_ZASAD dochodzi bonus za DOKŁADNY
+ * wynik serii (np. 2:1), ale tylko w BO3 i BO5 - w BO1 wynik wynika
+ * z samego zwycięzcy, więc nagradzałby za nic. Powód z pomiarami stoi
+ * przy MATCH.EXACT_SERIES w rules/scoring.js.
+ *
+ * `zasady` podaje się tam, gdzie znany jest turniej. Bez tego obowiązują
+ * stawki bez bonusów, czyli zachowanie sprzed zmiany.
  */
-function computeSeriesPoints({ predA, predB, resA, resB }) {
+function computeSeriesPoints(
+  { predA, predB, resA, resB, bestOf },
+  zasady = BEZ_BONUSOW,
+) {
   const pa = toFiniteNumber(predA);
   const pb = toFiniteNumber(predB);
   const ra = toFiniteNumber(resA);
@@ -34,9 +48,21 @@ function computeSeriesPoints({ predA, predB, resA, resB }) {
   const predictedWinner = getWinner(pa, pb);
   const realWinner = getWinner(ra, rb);
 
-  return predictedWinner && realWinner && predictedWinner === realWinner
-    ? SCORING.MATCH.WINNER
-    : 0;
+  if (!predictedWinner || !realWinner || predictedWinner !== realWinner) {
+    return 0;
+  }
+
+  let punkty = zasady.MATCH.WINNER;
+
+  const bo = toFiniteNumber(bestOf);
+  const wieleMap = bo !== null && bo > 1;
+  const dokladny = pa === ra && pb === rb;
+
+  if (wieleMap && dokladny) {
+    punkty += zasady.MATCH.EXACT_SERIES;
+  }
+
+  return punkty;
 }
 
 /**
@@ -54,39 +80,89 @@ function computeSeriesPoints({ predA, predB, resA, resB }) {
  * - 1 PKT → totalDiff 2
  * - 0 PKT → totalDiff 3+
  */
-function computeMapPoints({ predExactA, predExactB, exactA, exactB }) {
+function computeMapPoints(
+  { predExactA, predExactB, exactA, exactB },
+  zasady = BEZ_BONUSOW,
+) {
   const pa = toFiniteNumber(predExactA);
   const pb = toFiniteNumber(predExactB);
   const ea = toFiniteNumber(exactA);
   const eb = toFiniteNumber(exactB);
 
   if ([pa, pb, ea, eb].some((v) => v === null)) {
-    return SCORING.MAP.MISS;
+    return zasady.MAP.MISS;
   }
 
   // getWinner zwraca null przy remisie, więc porównanie obejmuje też przypadek
   // "obie strony to remis" (wtedy zgodne) oraz "typ remis, wynik rozstrzygnięty"
   // (wtedy niezgodne).
   if (getWinner(pa, pb) !== getWinner(ea, eb)) {
-    return SCORING.MAP.MISS;
+    return zasady.MAP.MISS;
   }
+
+  // Trafiony zwycięzca mapy to PODŁOGA, nie zamiennik drabinki za rundy.
+  // Mapa trafiona co do rundy daje WINNER + EXACT, a trafiona z grubsza -
+  // samo WINNER zamiast dotychczasowego zera.
+  const zaZwyciezce = zasady.MAP.WINNER;
 
   const totalDiff = Math.abs(pa - ea) + Math.abs(pb - eb);
 
-  if (totalDiff === 0) return SCORING.MAP.EXACT;
-  if (totalDiff === 1) return SCORING.MAP.DIFF_1;
-  if (totalDiff === 2) return SCORING.MAP.DIFF_2;
+  if (totalDiff === 0) return zaZwyciezce + zasady.MAP.EXACT;
+  if (totalDiff === 1) return zaZwyciezce + zasady.MAP.DIFF_1;
+  if (totalDiff === 2) return zaZwyciezce + zasady.MAP.DIFF_2;
 
-  return SCORING.MAP.MISS;
+  return zaZwyciezce + zasady.MAP.MISS;
+}
+
+/**
+ * Bonus za trafienie CAŁEJ kolejności map - np. Navi-Furia-Navi.
+ *
+ * Liczy się raz na mecz, nie na mapę, i tylko wtedy, gdy zgadza się
+ * zwycięzca KAŻDEJ rozegranej mapy. Same rundy nie mają tu znaczenia -
+ * to jest nagroda za przewidzenie przebiegu serii, a nie za celność.
+ *
+ * `mapy` to pary typ-wynik jednej serii: [{ predA, predB, resA, resB }].
+ *
+ * Pusta lista daje zero. Mecz bez ani jednej mapy nie jest "trafiony
+ * w całości" - inaczej BO3 bez wpisanych map dawałby bonus za nic.
+ */
+function computeMapOrderBonus(mapy, zasady = BEZ_BONUSOW) {
+  if (!Array.isArray(mapy) || mapy.length === 0) {
+    return 0;
+  }
+
+  for (const mapa of mapy) {
+    const pa = toFiniteNumber(mapa.predA);
+    const pb = toFiniteNumber(mapa.predB);
+    const ra = toFiniteNumber(mapa.resA);
+    const rb = toFiniteNumber(mapa.resB);
+
+    if ([pa, pb, ra, rb].some((v) => v === null)) {
+      return 0;
+    }
+
+    const typ = getWinner(pa, pb);
+    const wynik = getWinner(ra, rb);
+
+    if (!typ || !wynik || typ !== wynik) {
+      return 0;
+    }
+  }
+
+  return zasady.MAP.ORDER;
 }
 
 /**
  * Łączne punkty:
  * Seria + Mapy
+ *
+ * Bonusu za kolejność map tu NIE MA i nie może być: ta funkcja widzi jedną
+ * parę wyników, a kolejność jest własnością całej serii. Licznik punktów
+ * (handlers/matches/calculateScores.js) dolicza ją osobno, mając komplet map.
  */
-function computeTotalPoints(data) {
-  const series = computeSeriesPoints(data);
-  const maps = computeMapPoints(data);
+function computeTotalPoints(data, zasady = BEZ_BONUSOW) {
+  const series = computeSeriesPoints(data, zasady);
+  const maps = computeMapPoints(data, zasady);
 
   return series + maps;
 }
@@ -145,6 +221,7 @@ function validateScore({ a, b, bestOf }) {
 module.exports = {
   computeSeriesPoints,
   computeMapPoints,
+  computeMapOrderBonus,
   computeTotalPoints,
   validateScore,
 };

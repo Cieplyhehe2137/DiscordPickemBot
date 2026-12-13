@@ -139,6 +139,15 @@ function ScoringPage() {
                       {t(zasada.hintKey)}
                     </span>
                   )}
+
+                  {/* OD KIEDY ta stawka obowiązuje. Stoi tylko przy
+                      pozycjach, które weszły później niż reszta tabeli -
+                      patrz noteKey w web/src/lib/scoring.js. */}
+                  {zasada.noteKey && (
+                    <span className="scoring-rule__hint scoring-rule__hint--since">
+                      {t(zasada.noteKey)}
+                    </span>
+                  )}
                 </div>
 
                 <Stawka punkty={pointsAt(scoring, zasada.path)} />

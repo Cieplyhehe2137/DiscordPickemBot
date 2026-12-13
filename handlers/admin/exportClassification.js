@@ -7,6 +7,40 @@ const { logInfo, logError } = require("../../utils/logger");
 const { computeMapPoints } = require("../../utils/matchScoring");
 const { getMapLabel } = require("../../utils/mapLabels");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
+const SCORING = require("../../rules/scoring");
+
+// Ocena mapy do arkusza: etykieta i kolor komórki.
+//
+// Liczona z samego typu i wyniku, NIE z liczby punktów. Punkty zależą od
+// regulaminu turnieju (od pewnego momentu dochodzi punkt za trafionego
+// zwycięzcę mapy), więc porównywanie ich do stałych 3/2/1 dawałoby złe
+// etykiety w turniejach rozliczanych nowymi zasadami.
+function ocenMape(r) {
+  const pa = Number(r.pred_exact_a);
+  const pb = Number(r.pred_exact_b);
+  const ea = Number(r.exact_a);
+  const eb = Number(r.exact_b);
+
+  const brakDanych = [pa, pb, ea, eb].some((v) => !Number.isFinite(v));
+
+  const zwyciezcaTrafiony =
+    !brakDanych && pa !== pb && ea !== eb && pa > pb === ea > eb;
+
+  if (!zwyciezcaTrafiony) {
+    return { etykieta: "❌ Miss", kolor: "F4CCCC" };
+  }
+
+  const odchylka = Math.abs(pa - ea) + Math.abs(pb - eb);
+
+  if (odchylka === 0) return { etykieta: "🎯 Exact", kolor: "D9EAD3" };
+  if (odchylka === 1) return { etykieta: "🔥 Blisko", kolor: "FFF2CC" };
+  if (odchylka === 2) return { etykieta: "👍 Prawie", kolor: "FCE5CD" };
+
+  // Zwycięzca mapy trafiony, rundy daleko. W starym regulaminie to było
+  // zero punktów i etykieta "Miss" - mylące, bo typ był co do zwycięzcy
+  // poprawny. Teraz ma własną nazwę niezależnie od stawek.
+  return { etykieta: "✅ Zwycięzca", kolor: "EAD1DC" };
+}
 
 function parseList(input) {
   if (!input) return [];
@@ -169,6 +203,11 @@ module.exports = async function exportClassification(arg) {
 
     await calculateScores(guildId, eventId);
     logInfo("EXPORT_CLASSIFICATION_START", { guildId });
+
+    // Ten sam regulamin, którym przed chwilą policzył calculateScores.
+    // Gdyby eksport liczył własnymi stawkami, arkusz pokazywałby inne
+    // punkty niż ranking - i nikt by nie wiedział, które są prawdziwe.
+    const zasadyEventu = SCORING.zasadyDlaTurnieju(eventId);
 
     const workbook = new ExcelJS.Workbook();
 
@@ -1111,24 +1150,25 @@ module.exports = async function exportClassification(arg) {
             ? "—"
             : `${r.exact_a}:${r.exact_b}`;
 
-        const points = computeMapPoints({
-          predExactA: r.pred_exact_a,
-          predExactB: r.pred_exact_b,
-          exactA: r.exact_a,
-          exactB: r.exact_b,
-        });
+        const points = computeMapPoints(
+          {
+            predExactA: r.pred_exact_a,
+            predExactB: r.pred_exact_b,
+            exactA: r.exact_a,
+            exactB: r.exact_b,
+          },
+          zasadyEventu,
+        );
 
         const mapLabel = getMapLabel(r.map_no);
 
-        let rating = "❌ Miss";
-
-        if (points === 3) {
-          rating = "🎯 Exact";
-        } else if (points === 2) {
-          rating = "🔥 Blisko";
-        } else if (points === 1) {
-          rating = "👍 Prawie";
-        }
+        // Ocena liczy się z ODCHYŁKI, nie z liczby punktów.
+        //
+        // Wcześniej stało tu `points === 3`, `=== 2`, `=== 1`. Po dodaniu
+        // punktu za samego zwycięzcę mapy te liczby się przesuwają (4/3/2/1),
+        // więc porównania do stałych pokazywałyby złe etykiety - i to po
+        // cichu, bo plik i tak by się wygenerował.
+        const ocena = ocenMape(r);
 
         const row = sheetMaps.addRow({
           phase: r.phase,
@@ -1143,36 +1183,16 @@ module.exports = async function exportClassification(arg) {
           pred: predScore,
           off: offScore,
           points,
-          rating,
+          rating: ocena.etykieta,
         });
 
         const ratingCell = row.getCell("rating");
 
-        if (points === 3) {
-          ratingCell.fill = {
-            type: "pattern",
-            pattern: "solid",
-            fgColor: { argb: "D9EAD3" },
-          };
-        } else if (points === 2) {
-          ratingCell.fill = {
-            type: "pattern",
-            pattern: "solid",
-            fgColor: { argb: "FFF2CC" },
-          };
-        } else if (points === 1) {
-          ratingCell.fill = {
-            type: "pattern",
-            pattern: "solid",
-            fgColor: { argb: "FCE5CD" },
-          };
-        } else {
-          ratingCell.fill = {
-            type: "pattern",
-            pattern: "solid",
-            fgColor: { argb: "F4CCCC" },
-          };
-        }
+        ratingCell.fill = {
+          type: "pattern",
+          pattern: "solid",
+          fgColor: { argb: ocena.kolor },
+        };
 
         ratingCell.alignment = {
           vertical: "middle",

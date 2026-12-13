@@ -2524,6 +2524,15 @@ main > .page-back {
   color: var(--text-muted);
 }
 
+/* OD KIEDY stawka obowiązuje. Akcent, a nie --text-muted: to jedyny wiersz
+   tabeli, który mówi coś INNEGO niż "tak liczymy" - mówi "tak liczymy od
+   pewnego turnieju". Zlany z opisem zasady czyta się jak jego koniec, więc
+   gracz grający starszy turniej wziąłby bonus za obowiązujący. Bez tła
+   i obwódki: kreska w środku wiersza rozbiłaby regulamin na kafelki. */
+.scoring-rule__hint--since {
+  color: var(--accent);
+}
+
 /* =========================================================
    RYWALE GRACZA
    ========================================================= */
