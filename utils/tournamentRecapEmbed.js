@@ -12,6 +12,47 @@ const { EmbedBuilder } = require("discord.js");
 
 const MEDALE = ["🥇", "🥈", "🥉"];
 
+/*
+ * Czym rozstrzygnięto remis - nazwy szczebli z server/lib/tieBreak.js.
+ *
+ * To jest JEDYNA wiadomość, w której ogłaszamy zwycięzcę, i jedyny moment,
+ * kiedy wszyscy patrzą. Dwa razy to samo "156 pkt" bez słowa o tym, czym
+ * rozdzielono te dwie osoby, wygląda tu na błąd bota - tak samo jak
+ * wyglądało na błąd strony, zanim dostała ten sam podpis.
+ *
+ * Brakujący szczebel nie drukuje się wcale: gdyby serwis dołożył kolejny,
+ * lepiej nie napisać nic niż wstawić do ogłoszenia jego surową nazwę.
+ */
+const SZCZEBLE = {
+  earned_hits: "zarobione trafienia",
+  exact_maps: "dokładne wyniki map",
+  accuracy: "skuteczność",
+};
+
+function remis(wpis) {
+  const tie = wpis?.tieBreak;
+
+  if (!tie) return "";
+
+  if (!tie.step) return "\n   ↳ remis punktowy, nie do rozdzielenia — ex aequo";
+
+  const nazwa = SZCZEBLE[tie.step];
+
+  if (!nazwa) return "";
+
+  // Mianownik idzie tam, gdzie serwis go podał - przy skuteczności, bo
+  // "34/50 do 32/50" mówi to, czego nie mówi zaokrąglony procent.
+  const strona = (wartosc, mianownik) =>
+    mianownik === undefined || mianownik === null
+      ? String(wartosc)
+      : `${wartosc}/${mianownik}`;
+
+  return (
+    `\n   ↳ remis punktowy: ${nazwa} ` +
+    `${strona(tie.value, tie.of)} do ${strona(tie.rivalValue, tie.rivalOf)}`
+  );
+}
+
 function miejsce(wpis, index) {
   const medal = MEDALE[index] || `**${wpis.rank || index + 1}.**`;
 
@@ -21,7 +62,7 @@ function miejsce(wpis, index) {
   // bo tak wygląda tabela, do której ta wiadomość linkuje.
   const nazwa = wpis.userId && wpis.name ? ` (${wpis.name})` : "";
 
-  return `${medal} ${kto}${nazwa} — **${wpis.points}** pkt`;
+  return `${medal} ${kto}${nazwa} — **${wpis.points}** pkt${remis(wpis)}`;
 }
 
 function linie(links) {

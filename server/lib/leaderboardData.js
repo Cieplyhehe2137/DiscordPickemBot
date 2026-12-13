@@ -31,6 +31,8 @@ import {
   oczywisty,
   PROG_OCZYWISTEGO,
 } from "./matchDifficulty.js";
+// Kolejnosc tabeli i rozstrzyganie remisow - z wlasnymi testami bez bazy.
+import { rankPlayers, tieBreakFor } from "./tieBreak.js";
 
 export async function loadLeaderboardData({
   slug,
@@ -663,6 +665,23 @@ export async function loadLeaderboardData({
         ]),
       );
 
+      /*
+       * Zarobione trafienia - JEDNA MAPA, dwa użycia.
+       *
+       * Stały tylko w `buildEarnedRanking` niżej, czyli w trzeciej osi
+       * tabeli. Teraz czyta je także drabina remisowa (lib/tieBreak.js),
+       * więc mapa powstaje raz i idzie w oba miejsca. Dwie mapy z tego
+       * samego zapytania znaczyłyby, że da się poprawić jedną i zostawić
+       * drugą - a wtedy wiersz miałby inną liczbę w podpisie niż
+       * w sortowaniu.
+       */
+      const zarobioneByUser = new Map(
+        (zarobioneRows || []).map((row) => [
+          String(row.user_id),
+          Number(row.earned || 0),
+        ]),
+      );
+
       // Drabinki wchodzą tą samą drogą, co statystyki map: mapą po
       // identyfikatorze, a nie złączeniem w zapytaniu. Dzięki temu
       // obejmują zarówno wiersze z klasyfikacji, jak i typujących
@@ -760,6 +779,12 @@ export async function loadLeaderboardData({
           correct_maps: mapStats.correct_maps,
           exact_maps: mapStats.exact_maps,
 
+          // Pierwszy szczebel drabiny remisowej - stąd musi być NA WIERSZU,
+          // a nie tylko w trzeciej osi tabeli. `buildEarnedRanking` niżej
+          // wpisuje to samo pole z tej samej mapy, więc obie liczby zawsze
+          // są tą samą liczbą.
+          earned_hits: zarobioneByUser.get(String(row.user_id)) || 0,
+
           accuracy:
             totalPredictions > 0
               ? Math.round((correctWinners / totalPredictions) * 100)
@@ -767,35 +792,31 @@ export async function loadLeaderboardData({
         };
       });
 
-      leaderboardData.sort((a, b) => {
-        if (b.total_points !== a.total_points) {
-          return b.total_points - a.total_points;
-        }
+      /*
+       * KOLEJNOŚĆ I MIEJSCA - cała reguła stoi w lib/tieBreak.js.
+       *
+       * Drabina remisowa (punkty, potem zarobione trafienia, exacty
+       * i skuteczność) była tu wpisana wprost w sortowanie, razem
+       * z `user_id` na końcu. Wyszła stąd z dwóch powodów: ma własne
+       * testy bez bazy, a wiersz dostaje teraz podpis mówiący, CZYM
+       * remis rozstrzygnięto - co jest regułą, a nie rysowaniem.
+       *
+       * Turniej zamknięty przed tą zmianą zostaje przy starej drabinie
+       * (LEGACY_EVENTS) - kolejność, którą ludzie widzieli jako
+       * ostateczną, ma się nie ruszyć.
+       *
+       * Miejsce liczymy PRZED podziałem na strony, bo o kolejności
+       * decyduje JS, a nie ORDER BY z zapytania - te dwa porządki
+       * rozstrzygają remisy inaczej. Gdyby strony wycinał SQL, gracz
+       * na granicy potrafiłby pojawić się dwa razy albo zniknąć.
+       */
+      const { ladder, explain } = tieBreakFor(slug);
 
-        if (b.correct_winners !== a.correct_winners) {
-          return b.correct_winners - a.correct_winners;
-        }
-
-        if (b.correct_maps !== a.correct_maps) {
-          return b.correct_maps - a.correct_maps;
-        }
-
-        if (b.exact_maps !== a.exact_maps) {
-          return b.exact_maps - a.exact_maps;
-        }
-
-        return String(a.user_id).localeCompare(String(b.user_id));
+      const wszystkie = rankPlayers({
+        players: leaderboardData,
+        ladder,
+        explain,
       });
-
-      // Miejsce liczymy PRZED podziałem na strony, bo o kolejności decyduje
-      // sortowanie w JS (punkty, potem trafieni zwycięzcy, mapy, exacty),
-      // a nie ORDER BY z zapytania - te dwa porządki rozstrzygają remisy
-      // inaczej. Gdyby strony wycinał SQL, gracz na granicy potrafiłby
-      // pojawić się dwa razy albo zniknąć.
-      const wszystkie = leaderboardData.map((player, index) => ({
-        ...player,
-        rank: index + 1,
-      }));
 
       const meczowRozstrzygnietych = Number(rozstrzygniete?.ile || 0);
 
@@ -818,12 +839,7 @@ export async function loadLeaderboardData({
       // profilu klasyfikowały mecz jako oczywisty tak samo.
       const zarobione = buildEarnedRanking({
         players: wszystkie,
-        earnedByUser: new Map(
-          (zarobioneRows || []).map((row) => [
-            String(row.user_id),
-            Number(row.earned || 0),
-          ]),
-        ),
+        earnedByUser: zarobioneByUser,
         pointsPerHit: scoring?.MATCH?.WINNER,
         matches: meczowRozstrzygnietych,
         obvious: (glosowanieRows || []).filter(oczywisty).length,

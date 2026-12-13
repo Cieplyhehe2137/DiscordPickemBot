@@ -140,6 +140,11 @@ export function buildAccuracyRanking({ players = [], matches = 0 } = {}) {
         // skuteczność turnieju stoi punktowo na czterdziestym piątym
         // miejscu - a to jest cała informacja, po którą tu się przychodzi.
         points_rank: punktowe > 0 ? punktowe : null,
+
+        // Wyjaśnienie remisu zostaje w tabeli PUNKTOWEJ. Mówi „równe punkty
+        // z sąsiadem", a sąsiad w tym widoku jest kimś innym - przepisany
+        // tutaj opisywałby porównanie, którego w tej tabeli nie ma.
+        tie_break: null,
       };
     }),
   };

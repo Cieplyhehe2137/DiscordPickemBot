@@ -244,6 +244,20 @@ const de = {
   "leaderboard.head.breakdown": "Aufteilung",
   "leaderboard.head.points": "Punkte",
   "leaderboard.noPoints": "keine Punkte",
+
+  // --- Remis na podium -----------------------------------------------------
+  // Przy rownych punktach tabela i tak pokazywala miejsce 1 i 2 tak samo, jak
+  // gdyby dzielilo je dwadziescia punktow - a w IEM Krakow 2026 czolowka
+  // skonczyla turniej z PO 156 PUNKTOW. Zdanie mowi, ktory szczebel to
+  // rozstrzygnal. Sama drabina stoi w server/lib/tieBreak.js.
+  // Krotka forma: kolumna nicku ma na telefonie 163 px - patrz pl.js.
+  "leaderboard.tie.earnedHits":
+    "Punktgleich — verdiente Treffer entschieden: {value} zu {rival}.",
+  "leaderboard.tie.exactMaps":
+    "Punktgleich — exakte Map-Ergebnisse entschieden: {value} zu {rival}.",
+  "leaderboard.tie.accuracy":
+    "Punktgleich — die Trefferquote entschied: {value} zu {rival}.",
+  "leaderboard.tie.exAequo": "Punktgleich und nicht zu trennen — ex aequo.",
   // Rozbicie punktow na fazy: nazwy etapow ida z tego samego
   // zrodla co wszedzie (Swiss, Playoffs), a tlumaczenia wymagaja
   // tylko "Mecze" i "MVP" - to drugie jest skrotem i zostaje.

@@ -274,6 +274,25 @@ const pl = {
   "leaderboard.head.breakdown": "Rozbicie",
   "leaderboard.head.points": "Punkty",
   "leaderboard.noPoints": "brak punktów",
+
+  // --- Remis na podium -----------------------------------------------------
+  // Przy rownych punktach tabela i tak pokazywala miejsce 1 i 2 tak samo, jak
+  // gdyby dzielilo je dwadziescia punktow - a w IEM Krakow 2026 czolowka
+  // skonczyla turniej z PO 156 PUNKTOW. Zdanie mowi, ktory szczebel to
+  // rozstrzygnal. Sama drabina stoi w server/lib/tieBreak.js.
+  //
+  // KROTKA FORMA, z tego samego powodu co podpis z lib/pickSummary.js:
+  // kolumna nicku ma na telefonie (375 px) 163 px. Zmierzone na
+  // wyrenderowanej stronie, nie oszacowane - pelne zdanie
+  // ("o kolejnosci zdecydowaly...") zajmowalo TRZY linie i podnosilo wiersz
+  // do 195 px. Bez "o kolejnosci" schodzi do dwoch.
+  "leaderboard.tie.earnedHits":
+    "Równe punkty — zdecydowały zarobione trafienia: {value} do {rival}.",
+  "leaderboard.tie.exactMaps":
+    "Równe punkty — zdecydowały dokładne wyniki map: {value} do {rival}.",
+  "leaderboard.tie.accuracy":
+    "Równe punkty — zdecydowała skuteczność: {value} do {rival}.",
+  "leaderboard.tie.exAequo": "Równe punkty, nie do rozdzielenia — ex aequo.",
   // Rozbicie punktow na fazy: nazwy etapow ida z tego samego
   // zrodla co wszedzie (Swiss, Playoffs), a tlumaczenia wymagaja
   // tylko "Mecze" i "MVP" - to drugie jest skrotem i zostaje.
