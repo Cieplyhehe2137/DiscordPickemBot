@@ -29,6 +29,7 @@
 
 import { loadMatchTeamNames } from "../lib/matchTeamNames.js";
 import { teamKey } from "../lib/teamLogos.js";
+import { brakTurnieju } from "../lib/adminEvent.js";
 
 // Gorna granica jednego zapisu. Turniej ma najwyzej kilkadziesiat druzyn
 // (IEM Cologne: 24), wiec ta liczba nie ogranicza nikogo poza petla zapytan.
@@ -58,19 +59,14 @@ export function registerEventTeamsRoutes(
     requireGuildAdmin(guildIdFromEventSlug),
     async (req, res) => {
       try {
-        const { slug } = req.params;
         const { guildId } = req;
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         // Slownik serwera w calosci, razem z wylaczonymi. Panel musi pokazac
@@ -235,16 +231,12 @@ export function registerEventTeamsRoutes(
           });
         }
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         // Kazdy identyfikator musi byc druzyna TEGO serwera. Bez tej kontroli

@@ -5,6 +5,7 @@
 // limitow nie wolno ruszac, gdy ktos juz w tej fazie typowal.
 
 import { FROZEN_CODES } from "../lib/frozenPhases.js";
+import { brakTurnieju } from "../lib/adminEvent.js";
 
 export function registerPickemConfigRoutes(
   app,
@@ -94,16 +95,12 @@ export function registerPickemConfigRoutes(
             });
         }
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, req.params.slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         // API i panel mówią o fazie "faza", moduł konfiguracji - "phase".

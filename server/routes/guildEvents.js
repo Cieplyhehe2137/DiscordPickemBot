@@ -28,6 +28,7 @@
  * źródłem prawdy o zapisie nazw faz (utils/phaseNames.js).
  */
 import { parseStartTimeInput } from "../lib/startTime.js";
+import { brakTurnieju } from "../lib/adminEvent.js";
 
 const FAZY_MECZOW = new Set([
   "SWISS_STAGE1",
@@ -380,11 +381,11 @@ export function registerGuildEventRoutes(
           [guildId, slug],
         );
 
+        // Zapytanie wyzej ZOSTAJE: ta trasa bierze gildie z req.params.guildId,
+        // a nie z wiersza turnieju, wiec slug naprawde moze do niej nie pasowac
+        // i to sprawdzenie jest jedynym, ktore to lapie.
         if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+          return brakTurnieju(res);
         }
 
         // Jedno zapytanie na wszystko, czego potrzebuje i podglad, i zapis:
@@ -581,11 +582,11 @@ export function registerGuildEventRoutes(
           [guildId, slug],
         );
 
+        // Zapytanie wyzej ZOSTAJE: ta trasa bierze gildie z req.params.guildId,
+        // a nie z wiersza turnieju, wiec slug naprawde moze do niej nie pasowac
+        // i to sprawdzenie jest jedynym, ktore to lapie.
         if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+          return brakTurnieju(res);
         }
 
         // Drużyny TEGO TURNIEJU, z zapasem w rosterze serwera - patrz
