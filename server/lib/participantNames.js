@@ -52,10 +52,41 @@ const ZRODLA = [
   "doubleelim_scores",
 ];
 
-const GALAZ = (tabela) => `
+const WARUNEK_TURNIEJU =
+  "event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1) AND ";
+
+const GALAZ = (tabela, naTurniej) => `
         SELECT CAST(user_id AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS user_id,
                CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4) COLLATE utf8mb4_unicode_ci AS nazwa
-          FROM ${tabela} WHERE event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1) AND COALESCE(displayname, username) IS NOT NULL`;
+          FROM ${tabela} WHERE ${naTurniej ? WARUNEK_TURNIEJU : ""}COALESCE(displayname, username) IS NOT NULL`;
+
+/**
+ * Osiem gałęzi UNION-a oddających `{ user_id, nazwa }` z tabel fazowych.
+ *
+ * Dwa kształty zapytań potrzebują DOKŁADNIE tej samej listy tabel i tego
+ * samego zapisu CAST-a, ale innego zasięgu:
+ *
+ *   naTurniej: true  - ranking jednego turnieju (NAZWY_SQL niżej), każda
+ *                      gałąź dostaje własny znacznik na slug;
+ *   naTurniej: false - zestawienia obejmujące WSZYSTKIE turnieje
+ *                      (server/routes/upsets.js, a przez nie publicOverview
+ *                      i rivals), bez znaczników.
+ *
+ * Zasięg jest jedyną różnicą. Wcześniej wariant bez turnieju stał wypisany
+ * ręcznie w upsets.js - osiem gałęzi po osiem linii, z tą samą ósemką tabel
+ * i tym samym CAST-em. Dopisanie dziewiątej fazy trzeba by było wtedy
+ * pamiętać w dwóch plikach, a pominięcie jednego z nich nie wywaliłoby
+ * zapytania: po prostu część graczy widziałaby surowe id zamiast nicku,
+ * i to tylko w połowie ekranów.
+ */
+export function unionNazw({ naTurniej }) {
+  // Jawna strzałka, nie `.map(GALAZ)`: map podaje callbackowi takze INDEKS,
+  // wiec pierwsza galaz dostalaby 0 (falsz), a pozostale 1-7 (prawda) -
+  // i warunek turnieju wszedlby do siedmiu galezi z osmiu.
+  return ZRODLA.map((tabela) => GALAZ(tabela, naTurniej)).join(
+    "\n        UNION ALL",
+  );
+}
 
 // Sami typujący mecze, bez nazwy - po nią idzie się do user_profiles.
 //
@@ -89,7 +120,7 @@ export const NAZWY_SQL = `
           MAX(zrodla.nazwa)
         ) AS nazwa
 
-      FROM (${ZRODLA.map(GALAZ).join("\n        UNION ALL")}
+      FROM (${unionNazw({ naTurniej: true })}
         UNION ALL${GALAZ_PUNKTOW}
       ) zrodla
 

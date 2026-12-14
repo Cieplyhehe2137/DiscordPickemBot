@@ -30,6 +30,7 @@ import {
 } from "../lib/upsets.js";
 import { buildMvpMisses } from "../lib/mvpVote.js";
 import { createLeaderboardCache } from "../lib/leaderboardCache.js";
+import { unionNazw } from "../lib/participantNames.js";
 
 // Progi. Stałe, a nie parametry zapytania: każdy z nich jest częścią tego,
 // co ta strona znaczy, a nie ustawieniem widoku. Gdyby dało się je podać
@@ -132,84 +133,24 @@ const SQL_PROFILE = `
 // dziewiętnastocyfrowe liczby.
 //
 // Ich nazwy leżą w tabelach faz, zapisane przez bota przy oddawaniu typu.
-// To samo źródło i ta sama lista ośmiu tabel, co w rankingu turnieju
-// (server/routes/events.js) - ten sam problem został tam rozwiązany
-// wcześniej i nie ma powodu rozwiązywać go drugi raz inaczej.
+// To samo źródło i ta sama lista ośmiu tabel, co w rankingu turnieju - i od
+// teraz DOSŁOWNIE ta sama, bo gałęzie składa server/lib/participantNames.js.
+// Wcześniej stały tu wypisane ręcznie, a komentarz odsyłał po wzór do
+// server/routes/events.js, gdzie tego zapytania dawno już nie ma.
+//
+// Różnica wobec rankingu turnieju jest jedna: tam ta sama lista chodzi po
+// JEDNYM turnieju (każda gałąź dostaje slug), a to zestawienie obejmuje
+// wszystkie. Dlatego `naTurniej: false`.
+//
+// Profil ze strony dokłada się OSOBNO, zapytaniem SQL_PROFILE wyżej - nie
+// tak, jak w rankingu turnieju, gdzie wchodzi złączeniem w tym samym
+// zapytaniu. Stąd kolumna nazywa się tutaj `displayname`, a nie `nazwa`:
+// tak widzą ją publicOverview.js i rivals.js, które to zapytanie też czytają.
 //
 // Po połączeniu obu źródeł bez nazwy zostają 32 osoby z 638.
 export const SQL_NAZWY = `
     SELECT user_id, MAX(nazwa) AS displayname
-    FROM (
-        SELECT
-            CAST(user_id AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci AS user_id,
-            CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci AS nazwa
-        FROM swiss_predictions
-        WHERE COALESCE(displayname, username) IS NOT NULL
-
-        UNION ALL
-        SELECT
-            CAST(user_id AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci,
-            CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci
-        FROM swiss_scores
-        WHERE COALESCE(displayname, username) IS NOT NULL
-
-        UNION ALL
-        SELECT
-            CAST(user_id AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci,
-            CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci
-        FROM playoffs_predictions
-        WHERE COALESCE(displayname, username) IS NOT NULL
-
-        UNION ALL
-        SELECT
-            CAST(user_id AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci,
-            CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci
-        FROM playoffs_scores
-        WHERE COALESCE(displayname, username) IS NOT NULL
-
-        UNION ALL
-        SELECT
-            CAST(user_id AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci,
-            CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci
-        FROM playin_predictions
-        WHERE COALESCE(displayname, username) IS NOT NULL
-
-        UNION ALL
-        SELECT
-            CAST(user_id AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci,
-            CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci
-        FROM playin_scores
-        WHERE COALESCE(displayname, username) IS NOT NULL
-
-        UNION ALL
-        SELECT
-            CAST(user_id AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci,
-            CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci
-        FROM doubleelim_predictions
-        WHERE COALESCE(displayname, username) IS NOT NULL
-
-        UNION ALL
-        SELECT
-            CAST(user_id AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci,
-            CAST(COALESCE(displayname, username) AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci
-        FROM doubleelim_scores
-        WHERE COALESCE(displayname, username) IS NOT NULL
+    FROM (${unionNazw({ naTurniej: false })}
     ) zrodla
     GROUP BY user_id
 `;
