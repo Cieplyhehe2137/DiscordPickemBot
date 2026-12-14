@@ -8,6 +8,7 @@ import { buildAbsence } from "../lib/absence.js";
 import { buildMatchDifficulty } from "../lib/matchDifficulty.js";
 import { loadPlayerProfileRows } from "../lib/playerProfileQueries.js";
 import { buildPhasePoints } from "../lib/phasePoints.js";
+import { topPercent } from "../lib/topPercent.js";
 
 // Profil gracza w evencie: punkty, skutecznosc, serie, rekordy, porownanie
 // z reszta stawki i historia typow.
@@ -152,7 +153,7 @@ export function registerPlayerProfileRoutes(
           rank,
           total,
 
-          top_percent: Math.max(1, Math.ceil((rank / total) * 100)),
+          top_percent: topPercent(rank, total),
         };
       }
 
@@ -178,11 +179,9 @@ export function registerPlayerProfileRoutes(
           ? {
             rank: Number(rankRow.rank_position),
             total: Number(rankRow.stawka),
-            top_percent: Math.max(
-              1,
-              Math.ceil(
-                (Number(rankRow.rank_position) / Number(rankRow.stawka)) * 100,
-              ),
+            top_percent: topPercent(
+              Number(rankRow.rank_position),
+              Number(rankRow.stawka),
             ),
           }
           : null;

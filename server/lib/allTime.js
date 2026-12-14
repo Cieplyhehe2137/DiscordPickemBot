@@ -30,19 +30,11 @@
 // Strona ma to powiedzieć wprost, zamiast po cichu pomijać 85% graczy.
 
 import { numberOrZero as liczbaAlbo } from "./num.js";
+import { topPercent } from "./topPercent.js";
 
-/**
- * Górny procent stawki dla jednego startu.
- *
- * Ta sama formuła, co w playerHistory.js - i to nie jest przypadek. Gracz
- * widzi „TOP 3%" na swoim profilu i ta sama liczba ma stać za jego miejscem
- * w klasyfikacji. Dwie formuły dałyby dwie prawdy o tym samym starcie.
- */
-export function topPercent(rank, total) {
-  if (!(rank > 0) || !(total > 0)) return null;
-
-  return Math.max(1, Math.ceil((rank / total) * 100));
-}
+// Re-eksport, zeby nie psuc importow tego modulu. Formula stoi
+// w utils/playerStats.js, a droga do niej w lib/topPercent.js.
+export { topPercent };
 
 /**
  * Układa wiersze klasyfikacji turniejowych w klasyfikację wszech czasów.

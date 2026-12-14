@@ -217,21 +217,54 @@ test("procent obok miejsca liczy sie z calej klasyfikacji", () => {
   );
 });
 
-test("bot i strona zaokraglaja procent tak samo", () => {
-  // Rozne zaokraglenie to znowu dwie liczby u jednego gracza: bot
-  // pokazywal 5,3%, strona 6%.
+test("formula procentu stawki istnieje w JEDNEJ kopii", () => {
+  // Rozne zaokraglenie to dwie liczby u jednego gracza: strona pokazywala
+  // "TOP 5,4%", profil "TOP 6%".
+  //
+  // Wczesniej ten test pilnowal, zeby DWA pliki mialy u siebie ten sam
+  // zapis formuly. Teraz formula stoi w jednym miejscu, wiec test pilnuje
+  // czegos mocniejszego: ze nikt nie ma jej u siebie.
   const wzor = /Math\.max\(\s*1,\s*Math\.ceil\(/;
 
-  for (const plik of [
+  const EKRANY = [
     ["handlers", "matches", "showMyStats.js"],
     ["server", "routes", "playerProfile.js"],
-  ]) {
+    ["server", "routes", "publicMyStats.js"],
+    ["server", "lib", "playerHistory.js"],
+    ["server", "lib", "allTime.js"],
+  ];
+
+  for (const plik of EKRANY) {
     const kod = kodBezKomentarzy(path.join(KORZEN, ...plik));
 
-    assert.match(
+    assert.doesNotMatch(
       kod,
       wzor,
-      plik.join("/") + " liczy procent inaczej niz drugie miejsce",
+      plik.join("/") + " ma znowu wlasna kopie formuly procentu",
+    );
+
+    // WYWOLANIE, nie sama wzmianka: po cofnieciu zmiany w pliku zostaje
+    // nieuzywany import, wiec szukanie samej nazwy przespiewa taki powrot.
+    // Dokladnie to przespal pierwszy wariant tego testu.
+    assert.match(
+      kod,
+      /(topPercent|liczTopPercent)\s*\(/,
+      plik.join("/") + " przestal liczyc procent wspolna formula",
+    );
+
+    // Stary zapis z trasy my-stats: ulamek zamiast progu, podloga 0,1.
+    assert.doesNotMatch(
+      kod,
+      /Math\.max\(\s*0\.1\s*,/,
+      plik.join("/") + " wrocil do ulamkowego procentu",
     );
   }
+
+  // A sama formula - z zaokragleniem w gore i podloga 1 - stoi tam, gdzie
+  // siega i bot (CommonJS), i serwer (przez lib/topPercent.js).
+  const zrodlo = kodBezKomentarzy(
+    path.join(KORZEN, "utils", "playerStats.js"),
+  );
+
+  assert.match(zrodlo, wzor, "utils/playerStats.js zgubil formule procentu");
 });

@@ -21,6 +21,7 @@
 // jej po prostu nie widzi.
 
 import { numberOrZero as liczbaAlbo } from "./num.js";
+import { topPercent } from "./topPercent.js";
 
 /**
  * Układa wiersze klasyfikacji w historię startów.
@@ -46,13 +47,10 @@ export function buildPlayerHistory(rows, currentEventId) {
         rank: rank > 0 ? rank : null,
         participants: total,
 
-        // Górny procent stawki. Liczony raz tutaj, a nie w widoku - i tylko
-        // wtedy, gdy jest z czego: przy zerze uczestników dzielenie nie ma
-        // sensu, a zero procent wyglądałoby jak pierwsze miejsce.
-        top_percent:
-          rank > 0 && total > 0
-            ? Math.max(1, Math.ceil((rank / total) * 100))
-            : null,
+        // Górny procent stawki. Liczony raz tutaj, a nie w widoku. Sama
+        // formuła - zaokrąglenie w górę i podłoga 1 - stoi
+        // w utils/playerStats.js, wspólna dla wszystkich sześciu ekranów.
+        top_percent: topPercent(rank, total),
       };
     });
 }

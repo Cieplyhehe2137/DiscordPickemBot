@@ -1,3 +1,5 @@
+import { topPercent } from "../lib/topPercent.js";
+
 // Statystyki gracza w turnieju: GET /api/public/events/:slug/my-stats.
 //
 // Jedna trasa, a najdluzsza w calym publicznym API - stad osobny plik.
@@ -150,10 +152,13 @@ export function registerPublicMyStatsRoutes(
         ).length + 1
         : null;
 
-      const topPercent =
-        rank && klasyfikacja.length
-          ? Math.max(0.1, (rank / klasyfikacja.length) * 100)
-          : null;
+      // TO BYLO JEDYNE MIEJSCE LICZACE INACZEJ. Stalo tu
+      // Math.max(0.1, (rank / stawka) * 100), a wiec bez zaokraglenia
+      // w gore i z podloga 0,1 zamiast 1 - potem jeszcze toFixed(1) przy
+      // skladaniu odpowiedzi. Pozostalych piec ekranow zaokraglalo w gore
+      // do liczby calkowitej, wiec ten sam gracz widzial "TOP 5,4%" tutaj
+      // i "TOP 6%" na profilu.
+      const topPercentGracza = topPercent(rank, klasyfikacja.length);
 
       // ============================================
       // RESPONSE
@@ -186,8 +191,7 @@ export function registerPublicMyStatsRoutes(
 
           rank,
           participant_count: participantCount,
-          top_percent:
-            topPercent === null ? null : Number(topPercent.toFixed(1)),
+          top_percent: topPercentGracza,
 
           style,
           trends,
@@ -232,8 +236,7 @@ export function registerPublicMyStatsRoutes(
         comparison: {
           rank,
           participant_count: participantCount,
-          top_percent:
-            topPercent === null ? null : Number(topPercent.toFixed(1)),
+          top_percent: topPercentGracza,
 
           user: {
             winner_accuracy: percentageNumber(winnerHits, settledMatches),

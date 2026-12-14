@@ -15,6 +15,7 @@ const {
   percentageNumber,
   isWinnerCorrect,
   calculateRecentForm,
+  topPercent: liczTopPercent,
 } = require("../../utils/playerStats");
 
 const { loadPlayerEventStats } = require("../../utils/playerEventStats");
@@ -1161,14 +1162,11 @@ module.exports = async function showMyStats(interaction) {
         ranking.filter((player) => Number(player.points) > Number(totalPoints))
           .length + 1;
 
-      // TA SAMA FORMULA, CO NA STRONIE (server/routes/playerProfile.js).
-      // Zaokraglenie W GORE, bo "TOP x%" znaczy "miesci sie w najlepszych
-      // x procentach" - przy 5,35% to szosty procent, nie piaty. Bot
-      // pokazywal tu ulamek, strona liczbe calkowita, wiec ten sam gracz
-      // widzial dwie rozne wartosci.
-      const topPercent = participantCount
-        ? Math.max(1, Math.ceil((rank / participantCount) * 100))
-        : "—";
+      // JEDNA formula na caly projekt, z utils/playerStats.js. Zaokraglenie
+      // w gore i podloga 1 sa opisane tam - razem z powodem, dla ktorego
+      // nie wolno ich cofnac. Myslnik zamiast pustej wartosci to juz decyzja
+      // TEGO ekranu: w embedzie puste pole wyglada na usterke.
+      const topPercent = liczTopPercent(rank, participantCount) ?? "—";
 
       // ==================================================
       // WYBÓR EMBEDA
