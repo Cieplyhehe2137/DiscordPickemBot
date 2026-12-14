@@ -388,11 +388,18 @@ test("zapytanie o starty liczy miejsca tym samym wzorem, co reszta serwisu", asy
     "utf8",
   );
 
-  assert.match(tresc, /PARTITION BY event_id/);
-  assert.match(tresc, /COUNT\(\*\) OVER \(PARTITION BY event_id\)/);
-  assert.match(
+  // Kopia zapytania byla tu wczesniej wpisana u siebie, a test pilnowal,
+  // zeby jej TEKST zgadzal sie z profilem gracza. Teraz okno stoi w jednym
+  // miejscu - sprawdzam, ze trasa siega wlasnie po nie, a samej reguly
+  // (RANK zamiast ROW_NUMBER, sortowanie tylko po punktach) pilnuje
+  // test/eventRank.test.js.
+  assert.match(tresc, /rankedLeaderboardSql\(/);
+  assert.match(tresc, /from "\.\.\/lib\/eventRankSql\.js"/);
+
+  assert.doesNotMatch(
     tresc,
-    /ORDER BY\s+COALESCE\(total_points, 0\) DESC,\s+user_id ASC/,
+    /ROW_NUMBER\(\) OVER|RANK\(\) OVER/,
+    "trasa ma brac miejsce ze wspolnego fragmentu, a nie liczyc je u siebie",
   );
 
   // Lista meczow NIE jest tu skopiowana, tylko wzieta z trasy niespodzianek.

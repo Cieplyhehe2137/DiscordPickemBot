@@ -8,6 +8,7 @@
 
 import { createGuildInfo } from "../lib/guildInfo.js";
 import { buildAllTime } from "../lib/allTime.js";
+import { rankedLeaderboardSql } from "../lib/eventRankSql.js";
 import { SQL_NAZWY } from "./upsets.js";
 
 export function registerPublicOverviewRoutes(
@@ -194,25 +195,9 @@ export function registerPublicOverviewRoutes(
             p.displayname,
             p.avatar
 
-        FROM (
-            SELECT
-                event_id,
-                CAST(user_id AS CHAR CHARACTER SET utf8mb4)
-                  COLLATE utf8mb4_unicode_ci AS user_id,
-
-                COALESCE(total_points, 0) AS total_points,
-
-                ROW_NUMBER() OVER (
-                    PARTITION BY event_id
-                    ORDER BY
-                        COALESCE(total_points, 0) DESC,
-                        user_id ASC
-                ) AS rank_position,
-
-                COUNT(*) OVER (PARTITION BY event_id) AS uczestnicy
-
-            FROM leaderboard
-            WHERE event_id IN (SELECT id FROM events WHERE guild_id = ?)
+        FROM (${rankedLeaderboardSql({
+          where: "WHERE event_id IN (SELECT id FROM events WHERE guild_id = ?)",
+        })}
         ) r
 
         INNER JOIN events e

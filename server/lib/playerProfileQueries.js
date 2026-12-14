@@ -19,6 +19,9 @@
 // argumentem, a nie sa wpisane w SQL. Bez tych akapitow kazda z tych decyzji
 // wyglada na przypadek.
 
+// Miejsce w klasyfikacji liczy jeden wspolny fragment SQL - powod, dla
+// ktorego remis dostaje wspolny numer, stoi w jego naglowku.
+import { rankedLeaderboardSql } from "./eventRankSql.js";
 import { MIN_GLOSUJACYCH, PROG_OCZYWISTEGO } from "./matchDifficulty.js";
 import { loadTeamPicks } from "./teamPicks.js";
 
@@ -317,28 +320,14 @@ export async function loadPlayerProfileRows({ pool, slug, userId }) {
      */
     pool.query(
       `
-SELECT ranked.rank_position, ranked.total_points, ranked.stawka
-FROM (
-    SELECT
-      CAST(user_id AS CHAR CHARACTER SET utf8mb4)
-        COLLATE utf8mb4_unicode_ci AS user_id,
-
-      COALESCE(total_points, 0) AS total_points,
-
-      ROW_NUMBER() OVER (
-        ORDER BY
-          COALESCE(total_points, 0) DESC,
-          user_id ASC
-      ) AS rank_position,
-
-      -- Cala stawka klasyfikacji, nie tylko ci, ktorzy typowali mecze.
-      -- Potrzebna do "TOP x%" obok miejsca: oba musza wychodzic z tego
-      -- samego rankingu, inaczej karta pokazuje miejsce z jednej stawki,
-      -- a procent z drugiej.
-      COUNT(*) OVER () AS stawka
-
-    FROM leaderboard
-    WHERE event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1)
+-- Kolumna uczestnicy to cala stawka klasyfikacji, nie tylko ci, ktorzy
+-- typowali mecze. Potrzebna do "TOP x%" obok miejsca: oba musza wychodzic
+-- z tego samego rankingu, inaczej karta pokazuje miejsce z jednej stawki,
+-- a procent z drugiej.
+SELECT ranked.rank_position, ranked.total_points, ranked.uczestnicy AS stawka
+FROM (${rankedLeaderboardSql({
+          where: "WHERE event_id = (SELECT id FROM events WHERE slug = ? LIMIT 1)",
+        })}
 ) ranked
 
 WHERE ranked.user_id = ?
@@ -716,15 +705,9 @@ LEFT JOIN (
 
     // Starty tego gracza w POZOSTALYCH turniejach.
     //
-    // Miejsce liczone tak samo jak w zapytaniu o ranking wyzej -
-    // ROW_NUMBER po punktach malejaco, a przy remisie po user_id.
-    // Inna formula dawalaby tu inne miejsce niz to, ktore gracz
-    // widzi, wchodzac na swoj profil w tamtym turnieju.
-    //
-    // PARTITION BY liczy miejsca osobno w kazdym turnieju, wiec
-    // jedno przejscie po tabeli (dzis okolo 1300 wierszy) daje
-    // komplet. Filtr po graczu jest na zewnatrz, bo w srodku
-    // obcinalby stawke, wzgledem ktorej liczy sie miejsce.
+    // Miejsce liczone tym samym zapytaniem, co ranking wyzej - inna
+    // formula dawalaby tu inne miejsce niz to, ktore gracz widzi,
+    // wchodzac na swoj profil w tamtym turnieju.
     pool.query(
       `
 SELECT
@@ -736,24 +719,7 @@ SELECT
     e.slug,
     e.is_archived
 
-FROM (
-    SELECT
-        event_id,
-        CAST(user_id AS CHAR CHARACTER SET utf8mb4)
-          COLLATE utf8mb4_unicode_ci AS user_id,
-
-        COALESCE(total_points, 0) AS total_points,
-
-        ROW_NUMBER() OVER (
-            PARTITION BY event_id
-            ORDER BY
-                COALESCE(total_points, 0) DESC,
-                user_id ASC
-        ) AS rank_position,
-
-        COUNT(*) OVER (PARTITION BY event_id) AS uczestnicy
-
-    FROM leaderboard
+FROM (${rankedLeaderboardSql()}
 ) r
 
 INNER JOIN events e

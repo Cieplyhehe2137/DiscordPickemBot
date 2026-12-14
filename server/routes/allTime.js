@@ -4,11 +4,9 @@
 // siedzi w server/lib/allTime.js. Tutaj jest wyłącznie pobranie danych.
 //
 // JEDNO ZAPYTANIE NA CAŁOŚĆ. Miejsca we wszystkich turniejach liczy jedno
-// przejście po tabeli klasyfikacji: ROW_NUMBER z PARTITION BY event_id daje
-// miejsce w każdym turnieju osobno, a COUNT(*) OVER tę samą stawkę, względem
-// której to miejsce się liczy. Ten sam wzór, którego używa profil gracza -
-// i to nie jest przypadek: gracz widzi „TOP 3%" na profilu i ta sama liczba
-// ma stać za jego miejscem tutaj.
+// przejście po tabeli klasyfikacji - fragment z lib/eventRankSql.js, ten sam,
+// którego używa profil gracza. I to nie jest przypadek: gracz widzi „TOP 3%"
+// na profilu i ta sama liczba ma stać za jego miejscem tutaj.
 //
 // Tabela ma dziś około 1300 wierszy, więc całość schodzi w jednej podróży do
 // bazy. Podróż kosztuje 177 ms zmierzone na serwerze, niezależnie od tego,
@@ -20,6 +18,7 @@
 // po wierszach, która dodatkowo daje się sprawdzić testem bez bazy.
 
 import { buildAllTime } from "../lib/allTime.js";
+import { rankedLeaderboardSql } from "../lib/eventRankSql.js";
 import { createLeaderboardCache } from "../lib/leaderboardCache.js";
 
 // Ile startów uprawnia do miejsca w tabeli. Stała, a nie parametr zapytania:
@@ -41,24 +40,7 @@ const SQL = `
         p.displayname,
         p.avatar
 
-    FROM (
-        SELECT
-            event_id,
-            CAST(user_id AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci AS user_id,
-
-            COALESCE(total_points, 0) AS total_points,
-
-            ROW_NUMBER() OVER (
-                PARTITION BY event_id
-                ORDER BY
-                    COALESCE(total_points, 0) DESC,
-                    user_id ASC
-            ) AS rank_position,
-
-            COUNT(*) OVER (PARTITION BY event_id) AS uczestnicy
-
-        FROM leaderboard
+    FROM (${rankedLeaderboardSql()}
     ) r
 
     INNER JOIN events e

@@ -551,8 +551,11 @@ test("typujacy bez ani jednego punktu TEZ jest w rankingu", async () => {
     zapis.tresc.leaderboard.map((w) => [w.user_id, w.total_points, w.rank]),
     [
       ["punktujacy", 12, 1],
+      // OBAJ na drugim miejscu: zero punktow to zero punktow, a rowne
+      // punkty dostaja rowny numer (server/lib/eventRankSql.js). Tak samo
+      // liczy to SQL na profilu gracza, wiec obie strony mowia to samo.
       ["swiezy", 0, 2],
-      ["tylko-fazy", 0, 3],
+      ["tylko-fazy", 0, 2],
     ],
   );
 });

@@ -200,7 +200,10 @@ test("awaria bazy konczy sie piecsetka, a nie pusta tabela", async () => {
 
 test("zapytanie liczy miejsca tym samym wzorem, co profil gracza", async () => {
   // Rozjazd tych dwoch wzorow dalby graczowi inne "TOP x%" na profilu niz
-  // to, ktore stoi za jego miejscem w klasyfikacji.
+  // to, ktore stoi za jego miejscem w klasyfikacji. Wczesniej staly tu dwie
+  // kopie tego samego okna, a test pilnowal, zeby ich TEKST byl zgodny.
+  // Teraz kopia jest jedna, wiec wystarczy sprawdzic, ze trasa siega
+  // wlasnie po nia - samej reguly pilnuje test/eventRank.test.js.
   const fs = require("node:fs");
   const path = require("node:path");
 
@@ -209,13 +212,12 @@ test("zapytanie liczy miejsca tym samym wzorem, co profil gracza", async () => {
     "utf8",
   );
 
-  assert.match(sql, /ROW_NUMBER\(\) OVER \(/);
-  assert.match(sql, /PARTITION BY event_id/);
-  assert.match(sql, /COUNT\(\*\) OVER \(PARTITION BY event_id\)/);
+  assert.match(sql, /rankedLeaderboardSql\(/);
+  assert.match(sql, /from "\.\.\/lib\/eventRankSql\.js"/);
 
-  assert.match(
+  assert.doesNotMatch(
     sql,
-    /ORDER BY\s+COALESCE\(total_points, 0\) DESC,\s+user_id ASC/,
-    "kolejnosc przy remisie musi byc ta sama, co w profilu gracza",
+    /ROW_NUMBER\(\) OVER|RANK\(\) OVER/,
+    "trasa ma brac miejsce ze wspolnego fragmentu, a nie liczyc je u siebie",
   );
 });

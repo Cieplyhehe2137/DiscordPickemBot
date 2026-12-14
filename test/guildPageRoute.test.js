@@ -87,7 +87,7 @@ const KLASYFIKACJA = [
 const NAZWY = [{ user_id: "jednorazowy", displayname: "Z fazy" }];
 
 function daneDla(sql, statsEventow = 2) {
-  if (sql.includes("ROW_NUMBER() OVER")) return KLASYFIKACJA;
+  if (sql.includes("RANK() OVER")) return KLASYFIKACJA;
   if (sql.includes("MAX(nazwa) AS displayname")) return NAZWY;
 
   if (sql.includes("COUNT(DISTINCT e.id)")) {

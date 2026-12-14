@@ -17,8 +17,12 @@
 //       "rowne punkty z sasiadem", a sasiad jest tam kims innym,
 //   podpis na remisie zerowym -> w pierwszych godzinach turnieju cala
 //       czolowka czyta "nic ich nie rozdziela", choc nikt nic nie ugral,
-//   dzielony numer miejsca -> rozjezdza sie z odznaka podium, ruchem
-//       w rankingu dzien po dniu i miejscem liczonym w SQL na profilu.
+//   numer miejsca rosnacy WEWNATRZ remisu -> rozjezdza sie z miejscem
+//       liczonym w SQL (profil gracza, kariera, wszech czasy,
+//       podsumowanie serwera), bo tam remisu nie rozstrzyga drabina.
+//
+// Rowne punkty dostaja rowny numer (1, 2, 2, 4) wlasnie z tego powodu -
+// cala rzecz opisuje naglowek server/lib/eventRankSql.js.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -99,12 +103,17 @@ test("przy rownych punktach rozstrzygaja ZAROBIONE trafienia", async () => {
     ],
   });
 
+  // KOLEJNOSC rozstrzyga drabina, NUMER zostaje wspolny: rowne punkty
+  // znacza rowne miejsce po obu stronach serwisu (lib/eventRankSql.js).
   assert.deepEqual(
-    tabela.map((w) => [w.user_id, w.rank]),
-    [
-      ["trudne", 1],
-      ["tlum", 2],
-    ],
+    tabela.map((w) => w.user_id),
+    ["trudne", "tlum"],
+    "wyzej stoi ten, kto zarobil trafienia na trudniejszych meczach",
+  );
+
+  assert.deepEqual(
+    tabela.map((w) => w.rank),
+    [1, 1],
   );
 
   assert.equal(tabela[0].tie_break.step, "earned_hits");
@@ -353,9 +362,11 @@ test("remis o TRZECIE miejsce tlumaczy sie obu stronom", async () => {
     ],
   });
 
+  // OBAJ stoja na trzecim miejscu - rowne punkty, rowny numer. Drabina
+  // ustala, ktory z nich jest wyzej na liscie, a nie jaki ma numer.
   assert.equal(tabela[2].rank, 3);
   assert.equal(tabela[2].tie_break.ahead, true);
-  assert.equal(tabela[3].rank, 4);
+  assert.equal(tabela[3].rank, 3);
   assert.equal(tabela[3].tie_break.ahead, false);
 
   // Obaj czytaja to samo porownanie, tylko z wlasnej strony.
@@ -391,7 +402,7 @@ test("remis na ZERZE punktow nie dostaje podpisu", async () => {
   }
 });
 
-test("ex aequo nazywa sie wprost, a miejsca zostaja geste", async () => {
+test("ex aequo nazywa sie wprost, a miejsce jest WSPOLNE", async () => {
   const { rankPlayers } = await import(MODUL);
 
   // Dwie osoby nie do rozdzielenia zadna liczba, ktora turniej o nich wie.
@@ -419,12 +430,12 @@ test("ex aequo nazywa sie wprost, a miejsca zostaja geste", async () => {
   assert.equal(tabela[1].tie_break.step, null);
   assert.equal(tabela[0].tie_break.players, 2, "ilu ludzi dzieli te punkty");
 
-  // MIEJSCA ZOSTAJA 1, 2, 3 - dzielony numer rozjechalby sie z odznaka
-  // podium, z ruchem w rankingu dzien po dniu i z miejscem liczonym w SQL
-  // na profilu gracza.
+  // ROWNE PUNKTY, ROWNY NUMER - i kolejne miejsce PRZESKAKUJE, bo drugie
+  // jest zajete przez dwie osoby. Dokladnie to samo liczy RANK() w SQL-u,
+  // czym zyje profil gracza, kariera, wszech czasy i podsumowanie serwera.
   assert.deepEqual(
     tabela.map((w) => w.rank),
-    [1, 2, 3],
+    [1, 1, 3],
   );
 });
 
