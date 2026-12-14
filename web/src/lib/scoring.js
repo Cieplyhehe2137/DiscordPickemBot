@@ -242,6 +242,13 @@ export function buildScoringHistory(history, scoring) {
       id: regulamin?.id ?? "",
       events: [...(regulamin?.events ?? [])],
 
+      // Przypis o tym, SKAD znamy te stawki. Jest inny dla kazdego
+      // regulaminu: jeden jest odtworzony z naliczonych punktow, drugi
+      // wynika z przelacznika w kodzie - patrz rules/scoringHistory.js.
+      // Stal pod kazdym wpisem jako jeden napis i przy drugim regulaminie
+      // mowilby nieprawde.
+      noteKey: regulamin?.noteKey ?? null,
+
       changes: (regulamin?.changes ?? [])
         .map((zmiana) => {
           const opis = opisy.get(zmiana?.path);

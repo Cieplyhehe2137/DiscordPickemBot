@@ -401,16 +401,27 @@ test("regulamin na stronie mowi, ze bonusy nie licza sie wszedzie", async () => 
   }
 });
 
-test("przypis stoi TYLKO przy stawkach wprowadzonych pozniej", () => {
+test("przypis stoi TYLKO przy stawkach wprowadzonych pozniej", async () => {
   // Druga strona poprzedniego testu. Przypis rozwieszony po calej tabeli
   // przestaje cokolwiek znaczyc, a przy starej stawce po prostu klamie -
   // te obowiazywaly od poczatku.
-  const kod = fs.readFileSync(
-    path.join(KORZEN, "web", "src", "lib", "scoring.js"),
-    "utf8",
+  //
+  // Pierwsza wersja liczyla wystapienia napisu "noteKey:" w pliku i wymagala
+  // dokladnie trzech. Policzyla przez to takze `noteKey` w
+  // buildScoringHistory, ktory jest czyms innym - przypisem CALEGO dawnego
+  // regulaminu, mowiacym skad znamy tamte stawki. Test pyta wiec teraz
+  // o DANE: ktore wiersze tabeli niosa przypis, a nie ile razy slowo pada
+  // w kodzie.
+  const { SECTIONS } = await import("../web/src/lib/scoring.js");
+
+  const zPrzypisem = SECTIONS.flatMap((sekcja) => sekcja.rows)
+    .filter((z) => z.noteKey)
+    .map((z) => z.path)
+    .sort();
+
+  assert.deepEqual(
+    zPrzypisem,
+    ["MAP.ORDER", "MAP.WINNER", "MATCH.EXACT_SERIES"],
+    "przypis o dacie stoi przy innych stawkach niz te trzy",
   );
-
-  const ile = (kod.match(/noteKey:/g) ?? []).length;
-
-  assert.equal(ile, 3, "przypis o dacie stoi przy innej liczbie stawek niz 3");
 });

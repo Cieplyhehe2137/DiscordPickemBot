@@ -27,7 +27,50 @@
 // kiedyś w dwóch miejscach naraz i rozjechał się cicho (patrz nagłówek
 // rules/scoring.js). Historia ma leżeć tam, gdzie teraźniejszość.
 
+// Kolejność: od NAJNOWSZEGO regulaminu do najstarszego. Czytający zaczyna od
+// tego, co obowiązywało ostatnio, bo to jego turniej jest najświeższy.
 module.exports = [
+  {
+    id: "przed-bonusami",
+
+    // Trzy nagrody dodane po tych turniejach: punkt za dokładny wynik serii
+    // ponad trafionego zwycięzcę, punkt za samego zwycięzcę mapy i dwa punkty
+    // za trafioną KOLEJNOŚĆ wyników map.
+    //
+    // To nie jest rekonstrukcja - przełącznik stoi w kodzie i działa do dziś:
+    // OSTATNI_TURNIEJ_STARYCH_ZASAD w rules/scoring.js ma wartość 102, czyli
+    // id PGL Major Singapore. Turniej o id nie większym liczy się bez bonusów.
+    //
+    // POTWIERDZONE W DANYCH: w tych trzech turniejach typ na serię dostawał
+    // wyłącznie 0 albo 2 punkty - ani razu 3, a tyle daje dziś trafiony
+    // zwycięzca z dokładnym wynikiem. Zmierzone na produkcji, tylko odczyt:
+    //
+    //   iem-krakow-2026            0 pkt x1790, 2 pkt x2114
+    //   epl-season24               0 pkt x154,  2 pkt x304
+    //   pgl-major-singapore-2026   0 pkt x2154, 2 pkt x3077
+    //
+    // Budapesztu NIE MA na liście, choć jest starszy: tam nikt nie typował
+    // meczów, więc nie ma ani jednego wiersza w match_points i żadna z tych
+    // stawek nigdy się tam nie policzyła.
+    //
+    // Żaden turniej nie ma dziś id większego niż 102, więc te trzy bonusy
+    // nie rozliczyły jeszcze ŻADNEGO turnieju - tabela na stronie opisuje
+    // zasady, które dopiero czekają na pierwszy start.
+    events: [
+      { slug: "pgl-major-singapore-2026", name: "PGL Major Singapore 2026" },
+      { slug: "epl-season24", name: "ESL Pro League Season 24" },
+      { slug: "iem-krakow-2026", name: "IEM Kraków 2026" },
+    ],
+
+    noteKey: "scoringHistory.beforeBonuses.note",
+
+    changes: [
+      { path: "MATCH.EXACT_SERIES", was: 0 },
+      { path: "MAP.WINNER", was: 0 },
+      { path: "MAP.ORDER", was: 0 },
+    ],
+  },
+
   {
     id: "cologne-2026",
 
@@ -41,6 +84,12 @@ module.exports = [
     events: [
       { slug: "iem-cologne-major-2026", name: "IEM Cologne Major 2026" },
     ],
+
+    // Przypis jest WŁASNOŚCIĄ REGULAMINU, nie całej sekcji. Zdanie o tym, że
+    // stawki są odtworzone z naliczonych punktów, dotyczy wyłącznie Cologne -
+    // stało pod każdym wpisem i przy drugim regulaminie mówiłoby nieprawdę,
+    // bo tamten ma przełącznik w kodzie, a nie rekonstrukcję z danych.
+    noteKey: "scoringHistory.cologne.reconstructed",
 
     // Czym RÓŻNIŁ SIĘ od dzisiejszego. Tylko różnice - powtarzanie stawek,
     // które się nie zmieniły, kazałoby utrzymywać drugą pełną kopię tabeli

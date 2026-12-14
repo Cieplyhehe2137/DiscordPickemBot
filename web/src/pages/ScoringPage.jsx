@@ -163,63 +163,79 @@ function ScoringPage() {
           o niej ani słowa - a tabela wyżej twierdzi wprost, że dokładny
           wynik serii nie daje nic ponad trafionego zwycięzcę. W Cologne
           dawał czterokrotność. */}
-      {historia.map((regulamin) => (
-        <section className="ui-card ui-stack" key={regulamin.id}>
+      {/* JEDEN nagłówek na wszystkie dawne regulaminy.
+          Każdy wpis był osobną sekcją z własnym "Co obowiązywało wcześniej"
+          i tym samym akapitem wstępu - przy dwóch regulaminach strona
+          powtarzałaby ten sam tytuł i to samo zdanie dwa razy pod rząd.
+          Wpisy różnią się listą turniejów i przypisem, więc to one są
+          blokami, a nie całymi sekcjami. */}
+      {historia.length > 0 && (
+        <section className="ui-card ui-stack">
           <div className="ui-section-head">
             <div>
               <h2>{t("scoringHistory.title")}</h2>
 
               <p>{t("scoringHistory.lead")}</p>
+            </div>
+          </div>
 
+          {historia.map((regulamin) => (
+            <div className="ui-stack ui-stack--tight" key={regulamin.id}>
               <p className="ui-stat__hint">
                 {t("scoringHistory.applied", {
                   events: regulamin.events.map((e) => e.name).join(", "),
                 })}
               </p>
-            </div>
-          </div>
 
-          <div>
-            {regulamin.changes.map((zmiana) => (
-              <div className="scoring-rule" key={zmiana.path}>
-                <div className="scoring-rule__text">
-                  <strong>{t(zmiana.labelKey)}</strong>
+              <div>
+                {regulamin.changes.map((zmiana) => (
+                  <div className="scoring-rule" key={zmiana.path}>
+                    <div className="scoring-rule__text">
+                      <strong>{t(zmiana.labelKey)}</strong>
 
-                  {zmiana.alsoKey && (
-                    <span className="scoring-rule__hint">
-                      {t(zmiana.alsoKey)} — {t("common.points", {
-                        count: zmiana.alsoValue,
-                      })}
+                      {zmiana.alsoKey && (
+                        <span className="scoring-rule__hint">
+                          {t(zmiana.alsoKey)} —{" "}
+                          {t("common.points", {
+                            count: zmiana.alsoValue,
+                          })}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Obie stawki obok siebie. Sama dawna liczba nie mówi
+                        nic - zmianę widać dopiero w parze. */}
+                    <span className="scoring-then-now">
+                      <span className="ui-badge">
+                        {t("scoringHistory.was")}{" "}
+                        {t("common.points", { count: zmiana.was })}
+                      </span>
+
+                      <span aria-hidden="true">→</span>
+
+                      <span
+                        className={`ui-badge ${
+                          zmiana.now > 0 ? "ui-badge--accent" : ""
+                        }`}
+                      >
+                        {t("scoringHistory.now")}{" "}
+                        {t("common.points", { count: zmiana.now })}
+                      </span>
                     </span>
-                  )}
-                </div>
-
-                {/* Obie stawki obok siebie. Sama dawna liczba nie mówi
-                    nic - zmianę widać dopiero w parze. */}
-                <span className="scoring-then-now">
-                  <span className="ui-badge">
-                    {t("scoringHistory.was")}{" "}
-                    {t("common.points", { count: zmiana.was })}
-                  </span>
-
-                  <span aria-hidden="true">→</span>
-
-                  <span
-                    className={`ui-badge ${
-                      zmiana.now > 0 ? "ui-badge--accent" : ""
-                    }`}
-                  >
-                    {t("scoringHistory.now")}{" "}
-                    {t("common.points", { count: zmiana.now })}
-                  </span>
-                </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
 
-          <p className="ui-note">{t("scoringHistory.reconstructed")}</p>
+              {/* Przypis należy do REGULAMINU: jeden jest odtworzony
+                  z naliczonych punktów, drugi wynika z przełącznika
+                  w kodzie. Jeden wspólny napis mówiłby o drugim nieprawdę. */}
+              {regulamin.noteKey && (
+                <p className="ui-note">{t(regulamin.noteKey)}</p>
+              )}
+            </div>
+          ))}
         </section>
-      ))}
+      )}
     </main>
   );
 }

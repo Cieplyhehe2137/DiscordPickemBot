@@ -54,6 +54,8 @@ const deAdmin = {
   "admin.results.pickHigherFirst": "Wähle dieses Team zuerst in „{group}“ aus.",
   "admin.results.thirdNotWinner": "Der Sieger kann nicht zugleich Dritter sein.",
   "admin.results.groupFull": "Diese Kategorie ist voll. Entferne ein Team, um ein anderes zu wählen.",
+  "admin.results.outsideRoster": "Dieses Team ist im Ergebnis gespeichert, steht aber nicht mehr im Turnierkader. Zum Entfernen klicken.",
+  "admin.results.outsideRosterCount": "Namen außerhalb des Kaders: {count}. Sie zählen zum Limit — zum Entfernen auf ⚠ klicken.",
   "admin.results.recalcDone": "Punkte neu berechnet, die Rangliste ist aktualisiert.",
   "admin.results.recalcError": "Die Punkte konnten nicht neu berechnet werden.",
   "admin.results.save": "Ergebnisse der Phase speichern",

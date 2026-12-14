@@ -325,3 +325,125 @@ test("panel nie ma juz wlasnej blokady na wszystkie fazy", async () => {
     "wrocila jedna blokada dla wszystkich faz",
   );
 });
+
+/* ============================================================
+   ZAPISANE NAZWY SPOZA ROSTERU
+   ============================================================ */
+
+// ZGLOSZONE Z PANELU: Swiss Stage 1 pokazywal "Druzyny 3-0  2/2", a zaznaczony
+// byl JEDEN kafelek. Zmierzone na produkcji: zapisane sa tam "Ninjas in
+// Pyjamas, FlyQuest", a FlyQuest nie ma juz w rosterze turnieju - wiec nie
+// rysuje sie dla niego zaden kafelek. Nazwa liczyla sie do limitu, ale nie
+// dalo sie jej odznaczyc, wiec kategoria zostawala pelna na zawsze.
+//
+// CZYM TO MOZE SIE ZEPSUC, a czego nie widac na ekranie:
+//
+//   porownanie po identyfikatorze zamiast po nazwie -> wynik fazy trzyma
+//       SAME NAZWY, wiec kazda zapisana nazwa wyszlaby "spoza rosteru",
+//   kafelek spoza rosteru rysowany jako nieklikalny -> znowu nie da sie
+//       tego odznaczyc, czyli dokladnie ten sam blad,
+//   nazwy spoza rosteru odsiane z `wybrane` -> licznik przestaje zgadzac
+//       sie z tym, co naprawde jest zapisane w bazie.
+
+test("nazwa bez druzyny w rosterze jest wykryta", async () => {
+  const { nazwySpozaRosteru } = await import(MODUL);
+
+  assert.deepEqual(
+    nazwySpozaRosteru({
+      wybrane: ["Ninjas in Pyjamas", "FlyQuest"],
+      teams: [{ id: 1, name: "Ninjas in Pyjamas" }],
+    }),
+    ["FlyQuest"],
+    "to jest przypadek zgloszony z panelu PGL Major Singapore",
+  );
+});
+
+test("pusty roster znaczy, ze spoza rosteru jest KAZDA nazwa", async () => {
+  const { nazwySpozaRosteru } = await import(MODUL);
+
+  // Trzy turnieje na produkcji maja roster pusty - ponowny import czysci go
+  // kaskada. Wtedy panel nie rysuje ani jednego kafelka, a wynik fazy ma
+  // komplet nazw, ktorych bez tego nie da sie ruszyc.
+  assert.deepEqual(
+    nazwySpozaRosteru({ wybrane: ["FURIA", "Spirit"], teams: [] }),
+    ["FURIA", "Spirit"],
+  );
+});
+
+test("komplet w rosterze nie zglasza niczego", async () => {
+  const { nazwySpozaRosteru } = await import(MODUL);
+
+  assert.deepEqual(
+    nazwySpozaRosteru({
+      wybrane: ["G2", "FURIA"],
+      teams: [{ name: "FURIA" }, { name: "G2" }, { name: "1win" }],
+    }),
+    [],
+    "kolejnosc w rosterze nie ma znaczenia",
+  );
+});
+
+test("porownuje po NAZWIE, bo tylko nazwy sa zapisane", async () => {
+  const { nazwySpozaRosteru } = await import(MODUL);
+
+  // swiss_results trzyma liste nazw, nie identyfikatorow. Druzyna z tego
+  // samego turnieju, ale innym `id`, nadal jest w rosterze.
+  assert.deepEqual(
+    nazwySpozaRosteru({
+      wybrane: ["MOUZ"],
+      teams: [{ id: 999, name: "MOUZ" }],
+    }),
+    [],
+  );
+});
+
+test("brak danych nie wywraca sie na undefined", async () => {
+  const { nazwySpozaRosteru } = await import(MODUL);
+
+  assert.deepEqual(nazwySpozaRosteru(), []);
+  assert.deepEqual(nazwySpozaRosteru({}), []);
+  assert.deepEqual(nazwySpozaRosteru({ wybrane: ["X"] }), ["X"]);
+  assert.deepEqual(nazwySpozaRosteru({ teams: [{ name: "X" }] }), []);
+
+  // Dziurawy roster (null zamiast wiersza) zdarza sie przy niepelnym imporcie.
+  assert.deepEqual(
+    nazwySpozaRosteru({ wybrane: ["X"], teams: [null, { name: "X" }] }),
+    [],
+  );
+});
+
+test("panel rysuje te nazwy jako KLIKALNE kafelki", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+
+  const kod = fs
+    .readFileSync(
+      path.join(
+        __dirname,
+        "..",
+        "web",
+        "src",
+        "components",
+        "admin",
+        "PhaseResultsAdmin.jsx",
+      ),
+      "utf8",
+    )
+    .replace(/\r\n/g, "\n");
+
+  assert.match(kod, /nazwySpozaRosteru\(\{ wybrane, teams \}\)/);
+
+  // Kafelek MUSI wolac przelacz - bez tego nadal nie da sie tej nazwy zdjac.
+  assert.match(
+    kod,
+    /pozaRosterem\.map\([\s\S]{0,600}?onClick=\{\(\) => przelacz\(/,
+    "kafelek spoza rosteru nie odznacza nazwy",
+  );
+
+  // I NIE moze byc wyszarzony: to jedyna droga do poprawienia zapisu.
+  assert.doesNotMatch(
+    kod,
+    /pozaRosterem\.map\([\s\S]{0,600}?disabled/,
+    "kafelek spoza rosteru jest nieklikalny, czyli blad wraca",
+  );
+});

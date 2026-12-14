@@ -16,6 +16,7 @@ import {
 } from "../../lib/api.js";
 import {
   grupaNadrzedna,
+  nazwySpozaRosteru,
   poOdznaczeniu,
   powodBlokady,
 } from "../../lib/phaseResultRules.js";
@@ -350,6 +351,12 @@ function PhaseResultsAdmin({ slug, teams }) {
           const limit = limitGrupy(grupa);
           const pelna = wybrane.length >= limit;
 
+          // Zapisane nazwy bez kafelka w rosterze. Liczyly sie do limitu,
+          // ale nie dalo sie ich odznaczyc - nie bylo czego kliknac - wiec
+          // kategoria zostawala pelna na zawsze. Caly powod i pomiary stoja
+          // przy nazwySpozaRosteru() w lib/phaseResultRules.js.
+          const pozaRosterem = nazwySpozaRosteru({ wybrane, teams });
+
           return (
             <div
               className="ui-card ui-card--flat ui-stack ui-stack--tight"
@@ -395,7 +402,28 @@ function PhaseResultsAdmin({ slug, teams }) {
                     </button>
                   );
                 })}
+
+                {pozaRosterem.map((nazwa) => (
+                  <button
+                    key={"poza-" + nazwa}
+                    type="button"
+                    className="ui-choice__option ui-choice__option--orphan"
+                    aria-pressed={true}
+                    title={t("admin.results.outsideRoster")}
+                    onClick={() => przelacz(grupa.klucz, nazwa, limit)}
+                  >
+                    ⚠ {nazwa}
+                  </button>
+                ))}
               </div>
+
+              {pozaRosterem.length > 0 && (
+                <p className="ui-hint">
+                  {t("admin.results.outsideRosterCount", {
+                    count: pozaRosterem.length,
+                  })}
+                </p>
+              )}
             </div>
           );
         })}

@@ -413,3 +413,130 @@ test("prog oczywistego ma JEDNO zrodlo - modul, nie zapytanie", () => {
     );
   }
 });
+
+/* ============================================================
+   SKAD ZNAMY DAWNE STAWKI
+   ============================================================ */
+
+// ZGLOSZONE: strona nie mowila ani slowa o tym, ze Singapur, EPL i Krakow
+// rozliczyly sie BEZ trzech bonusow - punktu za dokladny wynik serii, punktu
+// za zwyciezce mapy i dwoch za kolejnosc map. Tabela na stronie obiecywala je
+// kazdemu, kto patrzyl na wynik tamtych turniejow.
+//
+// CZYM TO MOZE SIE ZEPSUC, a czego nie widac na ekranie:
+//
+//   nowy turniej dopisany do tej listy -> regulamin klamie o turnieju, ktory
+//       bonusy DOSTAL (prog stoi w rules/scoring.js, nie tutaj),
+//   wspolny przypis pod kazdym wpisem -> drugi regulamin mowi, ze jego
+//       stawki sa "odtworzone z naliczonych punktow", a one wynikaja
+//       z przelacznika w kodzie,
+//   Budapeszt dopisany do listy -> tam nie ma ANI JEDNEGO wiersza
+//       w match_points, wiec zadna z tych stawek nigdy sie tam nie policzyla.
+
+test("kazdy dawny regulamin mowi, skad znamy jego stawki", async () => {
+  const HISTORIA = require("../rules/scoringHistory");
+  const { SLOWNIKI } = await import("../web/src/i18n/index.js");
+
+  for (const regulamin of HISTORIA) {
+    assert.ok(
+      regulamin.noteKey,
+      `${regulamin.id}: brak przypisu, skad znamy te stawki`,
+    );
+
+    assert.ok(
+      regulamin.noteKey in SLOWNIKI.pl,
+      `brak napisu "${regulamin.noteKey}" w slowniku`,
+    );
+  }
+});
+
+test("przypisy dawnych regulaminow SIE NIE POWTARZAJA", () => {
+  // Jeden napis pod dwoma roznymi regulaminami znaczy, ze ktoremus
+  // przypisano nie to pochodzenie stawek.
+  const HISTORIA = require("../rules/scoringHistory");
+
+  const klucze = HISTORIA.map((r) => r.noteKey);
+
+  assert.equal(
+    new Set(klucze).size,
+    klucze.length,
+    "dwa regulaminy maja ten sam przypis o pochodzeniu stawek",
+  );
+});
+
+test("regulamin sprzed bonusow zeruje DOKLADNIE trzy stawki", () => {
+  const HISTORIA = require("../rules/scoringHistory");
+
+  const wpis = HISTORIA.find((r) => r.id === "przed-bonusami");
+
+  assert.ok(wpis, "zniknal wpis o turniejach sprzed bonusow");
+
+  assert.deepEqual(
+    wpis.changes.map((z) => [z.path, z.was]).sort(),
+    [
+      ["MAP.ORDER", 0],
+      ["MAP.WINNER", 0],
+      ["MATCH.EXACT_SERIES", 0],
+    ],
+    "to sa dokladnie te trzy nagrody, ktore dodano pozniej",
+  );
+});
+
+test("lista turniejow sprzed bonusow zgadza sie z progiem w kodzie", () => {
+  // Prog stoi w rules/scoring.js (OSTATNI_TURNIEJ_STARYCH_ZASAD) i to on
+  // decyduje o punktach. Ta lista tylko OPOWIADA o tym samym - rozjazd
+  // znaczy, ze strona mowi co innego, niz policzyl bot.
+  const HISTORIA = require("../rules/scoringHistory");
+  const { zasadyDlaTurnieju } = require("../rules/scoring");
+
+  const wpis = HISTORIA.find((r) => r.id === "przed-bonusami");
+  const slugi = wpis.events.map((e) => e.slug).sort();
+
+  assert.deepEqual(slugi, [
+    "epl-season24",
+    "iem-krakow-2026",
+    "pgl-major-singapore-2026",
+  ]);
+
+  // Id 102 to PGL Major Singapore - ostatni turniej starych zasad.
+  // Turniej o tym id i starszy nie ma bonusow, nastepny juz je ma.
+  assert.equal(zasadyDlaTurnieju(102).MATCH.EXACT_SERIES, 0);
+  assert.equal(zasadyDlaTurnieju(103).MATCH.EXACT_SERIES, 1);
+});
+
+test("buildScoringHistory przepuszcza przypis regulaminu", async () => {
+  const { buildScoringHistory } = await import(MODUL);
+
+  const [regulamin] = buildScoringHistory(
+    [
+      {
+        id: "x",
+        events: [{ slug: "a", name: "A" }],
+        noteKey: "scoringHistory.beforeBonuses.note",
+        changes: [{ path: "MATCH.EXACT_SERIES", was: 0 }],
+      },
+    ],
+    SCORING,
+  );
+
+  assert.equal(regulamin.noteKey, "scoringHistory.beforeBonuses.note");
+});
+
+test("strona bierze przypis Z REGULAMINU, a nie jeden na wszystkie", () => {
+  const kod = fs
+    .readFileSync(
+      path.join(__dirname, "..", "web", "src", "pages", "ScoringPage.jsx"),
+      "utf8",
+    )
+    .replace(/\r\n/g, "\n");
+
+  assert.match(
+    kod,
+    /t\(regulamin\.noteKey\)/,
+    "przypis znowu jest jeden na wszystkie dawne regulaminy",
+  );
+
+  // Naglowek sekcji ma stac RAZ, a nie przy kazdym regulaminie - przy dwoch
+  // wpisach strona powtarzalaby ten sam tytul i wstep dwa razy pod rzad.
+  assert.match(kod, /historia\.length > 0 && \(/);
+});

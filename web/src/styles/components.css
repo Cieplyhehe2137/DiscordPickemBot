@@ -1251,6 +1251,16 @@ a.ui-choice__option {
   color: var(--text-strong);
 }
 
+/* Nazwa zapisana w wyniku fazy, której nie ma już w rosterze turnieju.
+   Kafelek rysuje się mimo braku drużyny, bo inaczej takiego zapisu nie dałoby
+   się odznaczyć - patrz komentarz w components/admin/PhaseResultsAdmin.jsx.
+   Ostrzegawczy kolor, nie akcentowy: to jest do posprzątania, a nie wybór. */
+.ui-choice__option--orphan[aria-pressed="true"] {
+  border-color: var(--warn-border);
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
 /* Wariant "kto wygra": dwie duże strony i VS pośrodku. Na telefonie
    zostaje układ obok siebie - to porównanie, więc rozbicie na wiersze
    psułoby sens. */
