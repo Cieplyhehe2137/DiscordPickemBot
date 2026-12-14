@@ -232,7 +232,7 @@ test("dane trafiaja do wlasnych pol, a nie do sasiednich", async () => {
       ];
     if (sql.includes("AS predicted_maps"))
       return [{ predicted_maps: 30, correct_maps: 18, exact_maps: 5 }];
-    if (sql.includes("ROW_NUMBER"))
+    if (sql.includes("RANK() OVER"))
       return [{ rank_position: 4, total_points: 123 }];
 
     return [];
@@ -289,7 +289,7 @@ test("starty w innych turniejach wracaja w odpowiedzi", async () => {
   const pool = fakePool((sql) => {
     if (toOdczytTurnieju(sql)) return [EVENT];
 
-    if (sql.includes("ROW_NUMBER() OVER (") && sql.includes("PARTITION BY")) {
+    if (sql.includes("RANK() OVER (") && sql.includes("PARTITION BY")) {
       return [
         // Turniej ogladany wlasnie - ma wypasc.
         {

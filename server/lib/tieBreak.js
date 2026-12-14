@@ -212,12 +212,22 @@ function opis({ row, rival, key, ahead, players }) {
  * Ustawia tabele i dopisuje miejsca - a przy remisie na podium takze to,
  * czym ten remis rozstrzygnieto.
  *
- * MIEJSCA ZOSTAJA GESTE (1, 2, 3, ...), takze przy ex aequo. Numer miejsca
- * czyta za duzo rzeczy naraz - odznaki (web/src/lib/badges.js, prog
- * `rank <= 3`), ruch w rankingu dzien po dniu, stronicowanie i "znajdz
- * mnie" w trasie, podium w podsumowaniu na Discordzie - a dzielony numer
- * rozjechalby sie z miejscem liczonym w SQL na profilu gracza. Remis ex
- * aequo widac wiec w podpisie, a nie w numerze.
+ * ROWNE PUNKTY DOSTAJA ROWNY NUMER (1, 2, 2, 4) - szczegoly i pomiary przy
+ * samym przypisaniu nizej.
+ *
+ * Wczesniej numery byly geste (1, 2, 3, ...) takze przy ex aequo, a stalo za
+ * tym zdanie, ze "dzielony numer rozjechalby sie z miejscem liczonym w SQL
+ * na profilu gracza". To okazalo sie odwrotnoscia prawdy: numery geste
+ * wlasnie sie z nim rozjezdzaly, bo po tamtej stronie remis rozstrzygal
+ * `user_id`, a nie drabina. Zmierzone - 388 z 523 graczy w Kolonii.
+ *
+ * Numer miejsca czyta sporo rzeczy naraz i wszystkie znosza wspolny numer:
+ * odznaki (web/src/lib/badges.js, prog `rank <= 3`) przyznaja sie po
+ * wartosci, wiec przy remisie na drugim miejscu dostana je obaj; podium na
+ * stronie i w podsumowaniu na Discordzie wybiera klase po numerze, wiec dwa
+ * srebra i brak brazu to dokladnie to, co ma pokazac; stronicowanie
+ * i "znajdz mnie" licza z POZYCJI w liscie, nie z numeru, wiec ich to nie
+ * dotyczy.
  *
  * @param players wiersze rankingu z policzonymi polami (punkty, zarobione
  *                trafienia, exacty, trafienia i liczba typow)
@@ -235,14 +245,12 @@ export function rankPlayers({
     .filter(Boolean)
     .sort(compareByLadder(ladder));
 
-  const zMiejscami = ulozone.map((player, i) => ({ ...player, rank: i + 1 }));
+  const zMiejscami = ulozone.map((player) => ({ ...player }));
 
-  if (!explain) return zMiejscami;
-
-  // Grupa to ciag wierszy o TYCH SAMYCH punktach. Rozstrzygniecie dotyczy
-  // calej grupy, nie pojedynczego wiersza, wiec grupa jest tez jednostka
-  // decyzji "czy to dotyka podium": przy remisie na miejscach 3 i 4 podpis
-  // dostaja oba wiersze, bo oba sa o to podium.
+  // Grupa to ciag wierszy o TYCH SAMYCH punktach. Jest jednostka trzech
+  // rzeczy naraz: numeru miejsca, rozstrzygniecia remisu i decyzji "czy to
+  // dotyka podium" - przy remisie na miejscach 3 i 4 podpis dostaja oba
+  // wiersze, bo oba sa o to podium.
   let poczatek = 0;
 
   while (poczatek < zMiejscami.length) {
@@ -257,6 +265,35 @@ export function rankPlayers({
     }
 
     const grupa = zMiejscami.slice(poczatek, koniec);
+
+    /*
+     * ROWNE PUNKTY TO ROWNE MIEJSCE (1, 2, 2, 4).
+     *
+     * Numer bral sie wczesniej z pozycji w posortowanej liscie, wiec rosl
+     * co wiersz takze wewnatrz remisu - a o kolejnosci wewnatrz remisu
+     * decyduje drabina wyzej. Tego samego nie da sie powtorzyc w SQL-u,
+     * bo tabela `leaderboard` trzyma wylacznie `total_points`, a profil
+     * gracza, kariera, wszech czasy i podsumowanie serwera licza miejsce
+     * wlasnie z niej. Przez to ten sam gracz widzial dwa rozne miejsca:
+     * zmierzone na produkcji, w Kolonii 388 z 523 osob, roznica do 36.
+     *
+     * Numer zalezy wiec TYLKO od punktow - po obu stronach tak samo.
+     * Drabina nie znika: nadal ustala kolejnosc wyswietlania wewnatrz
+     * remisu i to, czym remis rozstrzygnieto (`tie_break`). Powod
+     * i pomiary stoja w lib/eventRankSql.js.
+     *
+     * Kolejne miejsce po remisie PRZESKAKUJE: po dwoch drugich idzie
+     * czwarte, bo trzecie jest zajete. Tak liczy RANK() w SQL-u i tak
+     * samo czyta to kazdy, kto widzial tabele wynikow.
+     */
+    const miejsce = poczatek + 1;
+
+    for (const row of grupa) row.rank = miejsce;
+
+    if (!explain) {
+      poczatek = koniec;
+      continue;
+    }
 
     /*
      * REMIS NA ZERZE TO NIE REMIS O PODIUM.

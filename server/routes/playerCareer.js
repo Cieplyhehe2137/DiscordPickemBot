@@ -12,6 +12,7 @@
 // nie wpada w pułapkę /api/public/:guildSlug. Test i tak pilnuje kolejności,
 // bo właśnie przy „przecież ta jest bezpieczna" takie rzeczy się przeocza.
 
+import { rankedLeaderboardSql } from "../lib/eventRankSql.js";
 import { buildCareer, buildTeamBias } from "../lib/playerCareer.js";
 import { buildContrarians, buildUpsets } from "../lib/upsets.js";
 import { createLeaderboardCache } from "../lib/leaderboardCache.js";
@@ -30,11 +31,10 @@ const MIN_TYPOW_DRUZYNY = 3;
 
 // Starty gracza we WSZYSTKICH turniejach.
 //
-// Miejsce liczone dokładnie tak, jak w rankingu turnieju i w klasyfikacji
-// wszech czasów: ROW_NUMBER po punktach malejąco, przy remisie po user_id.
-// Inna formuła dałaby tu inne miejsce niż to, które gracz widzi gdzie
-// indziej. Filtr po graczu jest NA ZEWNĄTRZ okna - w środku obcinałby
-// stawkę, względem której liczy się miejsce.
+// Miejsce liczy ten sam fragment, co ranking turnieju i klasyfikacja wszech
+// czasów - lib/eventRankSql.js. Inna formuła dałaby tu inne miejsce niż to,
+// które gracz widzi gdzie indziej. Filtr po graczu jest NA ZEWNĄTRZ okna -
+// w środku obcinałby stawkę, względem której liczy się miejsce.
 const SQL_STARTY = `
     SELECT
         r.user_id,
@@ -47,24 +47,7 @@ const SQL_STARTY = `
         e.slug,
         e.is_archived
 
-    FROM (
-        SELECT
-            event_id,
-            CAST(user_id AS CHAR CHARACTER SET utf8mb4)
-              COLLATE utf8mb4_unicode_ci AS user_id,
-
-            COALESCE(total_points, 0) AS total_points,
-
-            ROW_NUMBER() OVER (
-                PARTITION BY event_id
-                ORDER BY
-                    COALESCE(total_points, 0) DESC,
-                    user_id ASC
-            ) AS rank_position,
-
-            COUNT(*) OVER (PARTITION BY event_id) AS uczestnicy
-
-        FROM leaderboard
+    FROM (${rankedLeaderboardSql()}
     ) r
 
     INNER JOIN events e

@@ -125,11 +125,14 @@ test("profil gracza na stronie tez bierze z leaderboard", () => {
     path.join(KORZEN, "server", "lib", "playerProfileQueries.js"),
   );
 
-  assert.match(kod, /FROM leaderboard/);
+  // Samo "FROM leaderboard" stoi juz we wspolnym fragmencie
+  // (server/lib/eventRankSql.js), wiec tutaj sprawdzam, ze profil siega
+  // wlasnie po niego - a nie, ze ma tabele wpisana u siebie.
+  assert.match(kod, /rankedLeaderboardSql\(/);
 
   assert.doesNotMatch(
     kod,
-    /ROW_NUMBER\(\)[\s\S]{0,300}?FROM match_points/,
+    /RANK\(\)[\s\S]{0,300}?FROM match_points/,
     "wrocilo liczenie miejsca z match_points",
   );
 });
@@ -212,7 +215,7 @@ test("procent obok miejsca liczy sie z calej klasyfikacji", () => {
 
   assert.match(
     zapytania,
-    /COUNT\(\*\) OVER \(\) AS stawka/,
+    /ranked\.uczestnicy AS stawka/,
     "zapytanie o klasyfikacje przestalo oddawac stawke",
   );
 });
