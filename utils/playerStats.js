@@ -114,6 +114,20 @@ function getBoStats(rows, bestOf) {
 }
 
 function getMapMarginError(row) {
+  // Pusta wartosc to BRAK wyniku, nie zero. Bez tej bramki Number(null)
+  // daje 0 i mapa bez zapisanego wyniku - czyli taka, ktora sie nie odbyla -
+  // byla porownywana z 0:0: typ 13:7 dostawal blad szesciu rund i wchodzil
+  // do mianownika. isMapExact wyzej ma te bramke od poczatku; tutaj jej
+  // brakowalo, przez co obie funkcje odpowiadaly na to samo pytanie inaczej.
+  if (
+    row.pred_exact_a == null ||
+    row.pred_exact_b == null ||
+    row.exact_a == null ||
+    row.exact_b == null
+  ) {
+    return null;
+  }
+
   const predA = Number(row.pred_exact_a);
   const predB = Number(row.pred_exact_b);
 

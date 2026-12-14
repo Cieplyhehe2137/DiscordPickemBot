@@ -8,23 +8,16 @@ const {
 const { withGuild } = require("../../utils/guildContext");
 const { logError } = require("../../utils/logger");
 
+// Zostaly tylko te, ktorych uzywaja SKLADACZE embedow. Caly potok liczenia
+// przeniosl sie do utils/playerEventStats.js, wspolnego ze strona.
 const {
   pct,
   percentageNumber,
   isWinnerCorrect,
-  isSeriesExact,
-  isMapWinnerCorrect,
-  isMapExact,
-  calculateStreaks,
   calculateRecentForm,
-  getBoStats,
-  calculateMapAccuracy,
-  calculateTeamStats,
-  calculateContrarianStats,
-  calculateCommunityAnalysis,
-  calculateTrendStats,
-  calculatePlayerStyle,
 } = require("../../utils/playerStats");
+
+const { loadPlayerEventStats } = require("../../utils/playerEventStats");
 
 // ======================================================
 // HELPERY FORMATOWANIA DISCORDA
@@ -1076,21 +1069,13 @@ module.exports = async function showMyStats(interaction) {
       // LICZBA WSZYSTKICH TYPÓW
       // ==================================================
 
-      const [[predictionCount]] = await pool.query(
-        `
-              SELECT
-                COUNT(*) AS total
-              FROM match_predictions
-              WHERE guild_id = ?
-                AND event_id = ?
-                AND user_id = ?
-              `,
-        [guildId, eventId, userId],
-      );
+      const stats = await loadPlayerEventStats(pool, {
+        guildId,
+        eventId,
+        userId,
+      });
 
-      const totalPredictions = Number(predictionCount?.total || 0);
-
-      if (!totalPredictions) {
+      if (!stats.hasData) {
         return interaction.editReply({
           content:
             `Nie masz jeszcze typów meczowych ` +
@@ -1100,374 +1085,61 @@ module.exports = async function showMyStats(interaction) {
         });
       }
 
-      // ==================================================
-      // ROZLICZONE MECZE USERA
-      // ==================================================
+      const {
+        totalPredictions,
 
-      const [settledRows] = await pool.query(
-        `
-              SELECT
-                m.id AS match_id,
-                m.match_no,
-                m.team_a,
-                m.team_b,
-                m.best_of,
+        settledRows,
+        settledMatches,
+        winnerHits,
+        seriesExacts,
+        currentStreak,
+        bestStreak,
+        bo1,
+        bo3,
+        bo5,
+        teamStats,
 
-                mp.pred_a,
-                mp.pred_b,
-                mp.pred_exact_a,
-                mp.pred_exact_b,
+        settledMaps,
+        mapWinnerHits,
+        exactMaps,
+        mapAccuracy,
 
-                mr.res_a,
-                mr.res_b,
-                mr.exact_a,
-                mr.exact_b,
-                mr.finished_at
+        seriesPoints,
+        mapPoints,
+        matchPoints: punktyMeczowe,
+        trends,
 
-              FROM match_predictions mp
+        communitySettledMatches,
+        communityWinnerHits,
+        communitySeriesExacts,
+        contrarianStats,
+        communityAnalysis,
+        style,
 
-              INNER JOIN matches m
-                ON m.id = mp.match_id
-               AND m.guild_id = mp.guild_id
-               AND m.event_id = mp.event_id
+        klasyfikacja,
+        participantCount,
+        communityAverageTotalPoints,
+        communityAveragePoints,
 
-              INNER JOIN match_results mr
-                ON mr.match_id = mp.match_id
-               AND mr.guild_id = mp.guild_id
-               AND mr.event_id = mp.event_id
+        bestMatch,
+      } = stats;
 
-              WHERE mp.guild_id = ?
-                AND mp.event_id = ?
-                AND mp.user_id = ?
-
-              ORDER BY
-                mr.finished_at ASC,
-                m.id ASC
-              `,
-        [guildId, eventId, userId],
-      );
-
-      const settledMatches = settledRows.length;
-
-      const winnerHits = settledRows.filter(isWinnerCorrect).length;
-
-      const seriesExacts = settledRows.filter(isSeriesExact).length;
-
-      // ==================================================
-      // STREAK
-      // ==================================================
-
-      const { current: currentStreak, best: bestStreak } =
-        calculateStreaks(settledRows);
-
-      // ==================================================
-      // BO STATS
-      // ==================================================
-
-      const bo1 = getBoStats(settledRows, 1);
-
-      const bo3 = getBoStats(settledRows, 3);
-
-      const bo5 = getBoStats(settledRows, 5);
-
-      // ==================================================
-      // MAPY
-      // ==================================================
-
-      const [mapRows] = await pool.query(
-        `
-              SELECT
-                p.match_id,
-                p.map_no,
-
-                p.pred_exact_a,
-                p.pred_exact_b,
-
-                r.exact_a,
-                r.exact_b
-
-              FROM match_map_predictions p
-
-              INNER JOIN match_map_results r
-                ON r.guild_id = p.guild_id
-               AND r.event_id = p.event_id
-               AND r.match_id = p.match_id
-               AND r.map_no = p.map_no
-
-              WHERE p.guild_id = ?
-                AND p.event_id = ?
-                AND p.user_id = ?
-              `,
-        [guildId, eventId, userId],
-      );
-
-      // ==================================================
-      // BO1 = JEDNA MAPA
-      // ==================================================
-
-      const existingMapKeys = new Set(
-        mapRows.map((row) => `${row.match_id}:${row.map_no}`),
-      );
-
-      for (const row of settledRows) {
-        if (Number(row.best_of) !== 1) {
-          continue;
-        }
-
-        const key = `${row.match_id}:1`;
-
-        if (existingMapKeys.has(key)) {
-          continue;
-        }
-
-        if (
-          row.pred_exact_a == null ||
-          row.pred_exact_b == null ||
-          row.exact_a == null ||
-          row.exact_b == null
-        ) {
-          continue;
-        }
-
-        mapRows.push({
-          match_id: row.match_id,
-
-          map_no: 1,
-
-          pred_exact_a: row.pred_exact_a,
-
-          pred_exact_b: row.pred_exact_b,
-
-          exact_a: row.exact_a,
-
-          exact_b: row.exact_b,
-        });
-
-        existingMapKeys.add(key);
-      }
-
-      const settledMaps = mapRows.length;
-
-      const mapWinnerHits = mapRows.filter(isMapWinnerCorrect).length;
-
-      const exactMaps = mapRows.filter(isMapExact).length;
-
-      // ==================================================
-      // ANALIZA
-      // ==================================================
-
-      const teamStats = calculateTeamStats(settledRows);
-
-      const mapAccuracy = calculateMapAccuracy(mapRows);
-
-      // ==================================================
-      // PUNKTY USERA
-      // ==================================================
-
-      const [[points]] = await pool.query(
-        `
-              SELECT
-
-                COALESCE(
-                  SUM(
-                    CASE
-                      WHEN source = 'series'
-                      THEN points
-                      ELSE 0
-                    END
-                  ),
-                  0
-                ) AS series_points,
-
-                COALESCE(
-                  SUM(
-                    CASE
-                      WHEN source = 'map'
-                      THEN points
-                      ELSE 0
-                    END
-                  ),
-                  0
-                ) AS map_points,
-
-                COALESCE(
-                  SUM(points),
-                  0
-                ) AS total_points
-
-              FROM match_points
-
-              WHERE guild_id = ?
-                AND event_id = ?
-                AND user_id = ?
-              `,
-        [guildId, eventId, userId],
-      );
-
-      // Punkty z samych MECZOW. Calosc (z fazami) przychodzi nizej
-      // z tabeli `leaderboard` - to ona jest klasyfikacja tego eventu.
-      const punktyMeczowe = Number(points?.total_points || 0);
-
-      const seriesPoints = Number(points?.series_points || 0);
-
-      const mapPoints = Number(points?.map_points || 0);
-
-      // Punkty NA MECZ licza sie z punktow meczowych, nie z calosci -
-      // punkty za typy fazowe nie naleza do zadnego meczu.
+      // Embed dostaje gotowy NAPIS, nie liczbe - inaczej 3,5 pokazaloby sie
+      // jako "3.5" zamiast "3.50".
       const averagePoints = settledMatches
         ? (punktyMeczowe / settledMatches).toFixed(2)
         : "0.00";
 
       // ==================================================
-      // PUNKTY PER MECZ — TRENDY
-      // ==================================================
-
-      const [pointsPerMatchRows] = await pool.query(
-        `
-              SELECT
-                match_id,
-
-                COALESCE(
-                  SUM(points),
-                  0
-                ) AS total_points
-
-              FROM match_points
-
-              WHERE guild_id = ?
-                AND event_id = ?
-                AND user_id = ?
-
-              GROUP BY match_id
-              `,
-        [guildId, eventId, userId],
-      );
-
-      const pointsByMatch = new Map(
-        pointsPerMatchRows.map((row) => [
-          String(row.match_id),
-          Number(row.total_points || 0),
-        ]),
-      );
-
-      const trends = calculateTrendStats({
-        settledRows,
-        mapRows,
-        pointsByMatch,
-      });
-
-      // ==================================================
-      // PORÓWNANIE — WSZYSTKIE ROZLICZONE TYPY
-      // ==================================================
-
-      const [communityRows] = await pool.query(
-        `
-              SELECT
-                mp.user_id,
-
-                m.id AS match_id,
-                m.match_no,
-                m.team_a,
-                m.team_b,
-                m.best_of,
-
-                mp.pred_a,
-                mp.pred_b,
-                mp.pred_exact_a,
-                mp.pred_exact_b,
-
-                mr.res_a,
-                mr.res_b,
-                mr.exact_a,
-                mr.exact_b
-
-              FROM match_predictions mp
-
-              INNER JOIN matches m
-                ON m.id = mp.match_id
-               AND m.guild_id = mp.guild_id
-               AND m.event_id = mp.event_id
-
-              INNER JOIN match_results mr
-                ON mr.match_id = mp.match_id
-               AND mr.guild_id = mp.guild_id
-               AND mr.event_id = mp.event_id
-
-              WHERE mp.guild_id = ?
-                AND mp.event_id = ?
-              `,
-        [guildId, eventId],
-      );
-
-      const communitySettledMatches = communityRows.length;
-
-      const communityWinnerHits = communityRows.filter(isWinnerCorrect).length;
-
-      const communitySeriesExacts = communityRows.filter(isSeriesExact).length;
-
-      // ==================================================
-      // STYL / CONTRARIAN
-      // ==================================================
-
-      const contrarianStats = calculateContrarianStats(
-        settledRows,
-        communityRows,
-      );
-
-      const communityAnalysis = calculateCommunityAnalysis(communityRows);
-
-      const style = calculatePlayerStyle({
-        settledMatches,
-        winnerHits,
-        seriesExacts,
-
-        settledMaps,
-        mapWinnerHits,
-        exactMaps,
-
-        contrarianPicks: contrarianStats.contrarianPicks,
-
-        contrarianHits: contrarianStats.contrarianHits,
-
-        majorityPicks: contrarianStats.majorityPicks,
-
-        majorityHits: contrarianStats.majorityHits,
-      });
-
-      // ==================================================
-      // KLASYFIKACJA EVENTU
+      // MIEJSCE W KLASYFIKACJI
       // ==================================================
       //
-      // Z TABELI `leaderboard`, a nie z match_points. To ona jest
-      // klasyfikacja turnieju: rebuildEventLeaderboard sumuje do niej
-      // SZESC zrodel - match_points oraz swiss_scores, playoffs_scores,
-      // playin_scores, doubleelim_scores i mvp_scores.
-      //
-      // CO BYLO ZLE. Stalo tu wlasne zapytanie po samych match_points,
-      // wiec bot pomijal punkty za typy fazowe i stawial gracza nizej,
-      // niz stoi naprawde. Zmierzone na PGL Major Singapore 2026:
-      // gracz z 198 punktami (170 meczowych + 28 ze Swiss) widzial
-      // u bota 170 punktow i miejsce #13, a na stronie #10.
-      //
-      // Stawka tez byla inna: match_predictions zna tylko tych, ktorzy
-      // typowali MECZE (143 osoby), a klasyfikacja obejmuje takze tych,
-      // ktorzy oddali wylacznie typy fazowe (187).
-      //
-      // Ta sama usterka byla juz naprawiona po stronie WWW - patrz
-      // komentarz w server/lib/playerProfileQueries.js, ktory mowi, ze
-      // z `leaderboard` korzysta takze bot. Od teraz to prawda.
-
-      const [klasyfikacja] = await pool.query(
-        `
-              SELECT user_id, COALESCE(total_points, 0) AS total_points
-              FROM leaderboard
-              WHERE guild_id = ?
-                AND event_id = ?
-              `,
-        [guildId, eventId],
-      );
-
-      const participantCount = klasyfikacja.length;
+      // Punkty CALOSCI bierzemy z klasyfikacji, bo to do niej
+      // rebuildEventLeaderboard sumuje takze typy fazowe. Wczesniej stalo
+      // tu wlasne zapytanie po samych match_points, wiec bot pomijal punkty
+      // za fazy i stawial gracza nizej, niz stoi naprawde: gracz z 198
+      // punktami (170 meczowych + 28 ze Swiss) widzial u bota 170 punktow
+      // i miejsce #13, a na stronie #10.
 
       const ranking = klasyfikacja
         .map((row) => ({
@@ -1497,76 +1169,6 @@ module.exports = async function showMyStats(interaction) {
       const topPercent = participantCount
         ? Math.max(1, Math.ceil((rank / participantCount) * 100))
         : "—";
-
-      // ==================================================
-      // ŚREDNIE EVENTU
-      // ==================================================
-
-      const communityTotalPoints = ranking.reduce(
-        (sum, player) => sum + Number(player.points || 0),
-        0,
-      );
-
-      const communityAverageTotalPoints = participantCount
-        ? communityTotalPoints / participantCount
-        : 0;
-
-      // Srednia NA MECZ musi isc z punktow meczowych calej stawki -
-      // communityTotalPoints zawiera teraz takze punkty fazowe, ktore
-      // do zadnego meczu nie naleza.
-      const [[spolecznoscMecze]] = await pool.query(
-        `
-              SELECT COALESCE(SUM(points), 0) AS punkty
-              FROM match_points
-              WHERE guild_id = ? AND event_id = ?
-              `,
-        [guildId, eventId],
-      );
-
-      const communityAveragePoints = communitySettledMatches
-        ? Number(spolecznoscMecze?.punkty || 0) / communitySettledMatches
-        : 0;
-
-      // ==================================================
-      // NAJLEPSZY MECZ
-      // ==================================================
-
-      const [[bestMatch]] = await pool.query(
-        `
-              SELECT
-                m.id AS match_id,
-                m.match_no,
-                m.team_a,
-                m.team_b,
-
-                SUM(mp.points) AS points
-
-              FROM match_points mp
-
-              INNER JOIN matches m
-                ON m.id = mp.match_id
-               AND m.guild_id = mp.guild_id
-               AND m.event_id = mp.event_id
-
-              WHERE mp.guild_id = ?
-                AND mp.event_id = ?
-                AND mp.user_id = ?
-
-              GROUP BY
-                m.id,
-                m.match_no,
-                m.team_a,
-                m.team_b
-
-              ORDER BY
-                points DESC,
-                m.match_no ASC,
-                m.id ASC
-
-              LIMIT 1
-              `,
-        [guildId, eventId, userId],
-      );
 
       // ==================================================
       // WYBÓR EMBEDA

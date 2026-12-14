@@ -75,27 +75,48 @@ function kodBezKomentarzy(sciezka) {
 }
 
 test("bot bierze klasyfikacje z leaderboard, a nie z match_points", () => {
-  const kod = kodBezKomentarzy(
+  // Potok statystyk gracza przeniosl sie do utils/playerEventStats.js,
+  // wspolnego z trasa strony, wiec bot nie ma juz WLASNEGO zapytania.
+  // To jest dokladnie to, o co chodzi temu plikowi: jedno zrodlo i jedna
+  // kopia pytania o nie. Dlatego test idzie za przeniesieniem, zamiast
+  // wymagac zapytania tam, gdzie go slusznie nie ma.
+  const bot = kodBezKomentarzy(
     path.join(KORZEN, "handlers", "matches", "showMyStats.js"),
   );
 
+  const potok = kodBezKomentarzy(
+    path.join(KORZEN, "utils", "playerEventStats.js"),
+  );
+
   assert.match(
-    kod,
+    bot,
+    /loadPlayerEventStats/,
+    "bot przestal liczyc statystyki wspolnym potokiem",
+  );
+
+  assert.match(
+    potok,
     /FROM leaderboard/,
-    "showMyStats przestal pytac tabele leaderboard",
+    "wspolny potok przestal pytac tabele leaderboard",
   );
 
   // Zapytanie, ktore zbiera punkty WSZYSTKICH graczy z match_points, to
   // dokladnie ten blad: tak powstawal wlasny ranking z pominieciem faz.
   // Punkty JEDNEGO gracza z match_points sa w porzadku - z nich liczy sie
   // "punkty na mecz" i rozbicie na serie i mapy.
-  const wlasnyRanking =
+  const wlasnyRanking = (kod) =>
     /FROM match_points[\s\S]{0,400}?GROUP BY\s+user_id/.test(kod);
 
   assert.equal(
-    wlasnyRanking,
+    wlasnyRanking(bot),
     false,
     "bot znowu buduje ranking z match_points - pominie punkty fazowe",
+  );
+
+  assert.equal(
+    wlasnyRanking(potok),
+    false,
+    "wspolny potok buduje ranking z match_points - pominie punkty fazowe",
   );
 });
 
