@@ -154,7 +154,8 @@ export function tieBreakFor(slug) {
  * `user_id` na samym koncu TYLKO po to, zeby kolejnosc byla powtarzalna
  * miedzy przebiegami - nie zeby cokolwiek rozstrzygac.
  */
-export function compareByLadder(ladder = LADDER) {
+// Bez export: jedynym odbiorca jest rankPlayers w tym samym pliku.
+function compareByLadder(ladder = LADDER) {
   const szczeble = ladder.map((key) => SZCZEBLE[key]).filter(Boolean);
 
   return (a, b) => {

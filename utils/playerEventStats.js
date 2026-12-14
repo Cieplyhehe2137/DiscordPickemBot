@@ -553,12 +553,12 @@ async function loadPlayerEventStats(pool, { guildId, eventId, userId }) {
   };
 }
 
+// Cztery stale z zapytaniami byly tu wystawione "na potrzeby testow
+// pilnujacych, ze obie sciezki czytaja te same zapytania" - a nie siegal po
+// nie zaden test. Tej wlasnosci pilnuja inne: playerStats.test.js czyta ten
+// plik, a rankingOneSource.test.js wymaga, zeby trasy wolaly
+// loadPlayerEventStats. Jedna funkcja wystarczy, zeby obie sciezki czytaly
+// to samo - bo obie wolaja wlasnie ja.
 module.exports = {
   loadPlayerEventStats,
-
-  // Na potrzeby testow pilnujacych, ze obie sciezki czytaja te same zapytania.
-  LICZBA_TYPOW_SQL,
-  ROZLICZONE_MECZE_SQL,
-  TYPY_MAP_SQL,
-  KLASYFIKACJA_SQL,
 };
