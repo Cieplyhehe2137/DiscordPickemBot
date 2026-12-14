@@ -17,6 +17,7 @@ import { loadPhaseTeams, withPickedTeams } from "../lib/phaseFormTeams.js";
 import { phaseLockNotice } from "../lib/phaseLock.js";
 import { preparePhaseSave, sendRejection } from "../lib/phaseForms.js";
 import { buildSwissPicks } from "../lib/swissPicks.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 export function registerPublicPickemSwissRoutes(
   app,
@@ -204,10 +205,7 @@ export function registerPublicPickemSwissRoutes(
       );
 
       if (!event) {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       let prediction = null;
@@ -338,10 +336,7 @@ export function registerPublicPickemSwissRoutes(
       );
 
       if (!event) {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       const [rows] = await pool.query(

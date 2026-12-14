@@ -10,6 +10,8 @@
 // Wydzielone z events.js - tam stoi wywolanie i tam opisana jest
 // umowa o kolejnosci rejestracji.
 
+import { brakTurnieju } from "../lib/eventResponses.js";
+
 export function registerEventStatusRoutes(
   app,
   {
@@ -77,10 +79,7 @@ export function registerEventStatusRoutes(
         );
 
         if (result.affectedRows === 0) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+          return brakTurnieju(res);
         }
         emitDashboardRefresh({
           slug,

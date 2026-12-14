@@ -3,6 +3,8 @@
 // Dwie trasy tylko do odczytu, obie odpowiadaja na pytanie "co ja
 // wytypowalem i ile z tego mam".
 
+import { brakTurnieju } from "../lib/eventResponses.js";
+
 export function registerMyPicksRoutes(
   app,
   {
@@ -42,10 +44,7 @@ export function registerMyPicksRoutes(
       );
 
       if (!event) {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       if (!isGuildMember(req.session.user, event.guild_id)) {

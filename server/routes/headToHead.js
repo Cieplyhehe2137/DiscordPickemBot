@@ -1,4 +1,5 @@
 import { buildDuel } from "../lib/headToHead.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 // Pojedynek dwóch graczy: wyłącznie mecze, które obaj obstawili.
 //
@@ -32,10 +33,7 @@ export function registerHeadToHeadRoutes(app, { pool }) {
         );
 
         if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+          return brakTurnieju(res);
         }
 
         // Złączenie match_predictions z samą sobą daje dokładnie część

@@ -18,6 +18,7 @@
 import { buildRivals } from "../lib/rivals.js";
 import { createLeaderboardCache } from "../lib/leaderboardCache.js";
 import { SQL_NAZWY } from "./upsets.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 const SQL_EVENT = `
     SELECT id, name, slug
@@ -113,10 +114,7 @@ export function registerRivalsRoutes(app, { pool }) {
         const dane = await cache.get(slug);
 
         if (!dane.event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+          return brakTurnieju(res);
         }
 
         const wynik = buildRivals(dane.punkty, userId, {

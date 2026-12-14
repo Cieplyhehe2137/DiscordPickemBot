@@ -21,7 +21,7 @@
 // wtedy "ID 42").
 //
 // Zwraca { candidate } albo { blad } z gotowym komunikatem.
-import { brakTurnieju } from "../lib/adminEvent.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 async function sprawdzKandydataDoUsuniecia(pool, guildId, eventId, candidateId) {
   // Kandydat musi nalezec do TEGO turnieju - inaczej wystarczyloby znac id,
@@ -124,10 +124,7 @@ export function registerEventAdminRoutes(
         );
 
         if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+          return brakTurnieju(res);
         }
 
         const [base] = await pool.query(
@@ -266,7 +263,7 @@ export function registerEventAdminRoutes(
         const { guildId } = req;
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -335,7 +332,7 @@ export function registerEventAdminRoutes(
         }
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -403,7 +400,7 @@ export function registerEventAdminRoutes(
         }
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -491,7 +488,7 @@ export function registerEventAdminRoutes(
         }
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -572,7 +569,7 @@ export function registerEventAdminRoutes(
         }
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -647,10 +644,7 @@ export function registerEventAdminRoutes(
         );
 
         if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+          return brakTurnieju(res);
         }
 
         if (Number(event.is_archived) === 1 || event.status === "FINISHED") {
@@ -783,10 +777,7 @@ export function registerEventAdminRoutes(
         );
 
         if (result.affectedRows === 0) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+          return brakTurnieju(res);
         }
 
         io.emit("dashboard:refresh", { slug });

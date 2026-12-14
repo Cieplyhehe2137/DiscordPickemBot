@@ -10,7 +10,7 @@
 // samymi nazwami, ktorych uzywal app.js - przeniesiony kod jest niezmieniony
 // poza wcieciem.
 
-import { brakTurnieju } from "../lib/adminEvent.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 export function registerPhaseResultRoutes(
   app,
@@ -48,10 +48,7 @@ export function registerPhaseResultRoutes(
         );
 
         if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+          return brakTurnieju(res);
         }
 
         const wynik = await calculateScores(event.guild_id, event.id);
@@ -108,7 +105,7 @@ export function registerPhaseResultRoutes(
         }
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -166,7 +163,7 @@ export function registerPhaseResultRoutes(
         const all = [...x3_0, ...x0_3, ...advancing];
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -241,7 +238,7 @@ export function registerPhaseResultRoutes(
         const { guildId } = req;
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -314,7 +311,7 @@ export function registerPhaseResultRoutes(
         ];
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -401,7 +398,7 @@ export function registerPhaseResultRoutes(
         const { guildId } = req;
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -483,7 +480,7 @@ export function registerPhaseResultRoutes(
         }
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -568,7 +565,7 @@ export function registerPhaseResultRoutes(
         const { guildId } = req;
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -601,7 +598,7 @@ export function registerPhaseResultRoutes(
           : [];
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {

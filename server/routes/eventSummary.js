@@ -13,6 +13,8 @@
 // Wydzielone z events.js - tam stoi wywolanie i tam opisana jest
 // umowa o kolejnosci rejestracji.
 
+import { brakTurnieju } from "../lib/eventResponses.js";
+
 import {
   OTHER_PHASES_DATA_COUNTS_SQL,
   SWISS_STAGES_WITH_DATA_SQL,
@@ -66,10 +68,7 @@ export function registerEventSummaryRoutes(
       );
 
       if (!event) {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       const [[matchStats]] = await pool.query(

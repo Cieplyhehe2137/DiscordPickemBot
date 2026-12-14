@@ -18,6 +18,7 @@
 
 import { createLeaderboardCache } from "../lib/leaderboardCache.js";
 import { loadLeaderboardDays } from "../lib/leaderboardDays.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 // Dzień przychodzi ścieżką, więc trafia do zapytań jako klucz mapy - ale
 // zanim tam trafi, musi wyglądać jak dzień. Nie chodzi o SQL (dzień nie
@@ -39,10 +40,7 @@ export function registerEventLeaderboardDaysRoutes(app, { pool }) {
       const dane = await dni.get(req.params.slug);
 
       if (dane.powod === "BRAK_TURNIEJU") {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       // Turniej bez godzin meczów to NIE błąd - odpowiedź 200 z dostepne:
@@ -85,10 +83,7 @@ export function registerEventLeaderboardDaysRoutes(app, { pool }) {
       const dane = await dni.get(slug);
 
       if (dane.powod === "BRAK_TURNIEJU") {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       const tabela = dane.tabele.get(String(dzien));

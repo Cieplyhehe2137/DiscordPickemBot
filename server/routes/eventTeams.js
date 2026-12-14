@@ -29,7 +29,7 @@
 
 import { loadMatchTeamNames } from "../lib/matchTeamNames.js";
 import { teamKey } from "../lib/teamLogos.js";
-import { brakTurnieju } from "../lib/adminEvent.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 // Gorna granica jednego zapisu. Turniej ma najwyzej kilkadziesiat druzyn
 // (IEM Cologne: 24), wiec ta liczba nie ogranicza nikogo poza petla zapytan.
@@ -62,7 +62,7 @@ export function registerEventTeamsRoutes(
         const { guildId } = req;
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -232,7 +232,7 @@ export function registerEventTeamsRoutes(
         }
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {

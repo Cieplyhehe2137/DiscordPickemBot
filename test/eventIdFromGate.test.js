@@ -132,7 +132,7 @@ test("drugie zapytanie o ten sam wiersz nie wraca", () => {
 
 test("odpowiedz 'nie znaleziono turnieju' ma jedno zrodlo", () => {
   // Wczesniej ten sam obiekt bledu byl wpisany recznie przy kazdym zapytaniu.
-  const lib = czytaj(KORZEN, "server", "lib", "adminEvent.js");
+  const lib = czytaj(KORZEN, "server", "lib", "eventResponses.js");
 
   assert.match(lib, /code: "server\.eventNotFound"/);
 
@@ -141,8 +141,53 @@ test("odpowiedz 'nie znaleziono turnieju' ma jedno zrodlo", () => {
 
     assert.match(
       kod,
-      /import \{ brakTurnieju \} from "\.\.\/lib\/adminEvent\.js";/,
+      /import \{ brakTurnieju \} from "\.\.\/lib\/eventResponses\.js";/,
       nazwa + " wola brakTurnieju bez importu - to blad dopiero w zadaniu",
     );
   }
+});
+
+/* ============================================================
+   ODPOWIEDZ "NIE ZNALEZIONO TURNIEJU"
+   ============================================================ */
+
+// ZASTANE: to samo zdanie i ten sam kod bledu wpisane recznie w 32 miejscach,
+// w 25 plikach tras - co do bajtu identyczne.
+//
+// CZEGO TO PILNUJE, a czego nie widac na ekranie: kod bledu czyta front, zeby
+// pokazac wlasny napis (web/src/lib/apiMessages.js). Literowka w kodzie nie
+// daje bledu - daje surowe polskie zdanie u kogos, kto ustawil inny jezyk.
+// Przy 32 kopiach wystarczy, ze jedna sie rozjedzie.
+
+test("zadna trasa nie wpisuje tej odpowiedzi recznie", () => {
+  const winne = [];
+
+  for (const { nazwa, kod } of plikiTras()) {
+    if (/code:\s*"server\.eventNotFound"/.test(kod)) {
+      winne.push(nazwa);
+    }
+  }
+
+  assert.deepEqual(
+    winne,
+    [],
+    "odpowiedz wpisana z palca zamiast brakTurnieju(res): " + winne.join(", "),
+  );
+});
+
+test("kod bledu i zdanie stoja w JEDNYM pliku", () => {
+  const lib = czytaj(KORZEN, "server", "lib", "eventResponses.js");
+
+  assert.match(lib, /error: "Nie znaleziono turnieju\.",/);
+  assert.match(lib, /code: "server\.eventNotFound",/);
+  assert.match(lib, /export function brakTurnieju/);
+
+  // Kod musi istniec w slowniku, bo front tlumaczy wlasnie po nim.
+  const slownik = czytaj(KORZEN, "web", "src", "i18n", "pl.js");
+
+  assert.match(
+    slownik,
+    /"server\.eventNotFound":/,
+    "front nie ma napisu dla tego kodu - pokaze surowe zdanie z API",
+  );
 });

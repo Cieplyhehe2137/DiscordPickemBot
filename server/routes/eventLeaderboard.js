@@ -16,6 +16,7 @@
 
 import { createLeaderboardCache } from "../lib/leaderboardCache.js";
 import { loadLeaderboardData } from "../lib/leaderboardData.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 export function registerEventLeaderboardRoutes(
   app,
@@ -43,10 +44,7 @@ export function registerEventLeaderboardRoutes(
       const dane = await rankingi.get(slug);
 
       if (!dane) {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       const { wszystkie, skutecznosc, zarobione, uczestnicy, meczow, tlum } =

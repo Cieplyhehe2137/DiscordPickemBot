@@ -9,6 +9,7 @@ import { buildMatchDifficulty } from "../lib/matchDifficulty.js";
 import { loadPlayerProfileRows } from "../lib/playerProfileQueries.js";
 import { buildPhasePoints } from "../lib/phasePoints.js";
 import { topPercent } from "../lib/topPercent.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 // Profil gracza w evencie: punkty, skutecznosc, serie, rekordy, porownanie
 // z reszta stawki i historia typow.
@@ -57,10 +58,7 @@ export function registerPlayerProfileRoutes(
       } = await loadPlayerProfileRows({ pool, slug, userId });
 
       if (!event) {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       // Dopiero gdy profilu nie ma - nie ma po co odpytywac osmiu tabel faz

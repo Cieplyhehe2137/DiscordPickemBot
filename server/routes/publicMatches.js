@@ -2,6 +2,8 @@
 //
 // Dostepne bez logowania - to sa strony, ktore ludzie wrzucaja linkiem.
 
+import { brakTurnieju } from "../lib/eventResponses.js";
+
 export function registerPublicMatchRoutes(
   app,
   {
@@ -111,10 +113,7 @@ export function registerPublicMatchRoutes(
       ]);
 
       if (!event) {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       const gate = await assertPredictionsAllowed({

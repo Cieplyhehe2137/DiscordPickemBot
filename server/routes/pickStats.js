@@ -16,6 +16,7 @@
 
 import { policzStatystykiTypow } from "../lib/pickStats.js";
 import { teamKey } from "../lib/teamLogos.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 export function registerPickStatsRoutes(app, { pool, requireGuildAdmin }) {
   /**
@@ -56,10 +57,7 @@ export function registerPickStatsRoutes(app, { pool, requireGuildAdmin }) {
         );
 
         if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+          return brakTurnieju(res);
         }
 
         const eventId = event.id;
