@@ -134,3 +134,31 @@ export function poOdznaczeniu({ faza, grupa, nazwa, wartosci }) {
 
   return nowe;
 }
+
+/**
+ * Zapisane nazwy, dla ktorych nie ma juz druzyny w rosterze turnieju.
+ *
+ * SKAD SIE TO WZIELO. Kafelki w panelu rysuje roster, a zaznaczenie bierze
+ * sie z zapisanych NAZW. Gdy nazwa nie ma swojego kafelka, liczy sie do
+ * licznika i do limitu, ale nie da sie jej odznaczyc - nie ma czego kliknac.
+ * Panel pokazywal "2/2" przy jednym zaznaczonym kafelku, a kategoria
+ * zostawala pelna na zawsze.
+ *
+ * Zmierzone na produkcji: 76 takich nazw. Swiss Stage 1 w PGL Major
+ * Singapore ma zapisane "Ninjas in Pyjamas, FlyQuest", a FlyQuest nie ma juz
+ * w rosterze. Trzy turnieje maja roster PUSTY, bo ponowny import czysci go
+ * kaskada - tam spoza rosteru jest kazda zapisana nazwa.
+ *
+ * Porownanie po samej nazwie, bo tylko nazwy sa zapisane w wyniku fazy -
+ * `swiss_results` trzyma liste nazw, nie identyfikatorow druzyn.
+ */
+export function nazwySpozaRosteru({ wybrane = [], teams = [] } = {}) {
+  const wRosterze = new Set(
+    (teams || []).filter(Boolean).map((team) => String(team.name)),
+  );
+
+  return (wybrane || [])
+    .filter(Boolean)
+    .map(String)
+    .filter((nazwa) => !wRosterze.has(nazwa));
+}

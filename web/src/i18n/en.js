@@ -1528,7 +1528,8 @@ const en = {
   "scoringHistory.cologne.seriesWinnerOnly": "correct winner only, without the exact score",
   // Uczciwosc wobec czytajacego: tych stawek nie ma w zadnym commicie
   // ani wpisie. Sa wyprowadzone z bazy, wiec strona ma to powiedziec.
-  "scoringHistory.reconstructed": "These rates are reconstructed from the points awarded, not copied from a rulebook of the time — no such record exists. They match to the point on 6378 of 6424 match picks and 6224 of 6274 map picks; the rest are rows later recounted under the new rule.",
+  "scoringHistory.cologne.reconstructed": "These rates are reconstructed from the points awarded, not copied from a rulebook of the time — no such record exists. They match to the point on 6378 of 6424 match picks and 6224 of 6274 map picks; the rest are rows later recounted under the new rule.",
+  "scoringHistory.beforeBonuses.note": "These three rewards were added after those tournaments had been settled, so they never counted there. The data shows it: a match pick paid only 0 or 2 points — never 3, which is what a correct winner with the exact score pays today. No tournament has been settled with these bonuses yet.",
 
   // --- Ranking - ile typow za wynikiem -------------------------------------
   // Tabela pokazywala, SKAD wziely sie punkty (Swiss 40, Playoffs 8,

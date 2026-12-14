@@ -1534,7 +1534,8 @@ const de = {
   "scoringHistory.cologne.seriesWinnerOnly": "nur der richtige Sieger, ohne exaktes Ergebnis",
   // Uczciwosc wobec czytajacego: tych stawek nie ma w zadnym commicie
   // ani wpisie. Sa wyprowadzone z bazy, wiec strona ma to powiedziec.
-  "scoringHistory.reconstructed": "Diese Sätze sind aus den vergebenen Punkten rekonstruiert, nicht aus einem damaligen Regelwerk übernommen — ein solches gibt es nicht. Sie stimmen punktgenau bei 6378 von 6424 Spiel-Tipps und 6224 von 6274 Map-Tipps; der Rest sind später nach der neuen Regel neu berechnete Zeilen.",
+  "scoringHistory.cologne.reconstructed": "Diese Sätze sind aus den vergebenen Punkten rekonstruiert, nicht aus einem damaligen Regelwerk übernommen — ein solches gibt es nicht. Sie stimmen punktgenau bei 6378 von 6424 Spiel-Tipps und 6224 von 6274 Map-Tipps; der Rest sind später nach der neuen Regel neu berechnete Zeilen.",
+  "scoringHistory.beforeBonuses.note": "Diese drei Belohnungen kamen erst nach der Abrechnung dieser Turniere dazu und wurden dort nie gezählt. Die Daten zeigen es: Ein Spiel-Tipp brachte dort nur 0 oder 2 Punkte — nie 3, so viel gibt heute ein richtiger Sieger mit exaktem Ergebnis. Mit diesen Boni wurde noch kein Turnier abgerechnet.",
 
   // --- Ranking - ile typow za wynikiem -------------------------------------
   // Tabela pokazywala, SKAD wziely sie punkty (Swiss 40, Playoffs 8,

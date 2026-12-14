@@ -55,6 +55,8 @@ const plAdmin = {
   "admin.results.pickHigherFirst": "Najpierw zaznacz tę drużynę w kategorii „{group}”.",
   "admin.results.thirdNotWinner": "Zwycięzca nie może zajmować trzeciego miejsca.",
   "admin.results.groupFull": "Ta kategoria jest pełna. Odznacz którąś drużynę, żeby wybrać inną.",
+  "admin.results.outsideRoster": "Ta drużyna jest zapisana w wyniku, ale nie ma jej już w rosterze turnieju. Kliknij, żeby ją usunąć.",
+  "admin.results.outsideRosterCount": "Nazwy spoza rosteru: {count}. Liczą się do limitu — kliknij ⚠, żeby usunąć.",
   "admin.results.recalcDone": "Punkty przeliczone, ranking odświeżony.",
   "admin.results.recalcError": "Nie udało się przeliczyć punktów.",
   "admin.results.save": "Zapisz wyniki fazy",

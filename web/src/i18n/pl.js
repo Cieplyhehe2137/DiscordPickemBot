@@ -1639,7 +1639,8 @@ const pl = {
   "scoringHistory.cologne.seriesWinnerOnly": "sam trafiony zwycięzca, bez dokładnego wyniku",
   // Uczciwosc wobec czytajacego: tych stawek nie ma w zadnym commicie
   // ani wpisie. Sa wyprowadzone z bazy, wiec strona ma to powiedziec.
-  "scoringHistory.reconstructed": "Te stawki są odtworzone z naliczonych punktów, a nie spisane z ówczesnego regulaminu — takiego zapisu nie ma. Zgadzają się co do punktu na 6378 z 6424 typów na mecze i 6224 z 6274 typów na mapy; pozostałe to wiersze przeliczone później już nową regułą.",
+  "scoringHistory.cologne.reconstructed": "Te stawki są odtworzone z naliczonych punktów, a nie spisane z ówczesnego regulaminu — takiego zapisu nie ma. Zgadzają się co do punktu na 6378 z 6424 typów na mecze i 6224 z 6274 typów na mapy; pozostałe to wiersze przeliczone później już nową regułą.",
+  "scoringHistory.beforeBonuses.note": "Te trzy nagrody dodano już po rozliczeniu tych turniejów, więc nigdy się w nich nie policzyły. Widać to w danych: typ na serię dostawał tam wyłącznie 0 albo 2 punkty — ani razu 3, a tyle daje dziś trafiony zwycięzca z dokładnym wynikiem. Żaden turniej nie został jeszcze rozliczony z tymi bonusami.",
 
   // --- Ranking - ile typow za wynikiem -------------------------------------
   // Tabela pokazywala, SKAD wziely sie punkty (Swiss 40, Playoffs 8,
