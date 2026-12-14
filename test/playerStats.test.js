@@ -99,6 +99,46 @@ test("percentageNumber oddaje liczbe, a przy braku danych zero", () => {
   assert.equal(percentageNumber(1, 3), (1 / 3) * 100);
 });
 
+test("topPercent zaokragla W GORE, bo to prog, a nie pomiar", () => {
+  const { topPercent } = require("../utils/playerStats");
+
+  // "TOP 5,35%" znaczy: miesci sie w najlepszych SZESCIU procentach.
+  // Zwykle zaokraglenie zanizaloby do pieciu, a ucinanie ulamka - do pieciu
+  // przy 5,9%. To jedyny powod, dla ktorego stoi tu ceil, a nie round.
+  assert.equal(topPercent(107, 2000), 6, "5,35% to szosty procent");
+  assert.equal(topPercent(50, 1000), 5, "rowne 5% zostaje piatym");
+  assert.equal(topPercent(51, 1000), 6);
+});
+
+test("topPercent nie oddaje zera zwyciezcy stawki", () => {
+  const { topPercent } = require("../utils/playerStats");
+
+  // Pierwszy z pieciuset to 0,2% - bez podlogi wyszloby "TOP 0%", co
+  // wyglada na usterke, a nie na najlepszy mozliwy wynik.
+  assert.equal(topPercent(1, 500), 1);
+  assert.equal(topPercent(1, 1), 100, "jedyny uczestnik to cala stawka");
+});
+
+test("topPercent przy braku danych oddaje null, nie zero", () => {
+  const { topPercent } = require("../utils/playerStats");
+
+  // Zero w tej skali to NAJLEPSZY wynik, wiec "nie wiadomo" nie moze go
+  // udawac - inaczej gracz bez rozliczonych typow stanalby na szczycie.
+  assert.equal(topPercent(0, 100), null);
+  assert.equal(topPercent(5, 0), null);
+  assert.equal(topPercent(null, 100), null);
+  assert.equal(topPercent(5, null), null);
+  assert.equal(topPercent(-3, 100), null);
+});
+
+test("topPercent nigdy nie przekracza stu", () => {
+  const { topPercent } = require("../utils/playerStats");
+
+  // Ostatni w stawce to dokladnie 100%, nie wiecej.
+  assert.equal(topPercent(200, 200), 100);
+  assert.equal(topPercent(199, 200), 100, "199/200 to 99,5% -> w gore do 100");
+});
+
 /* ============================================================
    2. KTO WYGRAL - PODSTAWA WSZYSTKIEGO
    ============================================================ */

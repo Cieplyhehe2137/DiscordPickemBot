@@ -12,6 +12,34 @@ function percentageNumber(value, total) {
   return (Number(value) / Number(total)) * 100;
 }
 
+/**
+ * Gorny procent stawki: "miesci sie w najlepszych X procentach".
+ *
+ * JEDNA formula na caly projekt. Liczy ja szesc ekranow - profil gracza,
+ * historia startow, klasyfikacja wszech czasow, kariera, "Moje statystyki"
+ * na stronie i ten sam panel u bota - i az piec z nich mialo ja wpisana
+ * u siebie, co do znaku tak samo. Szoste miejsce (trasa my-stats) liczylo
+ * INACZEJ i stad sie wzial ten plik: ten sam gracz widzial "TOP 6%" na
+ * jednym ekranie i "TOP 5,4%" na drugim.
+ *
+ * DWIE DECYZJE, ktore latwo cofnac przez nieuwage:
+ *
+ *   1. ZAOKRAGLENIE W GORE. "TOP 5,35%" znaczy, ze gracz miesci sie
+ *      w najlepszych szesciu procentach, nie w pieciu. Zwykle zaokraglenie
+ *      zaniżaloby, a ucinanie ulamka dawaloby przy pierwszym miejscu zero.
+ *   2. PODLOGA 1. Zwyciezca stawki ma "TOP 1%", nie "TOP 0%" - zero
+ *      wygladaloby na blad, a nie na najlepszy wynik.
+ *
+ * Brak danych oddaje null, nie zero: zero w tej skali to najlepszy mozliwy
+ * wynik, wiec "nie wiadomo" nie moze go udawac. Co z tym zrobic, decyduje
+ * ekran - bot pokazuje myslnik, strony zostawiaja puste.
+ */
+function topPercent(rank, total) {
+  if (!(rank > 0) || !(total > 0)) return null;
+
+  return Math.max(1, Math.ceil((rank / total) * 100));
+}
+
 function winnerSide(a, b) {
   const left = Number(a);
   const right = Number(b);
@@ -735,6 +763,7 @@ function calculatePlayerStyle({
 module.exports = {
   pct,
   percentageNumber,
+  topPercent,
   winnerSide,
   isWinnerCorrect,
   isSeriesExact,
