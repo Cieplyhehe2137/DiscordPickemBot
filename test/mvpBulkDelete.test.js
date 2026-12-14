@@ -134,8 +134,15 @@ async function skasuj(kandydaci, ids, opcje) {
   const fn = await handlerHurtowy(pool);
   const res = fakeRes();
 
+// eventId zostawia w produkcji bramka requireGuildAdmin(guildIdFromEventSlug)
+// i to z niego trasa bierze turniej - patrz server/lib/adminEvent.js. Liczy
+// sie go z tego samego "event", ktore dostaje atrapa bazy, zeby
+// { event: null } dalej znaczylo "nie ma takiego turnieju".
+  const eventId =
+    opcje && "event" in opcje ? (opcje.event?.id ?? null) : EVENT_ID;
+
   await fn(
-    { params: { slug: SLUG }, guildId: GUILD, body: { ids } },
+    { params: { slug: SLUG }, guildId: GUILD, eventId, body: { ids } },
     res,
   );
 

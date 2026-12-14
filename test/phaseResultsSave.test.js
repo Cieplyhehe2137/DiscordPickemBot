@@ -251,11 +251,22 @@ function fakeRes() {
   return res;
 }
 
-async function zapisz(app, sciezka, body, slug = "pgl-major-singapore-2026") {
+// eventId stoi na zadaniu, bo tak dostaje je handler w produkcji: zostawia je
+// bramka requireGuildAdmin(guildIdFromEventSlug), ktora i tak pobrala wiersz
+// turnieju (patrz server/lib/adminEvent.js). Trasa nie pyta juz bazy o ten
+// sam wiersz, wiec podmiana odpowiedzi "SELECT id FROM events" niczego by tu
+// nie zmienila - inny turniej wyraza sie innym eventId.
+async function zapisz(
+  app,
+  sciezka,
+  body,
+  slug = "pgl-major-singapore-2026",
+  eventId = 102,
+) {
   const res = fakeRes();
 
   await app.trasy.get(`POST ${sciezka}`)(
-    { params: { slug }, body, guildId: GUILD, query: {} },
+    { params: { slug }, body, guildId: GUILD, eventId, query: {} },
     res,
   );
 
@@ -414,21 +425,15 @@ test("Play-In na starym kluczu ODMAWIA, zamiast skasowac wynik poprzedniego turn
 
   await zapisz(app, SCIEZKA.playin, { teams: ["Vitality"] });
 
-  // Drugi turniej tego samego serwera: trasa czyta event po slugu, wiec
-  // podmieniamy odpowiedz bazy na inne id.
-  const oryginalnyQuery = pool.query;
-
-  pool.query = async (sql, params) => {
-    if (/^\s*SELECT id FROM events/.test(String(sql))) return [[{ id: 103 }], []];
-
-    return oryginalnyQuery(sql, params);
-  };
-
+  // Drugi turniej tego samego serwera - czyli inne eventId na zadaniu.
+  // Trasa nie pyta juz bazy o wiersz turnieju, wiec podmiana odpowiedzi
+  // "SELECT id FROM events" niczego by tu nie zmienila.
   const drugi = await zapisz(
     app,
     SCIEZKA.playin,
     { teams: ["FURIA"] },
     "inny-turniej",
+    103,
   );
 
   assert.equal(drugi.kod, 500);
@@ -446,19 +451,15 @@ test("po migracji 0015 drugi turniej Play-In zapisuje sie normalnie", async () =
 
   await zapisz(app, SCIEZKA.playin, { teams: ["Vitality"] });
 
-  const oryginalnyQuery = pool.query;
-
-  pool.query = async (sql, params) => {
-    if (/^\s*SELECT id FROM events/.test(String(sql))) return [[{ id: 103 }], []];
-
-    return oryginalnyQuery(sql, params);
-  };
-
+  // Drugi turniej tego samego serwera - czyli inne eventId na zadaniu.
+  // Trasa nie pyta juz bazy o wiersz turnieju, wiec podmiana odpowiedzi
+  // "SELECT id FROM events" niczego by tu nie zmienila.
   const drugi = await zapisz(
     app,
     SCIEZKA.playin,
     { teams: ["FURIA"] },
     "inny-turniej",
+    103,
   );
 
   assert.equal(drugi.kod, 200);

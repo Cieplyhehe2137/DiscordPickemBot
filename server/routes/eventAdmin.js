@@ -21,6 +21,8 @@
 // wtedy "ID 42").
 //
 // Zwraca { candidate } albo { blad } z gotowym komunikatem.
+import { brakTurnieju } from "../lib/adminEvent.js";
+
 async function sprawdzKandydataDoUsuniecia(pool, guildId, eventId, candidateId) {
   // Kandydat musi nalezec do TEGO turnieju - inaczej wystarczyloby znac id,
   // zeby skasowac kandydata z cudzego eventu na wlasnym serwerze.
@@ -261,19 +263,14 @@ export function registerEventAdminRoutes(
     requireGuildAdmin(guildIdFromEventSlug),
     async (req, res) => {
       try {
-        const { slug } = req.params;
         const { guildId } = req;
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         const [candidates] = await pool.query(
@@ -313,7 +310,6 @@ export function registerEventAdminRoutes(
     requireGuildAdmin(guildIdFromEventSlug),
     async (req, res) => {
       try {
-        const { slug } = req.params;
         const { guildId } = req;
         const { entries } = req.body;
 
@@ -338,16 +334,12 @@ export function registerEventAdminRoutes(
           });
         }
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         await runInTransaction(pool, async (conn) => {
@@ -398,7 +390,6 @@ export function registerEventAdminRoutes(
     requireGuildAdmin(guildIdFromEventSlug),
     async (req, res) => {
       try {
-        const { slug } = req.params;
         const { guildId } = req;
         const candidateId = Number(req.params.candidateId);
 
@@ -411,16 +402,12 @@ export function registerEventAdminRoutes(
             });
         }
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         const ocena = await sprawdzKandydataDoUsuniecia(
@@ -470,7 +457,6 @@ export function registerEventAdminRoutes(
     requireGuildAdmin(guildIdFromEventSlug),
     async (req, res) => {
       try {
-        const { slug } = req.params;
         const { guildId } = req;
         const { ids } = req.body ?? {};
 
@@ -504,16 +490,12 @@ export function registerEventAdminRoutes(
             });
         }
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         const doUsuniecia = [];
@@ -579,7 +561,6 @@ export function registerEventAdminRoutes(
     requireGuildAdmin(guildIdFromEventSlug),
     async (req, res) => {
       try {
-        const { slug } = req.params;
         const { guildId } = req;
         const candidateId = Number(req.body.candidateId);
 
@@ -590,16 +571,12 @@ export function registerEventAdminRoutes(
           });
         }
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         await pool.query(

@@ -10,6 +10,8 @@
 // samymi nazwami, ktorych uzywal app.js - przeniesiony kod jest niezmieniony
 // poza wcieciem.
 
+import { brakTurnieju } from "../lib/adminEvent.js";
+
 export function registerPhaseResultRoutes(
   app,
   {
@@ -95,7 +97,7 @@ export function registerPhaseResultRoutes(
     requireGuildAdmin(guildIdFromEventSlug),
     async (req, res) => {
       try {
-        const { slug, stage } = req.params;
+        const { stage } = req.params;
         const { guildId } = req;
 
         if (!SWISS_STAGES.includes(stage)) {
@@ -105,16 +107,12 @@ export function registerPhaseResultRoutes(
           });
         }
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         const current = await getCurrentSwissResults(
@@ -145,7 +143,7 @@ export function registerPhaseResultRoutes(
     requireGuildAdmin(guildIdFromEventSlug),
     async (req, res) => {
       try {
-        const { slug, stage } = req.params;
+        const { stage } = req.params;
         const { guildId } = req;
 
         if (!SWISS_STAGES.includes(stage)) {
@@ -167,16 +165,12 @@ export function registerPhaseResultRoutes(
 
         const all = [...x3_0, ...x0_3, ...advancing];
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         // Limity wyniku biorą się z konfiguracji tego eventu (maksimum,
@@ -244,19 +238,14 @@ export function registerPhaseResultRoutes(
     requireGuildAdmin(guildIdFromEventSlug),
     async (req, res) => {
       try {
-        const { slug } = req.params;
         const { guildId } = req;
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         const current = await getCurrentPlayoffs(pool, guildId, event.id);
@@ -283,7 +272,6 @@ export function registerPhaseResultRoutes(
     requireGuildAdmin(guildIdFromEventSlug),
     async (req, res) => {
       try {
-        const { slug } = req.params;
         const { guildId } = req;
 
         const semifinalists = Array.isArray(req.body.semifinalists)
@@ -325,16 +313,12 @@ export function registerPhaseResultRoutes(
           ...(third ? [third] : []),
         ];
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         // Limity wyniku z konfiguracji tego eventu (maksimum, bo wynik
@@ -414,19 +398,14 @@ export function registerPhaseResultRoutes(
     requireGuildAdmin(guildIdFromEventSlug),
     async (req, res) => {
       try {
-        const { slug } = req.params;
         const { guildId } = req;
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         const current = await getCurrentDoubleElimResults(
@@ -452,7 +431,6 @@ export function registerPhaseResultRoutes(
     requireGuildAdmin(guildIdFromEventSlug),
     async (req, res) => {
       try {
-        const { slug } = req.params;
         const { guildId } = req;
 
         const upperFinalA = Array.isArray(req.body.upperFinalA)
@@ -504,16 +482,12 @@ export function registerPhaseResultRoutes(
             });
         }
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         // Limity wyniku z konfiguracji tego eventu (maksimum, bo wynik
@@ -591,19 +565,14 @@ export function registerPhaseResultRoutes(
     requireGuildAdmin(guildIdFromEventSlug),
     async (req, res) => {
       try {
-        const { slug } = req.params;
         const { guildId } = req;
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         const current = await getCurrentPlayinResults(pool, guildId, event.id);
@@ -625,23 +594,18 @@ export function registerPhaseResultRoutes(
     requireGuildAdmin(guildIdFromEventSlug),
     async (req, res) => {
       try {
-        const { slug } = req.params;
         const { guildId } = req;
 
         const teams = Array.isArray(req.body.teams)
           ? Array.from(new Set(req.body.teams.map(String)))
           : [];
 
-        const [[event]] = await pool.query(
-          "SELECT id FROM events WHERE guild_id = ? AND slug = ? LIMIT 1",
-          [guildId, slug],
-        );
+        // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
+        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        const event = { id: req.eventId };
 
-        if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+        if (!event.id) {
+          return brakTurnieju(res);
         }
 
         // Limity wyniku z konfiguracji tego eventu (maksimum, bo wynik

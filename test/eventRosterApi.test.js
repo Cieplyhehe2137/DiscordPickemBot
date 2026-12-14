@@ -184,8 +184,12 @@ async function trasy(pool) {
   return zlapane;
 }
 
-function zadanie(body) {
-  return { params: { slug: SLUG }, guildId: GUILD, body };
+// Zadanie takie, jakie dostaje handler W PRODUKCJI: z eventId, ktore zostawila
+// bramka requireGuildAdmin(guildIdFromEventSlug) - patrz server/app.js. Trasa
+// nie pobiera juz tego wiersza drugi raz, wiec "nie ma takiego turnieju"
+// wyraza sie tutaj przez eventId: null, a nie przez pusta odpowiedz z bazy.
+function zadanie(body, { eventId = EVENT_ID } = {}) {
+  return { params: { slug: SLUG }, guildId: GUILD, eventId, body };
 }
 
 /* === ODCZYT ============================================================== */
@@ -327,7 +331,7 @@ test("odczyt nieistniejacego turnieju to 404, a nie puste dane", async () => {
   const { get } = await trasy(pool);
   const res = fakeRes();
 
-  await get(zadanie(), res);
+  await get(zadanie(undefined, { eventId: null }), res);
 
   assert.equal(res.zapis.kod, 404);
   assert.equal(res.zapis.tresc.code, "server.eventNotFound");
@@ -471,7 +475,7 @@ test("zapis do nieistniejacego turnieju to 404", async () => {
   const { put } = await trasy(pool);
   const res = fakeRes();
 
-  await put(zadanie({ teamIds: [5] }), res);
+  await put(zadanie({ teamIds: [5] }, { eventId: null }), res);
 
   assert.equal(res.zapis.kod, 404);
   assert.equal(res.zapis.tresc.code, "server.eventNotFound");

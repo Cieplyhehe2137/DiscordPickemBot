@@ -429,11 +429,28 @@ const { resolveMatchPredictionState, checkPickemGate } = createPredictionGate({
   toWebMessage,
   pickemPanelPhase: PICKEM_PANEL_PHASE,
 });
+// Bramka uprawnien pobiera ten wiersz i tak, zeby poznac gildie turnieju.
+// Dlatego bierze od razu takze JEGO ID i zostawia je na req: trasy pod ta
+// bramka potrzebuja dokladnie tego samego wiersza i kazda pobierala go
+// drugim zapytaniem - w 19 miejscach to samo
+// "SELECT id FROM events WHERE guild_id = ? AND slug = ?".
+//
+// Blok 404 pod tamtym drugim zapytaniem byl przy tym NIEOSIAGALNY: guild_id
+// bralo sie z tego samego wiersza, wiec warunek "guild_id = ? AND slug = ?"
+// zawsze trafial. Nieistniejacy slug zatrzymuje sie wyzej - na tej bramce,
+// ktora oddaje 404 server.notFound (patrz lib/permissions.js).
+//
+// req.eventId stoi tylko pod ta bramka. Trasa, ktora bierze gildie skadinad
+// (np. z req.params.guildId w guildEvents.js), MUSI sprawdzic slug sama,
+// bo tam gildia i turniej moga do siebie nie pasowac.
 async function guildIdFromEventSlug(req) {
   const [[event]] = await pool.query(
-    "SELECT guild_id FROM events WHERE slug = ? LIMIT 1",
+    "SELECT id, guild_id FROM events WHERE slug = ? LIMIT 1",
     [req.params.slug],
   );
+
+  req.eventId = event?.id ?? null;
+
   return event?.guild_id || null;
 }
 
