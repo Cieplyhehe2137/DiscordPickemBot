@@ -428,27 +428,44 @@ module.exports = async function calculateScores(guildId, eventId) {
 
         const scoreRows = [];
 
+        // Stawki TEGO turnieju, nie dzisiejsze.
+        //
+        // Finał dolnej drabinki kosztuje od pewnego momentu 2 pkt zamiast 1
+        // (patrz DOUBLE_ELIM w rules/scoring.js). Czytanie płaskiego
+        // SCORING.* przepisałoby tym samym IEM Kraków 2026 ze 157 pkt na 215
+        // przy każdym ponownym przeliczeniu - bez błędu, bez wpisu w logach,
+        // za to z innym rankingiem niż ten, który gracze widzieli.
+        //
+        // Blokada turniejów zarchiwizowanych wyżej w tym pliku łapie ten
+        // przypadek jako pierwsza, ale ona pilnuje CZY przeliczać, a ta
+        // linia - CZYM. To dwie różne odpowiedzi i tylko druga zostaje
+        // prawdziwa, gdy ktoś kiedyś poluzuje pierwszą.
+        //
+        // Pozostałe fazy czytają SCORING.* wprost, bo ich stawki nigdy się
+        // nie zmieniły. Gdy któraś się zmieni, pójdzie tą samą drogą.
+        const zasady = SCORING.zasadyDlaTurnieju(eventId);
+
         for (const p of preds) {
           let score = 0;
 
           cleanList(p.upper_final_a).forEach((t) => {
             if (cleanList(correct.upper_final_a).includes(t))
-              score += SCORING.DOUBLE_ELIM.CORRECT_PICK;
+              score += zasady.DOUBLE_ELIM.UPPER_FINAL;
           });
 
           cleanList(p.lower_final_a).forEach((t) => {
             if (cleanList(correct.lower_final_a).includes(t))
-              score += SCORING.DOUBLE_ELIM.CORRECT_PICK;
+              score += zasady.DOUBLE_ELIM.LOWER_FINAL;
           });
 
           cleanList(p.upper_final_b).forEach((t) => {
             if (cleanList(correct.upper_final_b).includes(t))
-              score += SCORING.DOUBLE_ELIM.CORRECT_PICK;
+              score += zasady.DOUBLE_ELIM.UPPER_FINAL;
           });
 
           cleanList(p.lower_final_b).forEach((t) => {
             if (cleanList(correct.lower_final_b).includes(t))
-              score += SCORING.DOUBLE_ELIM.CORRECT_PICK;
+              score += zasady.DOUBLE_ELIM.LOWER_FINAL;
           });
 
           scoreRows.push([

@@ -31,6 +31,37 @@
 // tego, co obowiązywało ostatnio, bo to jego turniej jest najświeższy.
 module.exports = [
   {
+    id: "doubleelim-rowne-finaly",
+
+    // Oba finały drabinki podwójnej eliminacji były warte po 1 pkt. Dziś
+    // finał DOLNEJ daje 2 pkt, bo wskazanie go wymaga typu złożonego:
+    // drużyna musi najpierw przegrać, a potem odbić się dolną drabinką.
+    //
+    // To nie jest rekonstrukcja - przełącznik stoi w kodzie
+    // (OSTATNI_TURNIEJ_STARYCH_ZASAD w rules/scoring.js, wartość 102).
+    //
+    // NA LIŚCIE STOI SAM KRAKÓW, choć stare zasady obejmują pięć turniejów.
+    // Reszta nie miała fazy double elimination w ogóle: zmierzone na
+    // produkcji, tylko odczyt - doubleelim_predictions, doubleelim_scores
+    // i doubleelim_results mają wiersze wyłącznie dla turnieju o id 88.
+    // Wpisanie tu turnieju bez tej fazy mówiłoby o stawce, która nigdy
+    // nie naliczyła tam ani jednego punktu.
+    //
+    // CO DOKŁADNIE WYSZŁO W KRAKOWIE przy obu finałach po 1 pkt: 67 osób,
+    // 157 pkt, najlepszy wynik 5 z 8. Trafienia wg slotu - Upper Final A
+    // 29%, Lower Final A 6%, Upper Final B 45%, Lower Final B 37%. To te
+    // 6% są powodem zmiany.
+    events: [{ slug: "iem-krakow-2026", name: "IEM Kraków 2026" }],
+
+    noteKey: "scoringHistory.doubleElimEqualFinals.note",
+
+    // UPPER_FINAL nie ma na liście, bo się nie zmienił - i tak było, i jest
+    // 1 pkt. Przypis mówi wprost, że obie stawki były wtedy równe, więc
+    // wiersz powtarzający dzisiejszą liczbę niczego by nie dodał.
+    changes: [{ path: "DOUBLE_ELIM.LOWER_FINAL", was: 1 }],
+  },
+
+  {
     id: "przed-bonusami",
 
     // Trzy nagrody dodane po tych turniejach: punkt za dokładny wynik serii
