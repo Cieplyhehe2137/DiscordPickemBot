@@ -38,6 +38,46 @@ export function pointsAt(scoring, path) {
     : null;
 }
 
+/**
+ * Stawka, którą rozliczył się KONKRETNY turniej - nie dzisiejsza.
+ *
+ * Po co: wynik fazy pokazuje obok siebie dwie liczby - sumę punktów wziętą
+ * z bazy i dopisek "· X pkt" policzony ze stawki. Dopóki stawki faz się nie
+ * zmieniały, obie zawsze się zgadzały. Od chwili, gdy finał dolnej drabinki
+ * zaczął być wart 2 pkt zamiast 1, strona IEM Kraków 2026 mnożyłaby tamte
+ * trafienia przez 2, a suma obok nadal mówiłaby 157 - czyli dokładnie ten
+ * rozjazd "ekran z inną liczbą punktów niż ranking", o którym mówi nagłówek
+ * tego pliku, tylko rozpięty w czasie.
+ *
+ * Skąd dawna stawka: z tej samej odpowiedzi serwera, co bieżące. Trasa
+ * /api/public/scoring oddaje obok stawek także rules/scoringHistory.js,
+ * a tam każdy nieobowiązujący już regulamin wymienia turnieje po slugu i
+ * stawki, które były inne. Nic nie trzeba dopytywać.
+ *
+ * Dopasowanie po ŚCIEŻCE, nie po samym turnieju: Kraków stoi w dwóch
+ * regulaminach naraz (bonusy i ta stawka), więc pierwszy wpis z jego slugiem
+ * nie musi być tym, który mówi o pytanej pozycji.
+ */
+export function pointsForEvent(scoring, history, eventSlug, path) {
+  if (eventSlug) {
+    for (const regulamin of history || []) {
+      const dotyczy = (regulamin.events || []).some(
+        (e) => e.slug === eventSlug,
+      );
+
+      if (!dotyczy) continue;
+
+      const zmiana = (regulamin.changes || []).find((z) => z.path === path);
+
+      // Zero jest prawdziwą dawną stawką (tak stały bonusy przed zmianą),
+      // więc sprawdzamy ISTNIENIE wiersza, a nie jego prawdziwość.
+      if (zmiana && typeof zmiana.was === "number") return zmiana.was;
+    }
+  }
+
+  return pointsAt(scoring, path);
+}
+
 // Tabela zasad w kolejności, w jakiej gracz je spotyka: najpierw mecze, które
 // są w każdym turnieju, potem fazy, które zależą od formatu.
 //
@@ -195,9 +235,19 @@ export const SECTIONS = [
 
     rows: [
       {
-        path: "DOUBLE_ELIM.CORRECT_PICK",
-        labelKey: "scoring.anyCorrect.label",
+        path: "DOUBLE_ELIM.UPPER_FINAL",
+        labelKey: "scoring.doubleElimUpper.label",
         hintKey: null,
+      },
+
+      // Dwa wiersze zamiast jednego „każdy trafiony typ", bo stawki przestały
+      // być równe. Jeden wiersz pokazywałby teraz jedną z dwóch liczb i to
+      // właśnie jest rozjazd „strona mówi inaczej niż ranking".
+      {
+        path: "DOUBLE_ELIM.LOWER_FINAL",
+        labelKey: "scoring.doubleElimLower.label",
+        hintKey: "scoring.doubleElimLower.hint",
+        noteKey: "scoring.doubleElimLower.note",
       },
     ],
   },

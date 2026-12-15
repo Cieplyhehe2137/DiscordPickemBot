@@ -375,7 +375,10 @@ const de = {
   "scoring.thirdPlace.label": "Sieger des Spiels um Platz 3",
   "scoring.thirdPlace.hint": "Nur in einem Turnier, in dem der Veranstalter ein offizielles Ergebnis für dieses Spiel eingetragen hat.",
   "scoring.doubleElim.lead": "Vier Tipps pro Phase: Upper Final A, Lower Final A, Upper Final B und Lower Final B.",
-  "scoring.anyCorrect.label": "Jeder richtige Tipp",
+  "scoring.doubleElimUpper.label": "Richtiger Finalist der oberen Runde",
+  "scoring.doubleElimLower.label": "Richtiger Finalist der unteren Runde",
+  "scoring.doubleElimLower.hint": "Mehr wert, weil es ein zusammengesetzter Tipp ist: Das Team muss zuerst verlieren und dann in der unteren Runde gewinnen. Bei der IEM Kraków 2026 wurden Finalisten der oberen Runde in 29–45% der Tipps richtig genannt, die der unteren Runde nur in 6%.",
+  "scoring.doubleElimLower.note": "Neu ab dem 15. Dezember 2026. Turniere, die an diesem Tag bereits liefen oder beendet waren, werteten beide Finals gleich - ihre Punkte haben sich nicht geändert.",
   "scoring.mvp.title": "MVP",
   "scoring.mvp.lead": "Ein Tipp für das gesamte Turnier.",
   "scoring.mvpCorrect.label": "Richtiger Turnier-MVP",
@@ -1535,6 +1538,7 @@ const de = {
   // Uczciwosc wobec czytajacego: tych stawek nie ma w zadnym commicie
   // ani wpisie. Sa wyprowadzone z bazy, wiec strona ma to powiedziec.
   "scoringHistory.cologne.reconstructed": "Diese Sätze sind aus den vergebenen Punkten rekonstruiert, nicht aus einem damaligen Regelwerk übernommen — ein solches gibt es nicht. Sie stimmen punktgenau bei 6378 von 6424 Spiel-Tipps und 6224 von 6274 Map-Tipps; der Rest sind später nach der neuen Regel neu berechnete Zeilen.",
+  "scoringHistory.doubleElimEqualFinals.note": "Beide Finals der Runden waren damals gleich viel wert, obwohl Finalisten der unteren Runde um ein Vielfaches seltener richtig getippt wurden. Es ist das einzige Turnier, in dem diese Phase überhaupt gewertet wurde — 67 Teilnehmende und 157 Punkte, bestes Ergebnis 5 von 8.",
   "scoringHistory.beforeBonuses.note": "Diese drei Belohnungen kamen erst nach der Abrechnung dieser Turniere dazu und wurden dort nie gezählt. Die Daten zeigen es: Ein Spiel-Tipp brachte dort nur 0 oder 2 Punkte — nie 3, so viel gibt heute ein richtiger Sieger mit exaktem Ergebnis. Mit diesen Boni wurde noch kein Turnier abgerechnet.",
 
   // --- Ranking - ile typow za wynikiem -------------------------------------

@@ -393,7 +393,18 @@ test("regulamin na stronie mowi, ze bonusy nie licza sie wszedzie", async () => 
     SECTIONS.flatMap((sekcja) => sekcja.rows).map((z) => [z.path, z]),
   );
 
-  for (const sciezka of ["MATCH.EXACT_SERIES", "MAP.WINNER", "MAP.ORDER"]) {
+  for (const sciezka of [
+    "MATCH.EXACT_SERIES",
+    "MAP.WINNER",
+    "MAP.ORDER",
+
+    // Czwarta stawka, ktora nie obowiazuje wszedzie, i jedyna NIE bedaca
+    // bonusem: finał dolnej drabinki kosztuje 2 pkt zamiast 1 dopiero od
+    // turniejow nowszych niz IEM Krakow 2026. Tamten rozliczyl sie przy obu
+    // finalach po 1 pkt, wiec bez przypisu tabela mowilaby o jego wyniku
+    // nieprawde - a to jedyny turniej, w ktorym ta faza w ogole dala punkty.
+    "DOUBLE_ELIM.LOWER_FINAL",
+  ]) {
     assert.ok(
       wiersze.get(sciezka)?.noteKey,
       `${sciezka} stoi na stronie bez przypisu, od kiedy obowiazuje`,
@@ -419,9 +430,20 @@ test("przypis stoi TYLKO przy stawkach wprowadzonych pozniej", async () => {
     .map((z) => z.path)
     .sort();
 
+  // DWIE ROZNE DATY, jeden prog turniejowy. Bonusy weszly 7 grudnia 2026,
+  // podwyzka za finał dolnej drabinki 15 grudnia 2026 - ale obie obowiazuja
+  // od turniejow nowszych niz OSTATNI_TURNIEJ_STARYCH_ZASAD, bo przez te
+  // osiem dni nie zalozono zadnego turnieju. Dlatego kazda z tych stawek ma
+  // WLASNY przypis z wlasna data, a nie jeden wspolny: wspolny musialby
+  // podac jedna date i dla drugiej stawki byłby nieprawdziwy.
   assert.deepEqual(
     zPrzypisem,
-    ["MAP.ORDER", "MAP.WINNER", "MATCH.EXACT_SERIES"],
-    "przypis o dacie stoi przy innych stawkach niz te trzy",
+    [
+      "DOUBLE_ELIM.LOWER_FINAL",
+      "MAP.ORDER",
+      "MAP.WINNER",
+      "MATCH.EXACT_SERIES",
+    ],
+    "przypis o dacie stoi przy innej stawce niz te cztery",
   );
 });

@@ -79,7 +79,39 @@ const STAWKI = {
   },
 
   DOUBLE_ELIM: {
-    CORRECT_PICK: 1,
+    // Finał GÓRNEJ drabinki: drużyna, która wygra dwa mecze z rzędu.
+    UPPER_FINAL: 1,
+
+    // Finał DOLNEJ drabinki wart WIĘCEJ, bo to typ złożony: trzeba wskazać
+    // drużynę, która najpierw przegra, a potem odbije się dolną drabinką.
+    //
+    // ZMIERZONE NA IEM KRAKÓW 2026 (jedyny turniej, w którym ta faza się
+    // rozliczyła - 67 typujących, tylko odczyt). Trafienia wg slotu, przy
+    // 134 szansach na slot:
+    //
+    //   Upper Final A   29%        Lower Final A    6%
+    //   Upper Final B   45%        Lower Final B   37%
+    //
+    // Lower Final A trafiono 8 razy na 134. Dlaczego akurat on: 56 z 67 osób
+    // (84%) wstawiło FURIĘ do górnego finału, a FURIA przegrała otwarcie
+    // 0:2 z FUT Esports i doszła do finału DOLNEJ drabinki. Slot, który to
+    // wyłapywał, płacił dokładnie tyle samo, co slot trafiany przez połowę
+    // stawki.
+    //
+    // DLACZEGO NIE JEDNOLITA PODWYŻKA. Pomnożenie obu stawek przez tę samą
+    // liczbę jest czystym przeskalowaniem: korelacja rang z dotychczasową
+    // kolejnością wynosi 1,000, żadna z 67 osób nie zmienia pozycji, a
+    // rozrzut względny (odchylenie / średnia) zostaje co do trzeciego
+    // miejsca po przecinku - 0,433. Rośnie tylko waga fazy w turnieju.
+    //
+    // 1/2 przestawia 42 z 67 osób i podnosi rozrzut względny z 0,433 na
+    // 0,468, a sumę fazy ze 157 na 215 pkt (2,0% -> 2,7% punktów turnieju).
+    // Wyżej nie, celowo: typ fazowy pokrywa się z punktami tej samej osoby
+    // za pojedyncze mecze tej samej fazy tylko w 0,32 (korelacja rang, 79
+    // osób), więc dokładanie mu wagi robi turniej mniej sprawiedliwym, nie
+    // bardziej. Warianty 1/3, 2/3 i 2/5 też policzone - rozrzut rośnie
+    // dalej, ale razem z nim waga czegoś słabo powiązanego z umiejętnością.
+    LOWER_FINAL: 2,
   },
 
   PLAY_IN: {
@@ -87,16 +119,28 @@ const STAWKI = {
   },
 };
 
-// Stawki sprzed bonusów: wszystko to samo, tylko trzy nowe nagrody na zero.
+// Stawki, którymi rozliczyły się turnieje do OSTATNI_TURNIEJ_STARYCH_ZASAD.
 //
-// Wyzerowane, a nie usunięte, bo dzięki temu obie wersje mają IDENTYCZNY
-// kształt. Kod liczący punkty nie musi pytać "czy ten turniej ma bonusy" -
-// dodaje zero i wychodzi mu to, co wychodziło zawsze. Gałąź `if` w liczeniu
-// punktów to miejsce, w którym dwie wersje regulaminu cicho się rozjeżdżają.
-const STAWKI_BEZ_BONUSOW = {
+// Dwie zmiany, nie jedna: trzy nowe nagrody przy meczach i mapach (wtedy na
+// zero) ORAZ wyższa stawka za finał dolnej drabinki (wtedy równa górnej).
+// Dlatego ten obiekt nie nazywa się już "bez bonusów" - podwyżka za dolny
+// finał bonusem nie jest, tylko przeważeniem slotu, który okazał się
+// pięciokrotnie trudniejszy od sąsiedniego.
+//
+// Stawki wyzerowane i nadpisane, a nie usunięte, bo dzięki temu obie wersje
+// mają IDENTYCZNY kształt. Kod liczący punkty nie musi pytać "czy ten turniej
+// ma bonusy" - dodaje zero i wychodzi mu to, co wychodziło zawsze. Gałąź `if`
+// w liczeniu punktów to miejsce, w którym dwie wersje regulaminu cicho się
+// rozjeżdżają.
+const STAWKI_STARYCH_ZASAD = {
   ...STAWKI,
   MATCH: { ...STAWKI.MATCH, EXACT_SERIES: 0 },
   MAP: { ...STAWKI.MAP, WINNER: 0, ORDER: 0 },
+
+  // IEM Kraków 2026 naliczył 157 pkt przy obu finałach po 1 pkt. Ta linia
+  // jest jedynym powodem, dla którego ponowne przeliczenie tamtego turnieju
+  // nadal daje 157, a nie 215.
+  DOUBLE_ELIM: { ...STAWKI.DOUBLE_ELIM, LOWER_FINAL: 1 },
 };
 
 /**
@@ -113,7 +157,7 @@ function zasadyDlaTurnieju(eventId) {
   const id = Number(eventId);
 
   if (!Number.isInteger(id) || id <= OSTATNI_TURNIEJ_STARYCH_ZASAD) {
-    return STAWKI_BEZ_BONUSOW;
+    return STAWKI_STARYCH_ZASAD;
   }
 
   return STAWKI;
@@ -122,7 +166,7 @@ function zasadyDlaTurnieju(eventId) {
 // Rozsypane, żeby `SCORING.MATCH.WINNER` działało tak jak dotąd - ten moduł
 // jest czytany w kilku miejscach i żadne nie musi wiedzieć o wersjach.
 //
-// STAWKI_BEZ_BONUSOW NIE WYCHODZI stąd jako osobny obiekt, choć kusi.
+// STAWKI_STARYCH_ZASAD NIE WYCHODZI stąd jako osobny obiekt, choć kusi.
 // test/scoringContract.js chodzi po wszystkich kluczach tego modułu i
 // wymaga, żeby każda stawka miała swój wiersz na stronie - drugi komplet
 // stawek w eksporcie wyglądałby dla niego jak drugi regulamin do pokazania.

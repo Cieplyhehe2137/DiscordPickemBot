@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { getPhaseResults, getScoring } from "../lib/api.js";
-import { pointsAt } from "../lib/scoring.js";
+import { pointsForEvent } from "../lib/scoring.js";
 import { markHits } from "../lib/teamPickHits.js";
 import { useT } from "../i18n/useLanguage.js";
 
@@ -87,6 +87,7 @@ function PhaseResults({ slug, phase }) {
 
   const [dane, setDane] = useState(null);
   const [stawki, setStawki] = useState(null);
+  const [historia, setHistoria] = useState([]);
   const [blad, setBlad] = useState("");
 
   useEffect(() => {
@@ -109,7 +110,10 @@ function PhaseResults({ slug, phase }) {
       try {
         const punktacja = await getScoring();
 
-        if (!anulowane) setStawki(punktacja?.scoring ?? null);
+        if (!anulowane) {
+          setStawki(punktacja?.scoring ?? null);
+          setHistoria(punktacja?.history ?? []);
+        }
       } catch (err) {
         console.error("SCORING ERROR:", err);
       }
@@ -125,7 +129,9 @@ function PhaseResults({ slug, phase }) {
 
   // Brak stawki daje undefined, a Lista pomija wtedy dopisek "· X pkt"
   // i zostawia samo "3/5 trafione". Lepsze niż liczba wzięta z powietrza.
-  const punkty = (sciezka) => pointsAt(stawki, sciezka) ?? undefined;
+  const punkty = (sciezka) =>
+    pointsForEvent(stawki, historia, dane?.event?.slug, sciezka) ??
+    undefined;
 
   if (blad || !dane?.published) {
     return null;
@@ -226,25 +232,25 @@ function PhaseResults({ slug, phase }) {
             tytul="Upper Final A"
             wybrane={prediction?.upper_final_a}
             poprawne={results.upper_final_a}
-            punktyZa={punkty("DOUBLE_ELIM.CORRECT_PICK")}
+            punktyZa={punkty("DOUBLE_ELIM.UPPER_FINAL")}
           />
           <Lista
             tytul="Lower Final A"
             wybrane={prediction?.lower_final_a}
             poprawne={results.lower_final_a}
-            punktyZa={punkty("DOUBLE_ELIM.CORRECT_PICK")}
+            punktyZa={punkty("DOUBLE_ELIM.LOWER_FINAL")}
           />
           <Lista
             tytul="Upper Final B"
             wybrane={prediction?.upper_final_b}
             poprawne={results.upper_final_b}
-            punktyZa={punkty("DOUBLE_ELIM.CORRECT_PICK")}
+            punktyZa={punkty("DOUBLE_ELIM.UPPER_FINAL")}
           />
           <Lista
             tytul="Lower Final B"
             wybrane={prediction?.lower_final_b}
             poprawne={results.lower_final_b}
-            punktyZa={punkty("DOUBLE_ELIM.CORRECT_PICK")}
+            punktyZa={punkty("DOUBLE_ELIM.LOWER_FINAL")}
           />
         </>
       )}

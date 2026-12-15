@@ -375,7 +375,10 @@ const en = {
   "scoring.thirdPlace.label": "Winner of the third-place match",
   "scoring.thirdPlace.hint": "Only in a tournament where the organiser entered an official result for that match.",
   "scoring.doubleElim.lead": "Four picks per stage: Upper Final A, Lower Final A, Upper Final B and Lower Final B.",
-  "scoring.anyCorrect.label": "Each correct pick",
+  "scoring.doubleElimUpper.label": "Correct upper bracket finalist",
+  "scoring.doubleElimLower.label": "Correct lower bracket finalist",
+  "scoring.doubleElimLower.hint": "Worth more because it is a compound pick: the team has to lose first and then win in the lower bracket. At IEM Kraków 2026 upper bracket finalists were picked correctly in 29–45% of picks, lower bracket ones in as few as 6%.",
+  "scoring.doubleElimLower.note": "New from 15 December 2026. Tournaments already running or finished that day scored both finals the same - their points did not change.",
   "scoring.mvp.title": "MVP",
   "scoring.mvp.lead": "One pick for the whole tournament.",
   "scoring.mvpCorrect.label": "Correct tournament MVP",
@@ -1529,6 +1532,7 @@ const en = {
   // Uczciwosc wobec czytajacego: tych stawek nie ma w zadnym commicie
   // ani wpisie. Sa wyprowadzone z bazy, wiec strona ma to powiedziec.
   "scoringHistory.cologne.reconstructed": "These rates are reconstructed from the points awarded, not copied from a rulebook of the time — no such record exists. They match to the point on 6378 of 6424 match picks and 6224 of 6274 map picks; the rest are rows later recounted under the new rule.",
+  "scoringHistory.doubleElimEqualFinals.note": "Both bracket finals were worth the same back then, even though lower bracket finalists were picked correctly several times less often. This is the only tournament where the stage was ever scored — 67 entrants and 157 points, with a best result of 5 out of 8.",
   "scoringHistory.beforeBonuses.note": "These three rewards were added after those tournaments had been settled, so they never counted there. The data shows it: a match pick paid only 0 or 2 points — never 3, which is what a correct winner with the exact score pays today. No tournament has been settled with these bonuses yet.",
 
   // --- Ranking - ile typow za wynikiem -------------------------------------

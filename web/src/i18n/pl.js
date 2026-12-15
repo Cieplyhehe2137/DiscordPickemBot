@@ -422,7 +422,10 @@ const pl = {
   "scoring.thirdPlace.label": "Zwycięzca meczu o 3. miejsce",
   "scoring.thirdPlace.hint": "Tylko w turnieju, w którym organizator wpisał oficjalny wynik tego meczu.",
   "scoring.doubleElim.lead": "Cztery typy na fazę: Upper Final A, Lower Final A, Upper Final B i Lower Final B.",
-  "scoring.anyCorrect.label": "Każdy trafiony typ",
+  "scoring.doubleElimUpper.label": "Trafiony finalista górnej drabinki",
+  "scoring.doubleElimLower.label": "Trafiony finalista dolnej drabinki",
+  "scoring.doubleElimLower.hint": "Wart więcej, bo to typ złożony: drużyna musi najpierw przegrać, a potem wygrać w dolnej drabince. W IEM Kraków 2026 finalistów górnej drabinki trafiano w 29–45% typów, a dolnej — już od 6%.",
+  "scoring.doubleElimLower.note": "Nowe od 15 grudnia 2026. Turnieje, które tego dnia już trwały albo były zakończone, liczyły oba finały po tyle samo - ich punkty się nie zmieniły.",
   "scoring.mvp.title": "MVP",
   "scoring.mvp.lead": "Jeden typ na cały turniej.",
   "scoring.mvpCorrect.label": "Trafiony MVP turnieju",
@@ -1640,6 +1643,7 @@ const pl = {
   // Uczciwosc wobec czytajacego: tych stawek nie ma w zadnym commicie
   // ani wpisie. Sa wyprowadzone z bazy, wiec strona ma to powiedziec.
   "scoringHistory.cologne.reconstructed": "Te stawki są odtworzone z naliczonych punktów, a nie spisane z ówczesnego regulaminu — takiego zapisu nie ma. Zgadzają się co do punktu na 6378 z 6424 typów na mecze i 6224 z 6274 typów na mapy; pozostałe to wiersze przeliczone później już nową regułą.",
+  "scoringHistory.doubleElimEqualFinals.note": "Oba finały drabinki były wtedy warte po tyle samo, choć finalistów dolnej drabinki trafiano kilkakrotnie rzadziej. To jedyny turniej, w którym ta faza w ogóle się rozliczyła — 67 typujących i 157 punktów, przy najlepszym wyniku 5 na 8.",
   "scoringHistory.beforeBonuses.note": "Te trzy nagrody dodano już po rozliczeniu tych turniejów, więc nigdy się w nich nie policzyły. Widać to w danych: typ na serię dostawał tam wyłącznie 0 albo 2 punkty — ani razu 3, a tyle daje dziś trafiony zwycięzca z dokładnym wynikiem. Żaden turniej nie został jeszcze rozliczony z tymi bonusami.",
 
   // --- Ranking - ile typow za wynikiem -------------------------------------
