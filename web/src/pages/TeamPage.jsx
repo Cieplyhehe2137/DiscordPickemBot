@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import BackLink from "../components/BackLink.jsx";
@@ -7,6 +6,7 @@ import TeamCrest from "../components/TeamCrest.jsx";
 import { getTeam } from "../lib/api.js";
 import { humanPhase } from "../lib/phaseLabels.js";
 import { useT } from "../i18n/useLanguage.js";
+import { useApiData } from "../lib/useApiData.js";
 
 // Pojedyncza drużyna: bilans, zaufanie społeczności i historia meczów.
 //
@@ -81,36 +81,11 @@ function TeamPage() {
 
   const { name } = useParams();
 
-  const [dane, setDane] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let anulowane = false;
-
-    async function wczytaj() {
-      try {
-        setLoading(true);
-        setError("");
-
-        const odp = await getTeam(name);
-
-        if (!anulowane) setDane(odp);
-      } catch (err) {
-        if (!anulowane) {
-          setError(err.message || t("team.errorText"));
-        }
-      } finally {
-        if (!anulowane) setLoading(false);
-      }
-    }
-
-    wczytaj();
-
-    return () => {
-      anulowane = true;
-    };
-  }, [name, t]);
+  const { dane, loading, error } = useApiData(
+    () => getTeam(name),
+    [name, t],
+    { zapasowyBlad: t("team.errorText") },
+  );
 
   if (loading) {
     return (

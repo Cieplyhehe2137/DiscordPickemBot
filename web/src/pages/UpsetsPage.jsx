@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import Ladowanie from "../components/Ladowanie.jsx";
@@ -7,6 +6,7 @@ import TeamCrest from "../components/TeamCrest.jsx";
 import { getUpsets } from "../lib/api.js";
 import { humanPhase } from "../lib/phaseLabels.js";
 import { useT } from "../i18n/useLanguage.js";
+import { useApiData } from "../lib/useApiData.js";
 
 // Niespodzianki: mecze, w których myliła się większość.
 //
@@ -77,36 +77,11 @@ function Mecz({ mecz, t }) {
 function UpsetsPage() {
   const t = useT();
 
-  const [dane, setDane] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let anulowane = false;
-
-    async function wczytaj() {
-      try {
-        setLoading(true);
-        setError("");
-
-        const odp = await getUpsets();
-
-        if (!anulowane) setDane(odp);
-      } catch (err) {
-        console.error("UPSETS ERROR:", err);
-
-        if (!anulowane) setError(err.message);
-      } finally {
-        if (!anulowane) setLoading(false);
-      }
-    }
-
-    wczytaj();
-
-    return () => {
-      anulowane = true;
-    };
-  }, []);
+  const { dane, loading, error } = useApiData(
+    () => getUpsets(),
+    [],
+    { log: "UPSETS ERROR:" },
+  );
 
   if (loading) {
     return (

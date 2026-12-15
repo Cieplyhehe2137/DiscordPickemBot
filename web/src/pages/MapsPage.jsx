@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import Ladowanie from "../components/Ladowanie.jsx";
 import PlayerAvatar from "../components/PlayerAvatar.jsx";
 import { getMaps } from "../lib/api.js";
 import { useT } from "../i18n/useLanguage.js";
+import { useApiData } from "../lib/useApiData.js";
 
 // Czytanie wyników map.
 //
@@ -65,36 +65,11 @@ function Rozklad({ tytul, wyniki, mocny }) {
 function MapsPage() {
   const t = useT();
 
-  const [dane, setDane] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let anulowane = false;
-
-    async function wczytaj() {
-      try {
-        setLoading(true);
-        setError("");
-
-        const odp = await getMaps();
-
-        if (!anulowane) setDane(odp);
-      } catch (err) {
-        console.error("MAPS ERROR:", err);
-
-        if (!anulowane) setError(err.message);
-      } finally {
-        if (!anulowane) setLoading(false);
-      }
-    }
-
-    wczytaj();
-
-    return () => {
-      anulowane = true;
-    };
-  }, []);
+  const { dane, loading, error } = useApiData(
+    () => getMaps(),
+    [],
+    { log: "MAPS ERROR:" },
+  );
 
   if (loading) {
     return (
