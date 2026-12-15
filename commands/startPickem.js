@@ -9,6 +9,9 @@ const {
 const { withGuild } = require("../utils/guildContext");
 const hasAdminPerms = require("../utils/canManageGuild");
 const makeSlug = require("../utils/makeSlug");
+const {
+  replyGuildOnly,
+} = require("../utils/interactionGuards");
 
 // ======================================================
 // COMMAND
@@ -47,10 +50,7 @@ module.exports = {
     const guildId = interaction.guildId;
 
     if (!guildId) {
-      return interaction.reply({
-        content: "❌ Ta funkcja działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     // ==================================================

@@ -24,6 +24,9 @@ const { getOpenEventId } = require("../utils/getOpenEventId");
 const { getGuildConfig } = require("../utils/guildRegistry");
 
 const { logTournamentAction } = require("../utils/logTournamentAction");
+const {
+  GUILD_ONLY,
+} = require("../utils/interactionGuards");
 
 
 // ======================================================
@@ -53,7 +56,7 @@ module.exports = {
 
     if (!guildId) {
       return interaction.editReply(
-        "❌ Ta komenda działa tylko na serwerze (nie w DM).",
+        GUILD_ONLY,
       );
     }
 

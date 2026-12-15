@@ -19,6 +19,9 @@ const { getDraft, setDraft } = require("../../utils/predictionDraftCache");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
 const { getPhaseLimits } = require("../../utils/eventPickemConfig");
 const { druzyny } = require("../../utils/odmiana");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 // ======================================================
 // CONSTANTS
@@ -70,10 +73,7 @@ module.exports = async (interaction) => {
     // ==================================================
 
     if (!interaction.guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     // ==================================================

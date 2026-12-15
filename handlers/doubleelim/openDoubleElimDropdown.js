@@ -21,6 +21,9 @@ const { getPhaseLimits } = require("../../utils/eventPickemConfig");
 // Kolejnosc alfabetyczna - tak ten dropdown dzialal, zanim funkcja
 // przestala byc wlasna kopia. Playoffs uzywa wariantu po sort_order.
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 // ======================================================
 // TEAMS
@@ -48,10 +51,7 @@ module.exports = async (interaction) => {
     // ==================================================
 
     if (!interaction.guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     // ==================================================

@@ -5,6 +5,9 @@ const { withGuild } = require("../../utils/guildContext");
 const { logInfo, logError } = require("../../utils/logger");
 
 const { matchPhaseOptions } = require("../../utils/matchPhases");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 const {
   EmbedBuilder,
@@ -116,10 +119,7 @@ module.exports = async function editMatchModal(interaction) {
     }
 
     if (!isAdmin(interaction)) {
-      return interaction.reply({
-        content: "❌ Brak uprawnień.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     const customParts = String(interaction.customId).split(":");

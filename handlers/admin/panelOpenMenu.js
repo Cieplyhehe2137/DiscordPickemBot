@@ -5,6 +5,9 @@ const {
 
 const { logError } = require("../../utils/logger");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 function buildMenu(customId) {
   switch (customId) {
@@ -102,10 +105,7 @@ function buildMenu(customId) {
 module.exports = async function panelOpenMenu(interaction) {
   try {
     if (!isAdmin(interaction)) {
-      return interaction.reply({
-        content: "⛔ Tylko administracja.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     /* =======================================================

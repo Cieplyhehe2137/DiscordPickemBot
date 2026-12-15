@@ -3,6 +3,9 @@ const isAdmin = require("../../utils/isAdmin");
 const { withGuild } = require("../../utils/guildContext");
 
 const { logInfo, logError } = require("../../utils/logger");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function undoMatchResultConfirm(interaction) {
   if (
@@ -12,10 +15,7 @@ module.exports = async function undoMatchResultConfirm(interaction) {
   }
 
   if (!isAdmin(interaction)) {
-    return interaction.reply({
-      content: "❌ Brak uprawnień.",
-      ephemeral: true,
-    });
+    return replyAdminOnly(interaction);
   }
 
   const matchId = Number(String(interaction.customId).split(":")[1]);

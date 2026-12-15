@@ -5,23 +5,21 @@ const { getGuildPaths, ensureGuildDirs } = require("../../utils/guildRegistry");
 const { withGuild } = require("../../utils/guildContext");
 const { logInfo, logError } = require("../../utils/logger");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async (interaction) => {
   if (!interaction.isButton()) return;
 
   const guildId = interaction.guildId;
   if (!guildId) {
-    return interaction.reply({
-      content: "❌ Ta funkcja działa tylko na serwerze (nie w DM).",
-      ephemeral: true,
-    });
+    return replyGuildOnly(interaction);
   }
 
   if (!isAdmin(interaction)) {
-    return interaction.reply({
-      content: "⛔ Tylko administracja.",
-      ephemeral: true,
-    });
+    return replyAdminOnly(interaction);
   }
 
   // Cancel

@@ -2,15 +2,15 @@
 const { logError } = require("../../utils/logger");
 const teamsState = require("../../utils/teamsState");
 const openTeamsManager = require("./openTeamsManager");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function teamsPageNav(interaction) {
   try {
     // guard: tylko serwer
     if (!interaction.guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     const guildId = interaction.guildId;

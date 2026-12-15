@@ -2,6 +2,10 @@
 const { logError } = require("../../utils/logger");
 const teamsStore = require("../../utils/teamsStore");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 // Wiadomość Discorda ma limit 2000 znaków, a słownik potrafi mieć ich
 // trzydzieści - wyliczenie wszystkiego zjadłoby całą odpowiedź.
@@ -19,18 +23,12 @@ module.exports = async function teamsImportSubmit(interaction) {
   try {
     // tylko serwer
     if (!interaction.guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     // tylko admin
     if (!isAdmin(interaction)) {
-      return interaction.reply({
-        content: "⛔ Tylko administracja.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     const guildId = interaction.guildId;

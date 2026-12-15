@@ -2,6 +2,9 @@
 const { logError } = require("../../utils/logger");
 const isAdmin = require("../../utils/isAdmin");
 const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
+const {
   readTeamsJsonFallback,
   seedFromNames,
   listTeams,
@@ -11,10 +14,7 @@ module.exports = async function teamsSeedFromFile(interaction) {
   try {
     // 🔐 admin only
     if (!isAdmin(interaction)) {
-      return interaction.reply({
-        content: "⛔ Tylko administracja.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     const guildId = interaction.guildId;

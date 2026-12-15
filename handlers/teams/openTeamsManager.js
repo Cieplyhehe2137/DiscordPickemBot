@@ -11,6 +11,9 @@ const { logError } = require("../../utils/logger");
 const teamsState = require("../../utils/teamsState");
 const { listTeams, getTeamNames } = require("../../utils/teamsStore");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 function chunk25(arr, page = 0) {
   const p = Math.max(0, Number(page) || 0);
@@ -202,10 +205,7 @@ async function render(interaction) {
 module.exports = async function openTeamsManager(interaction) {
   try {
     if (!isAdmin(interaction)) {
-      return interaction.reply({
-        content: "⛔ Tylko administracja.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     const payload = await render(interaction);

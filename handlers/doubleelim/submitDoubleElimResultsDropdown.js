@@ -11,6 +11,9 @@ const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
 const { runInTransaction } = require("../../utils/runInTransaction");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 const NAMESPACE = "doubleelim-results";
 const getCache = (key) => getDraft(NAMESPACE, key);
@@ -29,10 +32,7 @@ module.exports = async (interaction) => {
 
     // ===== guards =====
     if (!interaction.guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     if (!isAdmin(interaction)) {

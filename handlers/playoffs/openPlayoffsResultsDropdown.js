@@ -11,15 +11,15 @@ const { logError } = require("../../utils/logger");
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
 const { getPhaseLimits } = require("../../utils/eventPickemConfig");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async (interaction) => {
   if (interaction.customId !== "open_results_playoffs") return;
 
   if (!interaction.guildId) {
-    return interaction.reply({
-      content: "❌ Ta akcja działa tylko na serwerze.",
-      ephemeral: true,
-    });
+    return replyGuildOnly(interaction);
   }
 
   try {

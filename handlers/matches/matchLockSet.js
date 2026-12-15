@@ -2,14 +2,14 @@ const { withGuild } = require("../../utils/guildContext");
 
 const { logInfo, logError } = require("../../utils/logger");
 const hasAdminPerms = require("../../utils/canManageGuild");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function matchLockSet(interaction) {
   try {
     if (!hasAdminPerms(interaction)) {
-      return interaction.reply({
-        content: "⛔ Brak uprawnień.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     const parts = String(interaction.customId).split(":");

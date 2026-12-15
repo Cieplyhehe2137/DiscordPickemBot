@@ -4,24 +4,22 @@ const teamsState = require("../../utils/teamsState");
 const { toggleTeamActive } = require("../../utils/teamsStore");
 const openTeamsManager = require("./openTeamsManager");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function teamsToggle(interaction) {
   try {
     if (!isAdmin(interaction)) {
-      return interaction.reply({
-        content: "⛔ Tylko administracja.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     const guildId = interaction.guildId;
     const userId = interaction.user.id;
 
     if (!guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze (nie w DM).",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     const st = teamsState.getState(guildId, userId);

@@ -7,14 +7,14 @@ const {
 const isAdmin = require("../../utils/isAdmin");
 const { withGuild } = require("../../utils/guildContext");
 const { logError } = require("../../utils/logger");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function undoMatchResult(interaction) {
   try {
     if (!isAdmin(interaction)) {
-      return interaction.reply({
-        content: "❌ Brak uprawnień.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     if (!interaction.deferred && !interaction.replied) {

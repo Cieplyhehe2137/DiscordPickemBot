@@ -22,6 +22,9 @@ const {
 } = require("../../utils/eventPickemConfig");
 
 const { druzyny } = require("../../utils/odmiana");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 const NAMESPACE = "playin";
 
@@ -37,10 +40,7 @@ module.exports = async (interaction) => {
   const userId = interaction.user?.id;
 
   if (!guildId) {
-    return interaction.reply({
-      content: "❌ Ta akcja działa tylko na serwerze.",
-      ephemeral: true,
-    });
+    return replyGuildOnly(interaction);
   }
 
   if (!userId) return;

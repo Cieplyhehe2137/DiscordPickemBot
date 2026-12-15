@@ -6,6 +6,9 @@ const { getPhaseLimits } = require("../../utils/eventPickemConfig");
 const { publishPickemPanel } = require("../../utils/pickemPanelPublisher");
 
 const { withGuild } = require("../../utils/guildContext");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async (interaction) => {
   if (!interaction.isStringSelectMenu()) {
@@ -21,10 +24,7 @@ module.exports = async (interaction) => {
   // ======================================================
 
   if (!interaction.guildId) {
-    return interaction.reply({
-      content: "❌ Ta akcja działa tylko na serwerze.",
-      ephemeral: true,
-    });
+    return replyGuildOnly(interaction);
   }
 
   // ======================================================

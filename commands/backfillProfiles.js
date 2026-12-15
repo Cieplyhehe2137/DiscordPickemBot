@@ -2,6 +2,9 @@ const { SlashCommandBuilder, PermissionFlagsBits } = require("discord.js");
 
 const { withGuild } = require("../utils/guildContext");
 const {
+  GUILD_ONLY,
+} = require("../utils/interactionGuards");
+const {
   backfillProfiles,
   DOMYSLNY_LIMIT,
 } = require("../services/backfillProfiles");
@@ -45,7 +48,7 @@ module.exports = {
 
     if (!guildId) {
       return interaction.editReply(
-        "❌ Ta komenda działa tylko na serwerze (nie w DM).",
+        GUILD_ONLY,
       );
     }
 
