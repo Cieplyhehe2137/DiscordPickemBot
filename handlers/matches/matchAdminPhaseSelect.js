@@ -9,6 +9,10 @@ const { withGuild } = require("../../utils/guildContext");
 const { logError } = require("../../utils/logger");
 const { getActiveEventId } = require("../../utils/getOpenEventId");
 const hasAdminPerms = require("../../utils/canManageGuild");
+const {
+  replyAdminOnly,
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 const PAGE_SIZE = 23;
 
@@ -74,17 +78,11 @@ function buildPayload({ rows, phase, page }) {
 module.exports = async function matchAdminPhaseSelect(interaction) {
   try {
     if (!interaction.guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     if (!hasAdminPerms(interaction)) {
-      return interaction.reply({
-        content: "❌ Brak uprawnień.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     let phase;

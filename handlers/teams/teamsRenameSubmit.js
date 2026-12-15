@@ -9,15 +9,15 @@ const { logError } = require("../../utils/logger");
 const teamsState = require("../../utils/teamsState");
 const { renameTeam } = require("../../utils/teamsStore");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function teamsRenameSubmit(interaction) {
   try {
     // 🔐 admin only
     if (!isAdmin(interaction)) {
-      return interaction.reply({
-        content: "⛔ Tylko administracja.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     const guildId = interaction.guildId;

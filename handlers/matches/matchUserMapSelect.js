@@ -4,14 +4,14 @@ const { withGuild } = require("../../utils/guildContext");
 const { getMatchById } = require("../../utils/matchesStore");
 const { maxMapsFromBo } = require("../../utils/mapLabels");
 const { isMatchLocked } = require("../../utils/matchLock");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function matchUserMapSelect(interaction) {
   try {
     if (!interaction.guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     const val = interaction.values?.[0];

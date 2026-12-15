@@ -13,6 +13,10 @@ const { withGuild } = require("../utils/guildContext");
 const { getOpenEventId } = require("../utils/getOpenEventId");
 const { logInfo, logWarn, logError } = require("../utils/logger");
 const hasAdminPerms = require("../utils/canManageGuild");
+const {
+  GUILD_ONLY,
+  replyGuildOnly,
+} = require("../utils/interactionGuards");
 
 const ADMIN_USER_ID = process.env.PICKEM_ADMIN_ID || null;
 
@@ -137,10 +141,7 @@ module.exports = {
       const guildId = interaction.guildId;
 
       if (!guildId) {
-        return interaction.reply({
-          content: "❌ Ta funkcja działa tylko na serwerze (nie w DM).",
-          ephemeral: true,
-        });
+        return replyGuildOnly(interaction);
       }
 
       // ==================================================
@@ -278,7 +279,7 @@ module.exports = {
 
         if (!currentGuildId) {
           return i.reply({
-            content: "❌ Ta funkcja działa tylko na serwerze (nie w DM).",
+            content: GUILD_ONLY,
             ephemeral: true,
           });
         }

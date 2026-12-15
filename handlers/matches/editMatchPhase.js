@@ -13,6 +13,9 @@ const { logError } = require("../../utils/logger");
 
 const { matchPhaseOptions } = require("../../utils/matchPhases");
 const formatDateForInput = require("../../utils/formatDateForInput");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function editMatchPhase(interaction) {
   try {
@@ -25,10 +28,7 @@ module.exports = async function editMatchPhase(interaction) {
     }
 
     if (!isAdmin(interaction)) {
-      return interaction.reply({
-        content: "❌ Brak uprawnień.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     const matchId = Number(interaction.customId.split(":")[1]);

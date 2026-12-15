@@ -6,6 +6,9 @@ const {
 } = require("discord.js");
 const { getGuildPaths, ensureGuildDirs } = require("../../utils/guildRegistry");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  GUILD_ONLY,
+} = require("../../utils/interactionGuards");
 
 function getBackupFiles(guildId) {
   ensureGuildDirs(guildId);
@@ -38,7 +41,7 @@ module.exports = async (interaction) => {
       await interaction.deferReply({ ephemeral: true });
     }
     return interaction.editReply({
-      content: "❌ Ta funkcja działa tylko na serwerze (nie w DM).",
+      content: GUILD_ONLY,
     });
   }
 

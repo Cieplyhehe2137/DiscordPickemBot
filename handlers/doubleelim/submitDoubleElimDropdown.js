@@ -23,6 +23,9 @@ const {
 } = require("../../utils/eventPickemConfig");
 
 const { druzyny } = require("../../utils/odmiana");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 // Sloty w draftcie mają nazwy z podkreśleniami, konfiguracja - camelCase.
 const GRUPA_SLOTU = {
@@ -58,10 +61,7 @@ module.exports = async (interaction) => {
   const guildId = interaction.guildId;
 
   if (!guildId) {
-    return interaction.reply({
-      content: "❌ Ta akcja działa tylko na serwerze.",
-      ephemeral: true,
-    });
+    return replyGuildOnly(interaction);
   }
 
   const { user, customId } = interaction;

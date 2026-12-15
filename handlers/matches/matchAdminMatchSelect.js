@@ -9,6 +9,10 @@ const adminState = require("../../utils/matchAdminState");
 const { logError } = require("../../utils/logger");
 const { getMatchById } = require("../../utils/matchesStore");
 const hasAdminPerms = require("../../utils/canManageGuild");
+const {
+  replyAdminOnly,
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function matchAdminMatchSelect(interaction) {
   try {
@@ -17,10 +21,7 @@ module.exports = async function matchAdminMatchSelect(interaction) {
     // ============================================
 
     if (!interaction.guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     // ============================================
@@ -28,10 +29,7 @@ module.exports = async function matchAdminMatchSelect(interaction) {
     // ============================================
 
     if (!hasAdminPerms(interaction)) {
-      return interaction.reply({
-        content: "❌ Brak uprawnień.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     // ============================================

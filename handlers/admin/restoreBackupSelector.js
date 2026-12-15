@@ -1,5 +1,8 @@
 // handlers/restoreBackupSelector.js
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 const {
   ActionRowBuilder,
@@ -17,10 +20,7 @@ module.exports = async (interaction) => {
 
   try {
     if (!interaction.guildId) {
-      return interaction.reply({
-        content: "❌ Operacja dostępna tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     if (!isAdmin(interaction)) {

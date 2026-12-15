@@ -5,6 +5,9 @@ const {
 } = require("discord.js");
 const { DateTime } = require("luxon");
 const { withGuild } = require("../utils/guildContext");
+const {
+  replyGuildOnly,
+} = require("../utils/interactionGuards");
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -42,10 +45,7 @@ module.exports = {
     const guildId = interaction.guildId;
 
     if (!guildId) {
-      return interaction.reply({
-        content: "❌ Ta komenda działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     return withGuild(guildId, async ({ pool }) => {

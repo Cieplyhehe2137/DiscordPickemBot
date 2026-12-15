@@ -12,6 +12,9 @@ const { getOpenEventId } = require("../../utils/getOpenEventId");
 const { getPhaseLimits } = require("../../utils/eventPickemConfig");
 const { getCurrentSwissResults } = require("../../utils/swissRepository");
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 /* =======================
    HELPERS
@@ -105,10 +108,7 @@ module.exports = async function openSwissResultsDropdown(
 ) {
   try {
     if (!interaction.guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     // 🔥 Stage zawsze wyciągamy z customId

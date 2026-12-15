@@ -7,13 +7,13 @@ const { withGuild } = require("../../utils/guildContext");
 const { getActiveEventId } = require("../../utils/getOpenEventId");
 const { logError } = require("../../utils/logger");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function eventAuditMatchSelect(interaction) {
   if (!isAdmin(interaction)) {
-    return interaction.reply({
-      content: "⛔ Tylko administracja.",
-      ephemeral: true,
-    });
+    return replyAdminOnly(interaction);
   }
 
   await interaction.deferReply({

@@ -8,6 +8,10 @@ const {
 const teamsState = require("../../utils/teamsState");
 const { listTeams } = require("../../utils/teamsStore");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 function getSelectedIds(st) {
   if (Array.isArray(st?.selectedTeamIds)) return st.selectedTeamIds;
@@ -21,18 +25,12 @@ module.exports = async function teamsDeleteConfirmOpen(interaction) {
 
   // tylko serwer
   if (!guildId) {
-    return interaction.reply({
-      content: "❌ Ta akcja działa tylko na serwerze.",
-      ephemeral: true,
-    });
+    return replyGuildOnly(interaction);
   }
 
   // tylko admin
   if (!isAdmin(interaction)) {
-    return interaction.reply({
-      content: "⛔ Tylko administracja.",
-      ephemeral: true,
-    });
+    return replyAdminOnly(interaction);
   }
 
   const st = teamsState.getState(guildId, userId) || {};

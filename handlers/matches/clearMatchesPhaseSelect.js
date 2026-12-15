@@ -4,6 +4,9 @@ const { withGuild } = require("../../utils/guildContext");
 const { runInTransaction } = require("../../utils/runInTransaction");
 const { getActiveEventId } = require("../../utils/getOpenEventId");
 const hasAdminPerms = require("../../utils/canManageGuild");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function clearMatchesPhaseSelect(interaction) {
   const guildId = interaction.guildId;
@@ -11,10 +14,7 @@ module.exports = async function clearMatchesPhaseSelect(interaction) {
 
   try {
     if (!hasAdminPerms(interaction)) {
-      return interaction.reply({
-        content: "❌ Brak uprawnień.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     if (!guildId) {

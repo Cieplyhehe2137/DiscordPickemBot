@@ -7,13 +7,13 @@ const {
 
 const { withGuild } = require("../../utils/guildContext");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function autoStartOpen(interaction) {
   if (!isAdmin(interaction)) {
-    return interaction.reply({
-      content: "⛔ Tylko administracja.",
-      ephemeral: true,
-    });
+    return replyAdminOnly(interaction);
   }
 
   return withGuild(interaction.guildId, async ({ pool, guildId }) => {

@@ -11,21 +11,19 @@ const { withGuild } = require("../../utils/guildContext");
 const { DEFAULT_ZONE, formatStartLocal } = require("../../utils/matchLock");
 const { getMatchById } = require("../../utils/matchesStore");
 const hasAdminPerms = require("../../utils/canManageGuild");
+const {
+  replyAdminOnly,
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function matchAdminStartOpen(interaction) {
   try {
     if (!interaction.guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     if (!hasAdminPerms(interaction)) {
-      return interaction.reply({
-        content: "❌ Brak uprawnień.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     const raw = String(interaction.customId || "");

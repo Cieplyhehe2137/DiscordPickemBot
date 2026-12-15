@@ -15,6 +15,9 @@ const {
 
 const { logError } = require("../../utils/logger");
 const hasAdminPerms = require("../../utils/canManageGuild");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 function getMode(match) {
   if (match.lock_override === null) {
@@ -31,10 +34,7 @@ function getMode(match) {
 module.exports = async function matchLockSelect(interaction) {
   try {
     if (!hasAdminPerms(interaction)) {
-      return interaction.reply({
-        content: "⛔ Brak uprawnień.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     const matchId = Number(interaction.values?.[0]);

@@ -2,6 +2,9 @@ const { publishPickemPanel } = require("../../utils/pickemPanelPublisher");
 
 const { withGuild } = require("../../utils/guildContext");
 const hasAdminPerms = require("../../utils/canManageGuild");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async (interaction) => {
   if (!interaction.isStringSelectMenu()) {
@@ -15,10 +18,7 @@ module.exports = async (interaction) => {
   const guildId = interaction.guildId;
 
   if (!guildId) {
-    return interaction.reply({
-      content: "❌ Ta akcja działa tylko na serwerze.",
-      ephemeral: true,
-    });
+    return replyGuildOnly(interaction);
   }
 
   if (!interaction.deferred && !interaction.replied) {

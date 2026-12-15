@@ -2,16 +2,16 @@ const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const { withGuild } = require("../../utils/guildContext");
 const isAdmin = require("../../utils/isAdmin");
 const { logInfo, logWarn, logError } = require("../../utils/logger.js");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async (interaction) => {
   if (!interaction.isButton()) return;
 
   const guildId = interaction.guildId;
   if (!guildId) {
-    return interaction.reply({
-      content: "❌ Ta akcja działa tylko na serwerze.",
-      ephemeral: true,
-    });
+    return replyGuildOnly(interaction);
   }
 
   // 🔒 ADMIN ONLY

@@ -2,6 +2,9 @@
 const { logError } = require("../../utils/logger");
 const teamsState = require("../../utils/teamsState");
 const openTeamsManager = require("./openTeamsManager");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function teamsSelect(interaction) {
   try {
@@ -9,10 +12,7 @@ module.exports = async function teamsSelect(interaction) {
     const userId = interaction.user.id;
 
     if (!guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze (nie w DM).",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     const values = Array.isArray(interaction.values) ? interaction.values : [];

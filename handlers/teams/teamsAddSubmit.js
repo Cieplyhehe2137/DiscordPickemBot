@@ -7,6 +7,10 @@ const {
 } = require("discord.js");
 const { addTeam } = require("../../utils/teamsStore");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 function normalizeName(str) {
   return String(str).trim().replace(/\s+/g, " ");
@@ -16,18 +20,12 @@ module.exports = async function teamsAddSubmit(interaction) {
   try {
     // tylko serwer
     if (!interaction.guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     // tylko admin
     if (!isAdmin(interaction)) {
-      return interaction.reply({
-        content: "⛔ Tylko administracja.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     const guildId = interaction.guildId;

@@ -5,13 +5,13 @@ const { getActiveEventId } = require("../../utils/getOpenEventId");
 const { logError } = require("../../utils/logger");
 const { isMatchLocked } = require("../../utils/matchLock");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function eventAuditMatch(interaction) {
   if (!isAdmin(interaction)) {
-    return interaction.reply({
-      content: "⛔ Tylko administracja.",
-      ephemeral: true,
-    });
+    return replyAdminOnly(interaction);
   }
 
   await interaction.deferReply({

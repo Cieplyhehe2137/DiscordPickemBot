@@ -20,6 +20,9 @@ const {
 const { getOpenEventId } = require("../../utils/getOpenEventId");
 const { getPhaseLimits } = require("../../utils/eventPickemConfig");
 const { druzyny } = require("../../utils/odmiana");
+const {
+  GUILD_ONLY,
+} = require("../../utils/interactionGuards");
 
 function makeOptions(teams) {
   return teams.slice(0, 25).map((t) => ({
@@ -34,7 +37,7 @@ module.exports = async function openDoubleElimResultsDropdown(interaction) {
 
     if (!guildId) {
       return safeReply(interaction, {
-        content: "❌ Ta akcja działa tylko na serwerze.",
+        content: GUILD_ONLY,
         ephemeral: true,
       });
     }

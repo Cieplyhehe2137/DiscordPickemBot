@@ -9,6 +9,9 @@ const { withGuild } = require("../../utils/guildContext");
 const { getActiveEventId } = require("../../utils/getOpenEventId");
 const { logError } = require("../../utils/logger");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 function getMatchLabel(match) {
   const number = match.match_no ?? match.id;
@@ -18,10 +21,7 @@ function getMatchLabel(match) {
 
 module.exports = async function eventAudit(interaction) {
   if (!isAdmin(interaction)) {
-    return interaction.reply({
-      content: "⛔ Tylko administracja.",
-      ephemeral: true,
-    });
+    return replyAdminOnly(interaction);
   }
 
   const isRefresh = interaction.customId === "panel:audit:refresh";

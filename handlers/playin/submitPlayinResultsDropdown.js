@@ -20,6 +20,9 @@ const { getOpenEventId } = require("../../utils/getOpenEventId");
 const { getPhaseLimits } = require("../../utils/eventPickemConfig");
 const { druzyny } = require("../../utils/odmiana");
 const { runInTransaction } = require("../../utils/runInTransaction");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 const uniq = (arr) => Array.from(new Set(arr));
 const toString = (arr) => (arr && arr.length ? arr.join(", ") : "");
@@ -37,10 +40,7 @@ function setCache(key, data) {
 module.exports = async (interaction) => {
   try {
     if (!interaction.guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     const adminId = interaction.user.id;

@@ -12,6 +12,9 @@ const { getOpenEventId } = require("../../utils/getOpenEventId");
 const { getPhaseLimits } = require("../../utils/eventPickemConfig");
 const { runInTransaction } = require("../../utils/runInTransaction");
 const { getCurrentPlayoffs } = require("../../utils/playoffsRepository");
+const {
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 const NAMESPACE = "playoffs-results";
 const getCache = (key) => getDraft(NAMESPACE, key);
@@ -54,10 +57,7 @@ function pickOrKeep(base = [], add = [], cap) {
 module.exports = async (interaction) => {
   if (!interaction.isStringSelectMenu() && !interaction.isButton()) return;
   if (!interaction.guildId) {
-    return interaction.reply({
-      content: "❌ Ta akcja działa tylko na serwerze.",
-      ephemeral: true,
-    });
+    return replyGuildOnly(interaction);
   }
 
   const guildId = interaction.guildId;

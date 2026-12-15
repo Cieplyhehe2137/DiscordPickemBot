@@ -3,6 +3,10 @@ const path = require("path");
 const fs = require("fs");
 const { logError } = require("../../utils/logger.js");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 const BASE_ARCHIVE_DIR = path.join(__dirname, "..", "archiwum");
 
@@ -25,17 +29,11 @@ module.exports = async (interaction) => {
   }
 
   if (!guildId) {
-    return interaction.reply({
-      content: "❌ Ta funkcja działa tylko na serwerze.",
-      ephemeral: true,
-    });
+    return replyGuildOnly(interaction);
   }
 
   if (!isAdmin(interaction)) {
-    return interaction.reply({
-      content: "⛔ Tylko administracja.",
-      ephemeral: true,
-    });
+    return replyAdminOnly(interaction);
   }
 
   // zabezpieczenie przed ../

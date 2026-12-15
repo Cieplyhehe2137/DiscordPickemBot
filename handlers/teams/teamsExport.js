@@ -3,6 +3,10 @@ const { AttachmentBuilder } = require("discord.js");
 const { logError } = require("../../utils/logger");
 const { getTeamNames } = require("../../utils/teamsStore");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+  replyGuildOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function teamsExport(interaction) {
   try {
@@ -10,18 +14,12 @@ module.exports = async function teamsExport(interaction) {
 
     // tylko serwer
     if (!guildId) {
-      return interaction.reply({
-        content: "❌ Ta akcja działa tylko na serwerze.",
-        ephemeral: true,
-      });
+      return replyGuildOnly(interaction);
     }
 
     // tylko admin
     if (!isAdmin(interaction)) {
-      return interaction.reply({
-        content: "⛔ Tylko administracja.",
-        ephemeral: true,
-      });
+      return replyAdminOnly(interaction);
     }
 
     if (!interaction.deferred && !interaction.replied) {

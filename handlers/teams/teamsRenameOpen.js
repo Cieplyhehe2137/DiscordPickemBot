@@ -8,14 +8,14 @@ const {
 
 const teamsState = require("../../utils/teamsState");
 const isAdmin = require("../../utils/isAdmin");
+const {
+  replyAdminOnly,
+} = require("../../utils/interactionGuards");
 
 module.exports = async function teamsRenameOpen(interaction) {
   // 🔐 admin only
   if (!isAdmin(interaction)) {
-    return interaction.reply({
-      content: "⛔ Tylko administracja.",
-      ephemeral: true,
-    });
+    return replyAdminOnly(interaction);
   }
 
   // ⛔ tylko serwer

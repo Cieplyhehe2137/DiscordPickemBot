@@ -8,6 +8,9 @@ const { withGuild } = require("../../utils/guildContext");
 const { logError } = require("../../utils/logger");
 const { isMatchLocked, isMatchStarted } = require("../../utils/matchLock");
 const hasAdminPerms = require("../../utils/canManageGuild");
+const {
+  ADMIN_ONLY,
+} = require("../../utils/interactionGuards");
 
 function getMode(match) {
   if (match.lock_override === null) {
@@ -25,7 +28,7 @@ module.exports = async function matchLockManager(interaction) {
   try {
     if (!hasAdminPerms(interaction)) {
       return interaction.editReply({
-        content: "⛔ Brak uprawnień.",
+        content: ADMIN_ONLY,
         embeds: [],
         components: [],
       });
