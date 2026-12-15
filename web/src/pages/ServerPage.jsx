@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import BackLink from "../components/BackLink.jsx";
@@ -7,6 +6,7 @@ import PlayerAvatar from "../components/PlayerAvatar.jsx";
 import { getServer } from "../lib/api.js";
 import { humanPhase } from "../lib/phaseLabels.js";
 import { useT } from "../i18n/useLanguage.js";
+import { useApiData } from "../lib/useApiData.js";
 
 // Strona pojedynczej społeczności.
 //
@@ -32,34 +32,11 @@ function ServerPage() {
 
   const { slug } = useParams();
 
-  const [dane, setDane] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let aktualne = true;
-
-    async function wczytaj() {
-      try {
-        setLoading(true);
-        setError("");
-
-        const odpowiedz = await getServer(slug);
-
-        if (aktualne) setDane(odpowiedz);
-      } catch (err) {
-        if (aktualne) setError(err.message || t("server.errorText"));
-      } finally {
-        if (aktualne) setLoading(false);
-      }
-    }
-
-    wczytaj();
-
-    return () => {
-      aktualne = false;
-    };
-  }, [slug, t]);
+  const { dane, loading, error } = useApiData(
+    () => getServer(slug),
+    [slug, t],
+    { zapasowyBlad: t("server.errorText") },
+  );
 
   if (loading) {
     return (

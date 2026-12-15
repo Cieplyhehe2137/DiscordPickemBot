@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
 import BackLink from "../components/BackLink.jsx";
@@ -7,6 +6,7 @@ import TeamCrest from "../components/TeamCrest.jsx";
 import { getEventSwissPicks } from "../lib/api.js";
 import { humanPhase } from "../lib/phaseLabels.js";
 import { useT } from "../i18n/useLanguage.js";
+import { useApiData } from "../lib/useApiData.js";
 
 // Typy na fazy Swiss zestawione z tym, co naprawdę się stało.
 //
@@ -101,34 +101,11 @@ function SwissPicksPage() {
 
   const { slug } = useParams();
 
-  const [dane, setDane] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let aktualne = true;
-
-    async function wczytaj() {
-      try {
-        setLoading(true);
-        setError("");
-
-        const odpowiedz = await getEventSwissPicks(slug);
-
-        if (aktualne) setDane(odpowiedz);
-      } catch (err) {
-        if (aktualne) setError(err.message || t("swissPicks.errorText"));
-      } finally {
-        if (aktualne) setLoading(false);
-      }
-    }
-
-    wczytaj();
-
-    return () => {
-      aktualne = false;
-    };
-  }, [slug, t]);
+  const { dane, loading, error } = useApiData(
+    () => getEventSwissPicks(slug),
+    [slug, t],
+    { zapasowyBlad: t("swissPicks.errorText") },
+  );
 
   if (loading) {
     return (

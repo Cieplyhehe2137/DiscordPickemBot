@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import BackLink from "../components/BackLink.jsx";
@@ -13,6 +12,7 @@ import {
 } from "../lib/headToHeadStats.js";
 import { T } from "../i18n/T.jsx";
 import { useT } from "../i18n/useLanguage.js";
+import { useApiData } from "../lib/useApiData.js";
 
 // Porównanie dwóch graczy w obrębie jednego turnieju.
 //
@@ -402,50 +402,27 @@ function HeadToHeadPage() {
 
   const { slug, userA, userB } = useParams();
 
-  const [dane, setDane] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { dane, loading, error } = useApiData(
+    async () => {
+      // Rownolegle, bo zadne z tych zapytan nie potrzebuje wyniku
+      // pozostalych - po kolei strona wstawalaby trzy razy dluzej.
+      const [profilA, profilB, pojedynek] = await Promise.all([
+        getEventPlayerProfile(slug, userA),
+        getEventPlayerProfile(slug, userB),
+        getHeadToHead(slug, userA, userB),
+      ]);
 
-  useEffect(() => {
-    let anulowane = false;
-
-    async function wczytaj() {
-      try {
-        setLoading(true);
-        setError("");
-
-        // Równolegle, bo żadne z tych zapytań nie potrzebuje wyniku
-        // pozostałych - po kolei strona wstawałaby trzy razy dłużej.
-        const [profilA, profilB, pojedynek] = await Promise.all([
-          getEventPlayerProfile(slug, userA),
-          getEventPlayerProfile(slug, userB),
-          getHeadToHead(slug, userA, userB),
-        ]);
-
-        if (!anulowane) {
-          setDane({
-            event: pojedynek.event,
-            a: profilA.profile,
-            b: profilB.profile,
-            summary: pojedynek.summary,
-            matches: pojedynek.matches,
-          });
-        }
-      } catch (err) {
-        if (!anulowane) {
-          setError(err.message || t("h2h.errorText"));
-        }
-      } finally {
-        if (!anulowane) setLoading(false);
-      }
-    }
-
-    wczytaj();
-
-    return () => {
-      anulowane = true;
-    };
-  }, [slug, userA, userB, t]);
+      return {
+        event: pojedynek.event,
+        a: profilA.profile,
+        b: profilB.profile,
+        summary: pojedynek.summary,
+        matches: pojedynek.matches,
+      };
+    },
+    [slug, userA, userB, t],
+    { zapasowyBlad: t("h2h.errorText") },
+  );
 
   if (loading) {
     return (

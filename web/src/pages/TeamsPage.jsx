@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import Ladowanie from "../components/Ladowanie.jsx";
@@ -10,6 +10,7 @@ import {
 } from "../lib/crowdBias.js";
 import { T } from "../i18n/T.jsx";
 import { useT } from "../i18n/useLanguage.js";
+import { useApiData } from "../lib/useApiData.js";
 
 // Lista drużyn ze wszystkich turniejów.
 //
@@ -20,37 +21,16 @@ import { useT } from "../i18n/useLanguage.js";
 function TeamsPage() {
   const t = useT();
 
-  const [teams, setTeams] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { dane, loading, error } = useApiData(
+    () => getTeams(),
+    [t],
+    { zapasowyBlad: t("teams.errorText") },
+  );
+
+  // API oddaje { teams: [...] }; przed pierwsza odpowiedzia dane sa puste.
+  const teams = dane?.teams ?? [];
+
   const [szukane, setSzukane] = useState("");
-
-  useEffect(() => {
-    let anulowane = false;
-
-    async function wczytaj() {
-      try {
-        setLoading(true);
-        setError("");
-
-        const dane = await getTeams();
-
-        if (!anulowane) setTeams(dane.teams ?? []);
-      } catch (err) {
-        if (!anulowane) {
-          setError(err.message || t("teams.errorText"));
-        }
-      } finally {
-        if (!anulowane) setLoading(false);
-      }
-    }
-
-    wczytaj();
-
-    return () => {
-      anulowane = true;
-    };
-  }, [t]);
 
   // Przecenienie liczy się z CAŁEJ listy, nie z przefiltrowanej -
   // „najbardziej przeceniana" ma znaczyć to samo niezależnie od tego,

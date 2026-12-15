@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import Ladowanie from "../components/Ladowanie.jsx";
@@ -7,6 +6,7 @@ import PlayerHistory from "../components/PlayerHistory.jsx";
 import TeamCrest from "../components/TeamCrest.jsx";
 import { getPlayerCareer } from "../lib/api.js";
 import { useT } from "../i18n/useLanguage.js";
+import { useApiData } from "../lib/useApiData.js";
 
 // Profil gracza ponad turniejami.
 //
@@ -31,36 +31,11 @@ function PlayerCareerPage() {
 
   const t = useT();
 
-  const [dane, setDane] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let anulowane = false;
-
-    async function wczytaj() {
-      try {
-        setLoading(true);
-        setError("");
-
-        const odp = await getPlayerCareer(userId);
-
-        if (!anulowane) setDane(odp);
-      } catch (err) {
-        console.error("PLAYER CAREER ERROR:", err);
-
-        if (!anulowane) setError(err.message);
-      } finally {
-        if (!anulowane) setLoading(false);
-      }
-    }
-
-    wczytaj();
-
-    return () => {
-      anulowane = true;
-    };
-  }, [userId]);
+  const { dane, loading, error } = useApiData(
+    () => getPlayerCareer(userId),
+    [userId],
+    { log: "PLAYER CAREER ERROR:" },
+  );
 
   if (loading) {
     return (
