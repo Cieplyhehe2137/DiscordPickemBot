@@ -4,7 +4,7 @@
 // wykonanie czyszczenia pojedynczej fazy. Podglad istnieje po to, zeby admin
 // zobaczyl liczby, zanim cokolwiek potwierdzi.
 
-import { brakTurnieju } from "../lib/adminEvent.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 export function registerEventCleanupRoutes(
   app,
@@ -37,10 +37,7 @@ export function registerEventCleanupRoutes(
         );
 
         if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+          return brakTurnieju(res);
         }
 
         guildRegistry.ensureGuildDirs(guildId);
@@ -194,7 +191,7 @@ export function registerEventCleanupRoutes(
         const { guildId } = req;
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -245,7 +242,7 @@ export function registerEventCleanupRoutes(
         const { guildId } = req;
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {
@@ -317,7 +314,7 @@ export function registerEventCleanupRoutes(
         const { guildId } = req;
 
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
-        // ktora i tak pobrala ten wiersz - patrz server/lib/adminEvent.js.
+        // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
 
         if (!event.id) {

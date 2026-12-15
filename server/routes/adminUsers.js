@@ -1,5 +1,6 @@
 import { buildPhasePicks } from "../lib/phasePicks.js";
 import { buildUserAudit } from "../lib/userAudit.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 // Wyszukiwarka graczy i audyt jednego gracza — dla panelu administratora.
 //
@@ -465,10 +466,7 @@ export function registerAdminUserRoutes(app, { pool, requireGuildAdmin, guildIdF
         ]);
 
         if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+          return brakTurnieju(res);
         }
 
         const audyt = buildUserAudit({

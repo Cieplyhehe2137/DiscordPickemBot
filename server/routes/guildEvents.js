@@ -28,7 +28,7 @@
  * źródłem prawdy o zapisie nazw faz (utils/phaseNames.js).
  */
 import { parseStartTimeInput } from "../lib/startTime.js";
-import { brakTurnieju } from "../lib/adminEvent.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 const FAZY_MECZOW = new Set([
   "SWISS_STAGE1",
@@ -218,10 +218,7 @@ export function registerGuildEventRoutes(
           [guildId, slug],
         );
 
-        if (!event) return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        if (!event) return brakTurnieju(res);
 
         const { mecze, bledy, duplikaty } = parseMatchList(text, {
           domyslneBo: Number(defaultBestOf),

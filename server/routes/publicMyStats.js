@@ -1,4 +1,5 @@
 import { topPercent } from "../lib/topPercent.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 // Statystyki gracza w turnieju: GET /api/public/events/:slug/my-stats.
 //
@@ -51,10 +52,7 @@ export function registerPublicMyStatsRoutes(
       );
 
       if (!event) {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       if (!isGuildMember(req.session.user, event.guild_id)) {

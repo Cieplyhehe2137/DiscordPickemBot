@@ -43,6 +43,7 @@ import {
 } from "../lib/phasePredictionStore.js";
 
 import { wygladaJakDiscordId, znajdzNazweGracza } from "../lib/knownUser.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 /** Lista nazw drużyn z tego, co przyszło - zawsze tablica napisów. */
 function listaNazw(wartosc) {
@@ -107,10 +108,7 @@ export function registerAdminUserPhasePickRoutes(
         );
 
         if (!event) {
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+          return brakTurnieju(res);
         }
 
         // ============================================

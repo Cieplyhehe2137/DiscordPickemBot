@@ -253,7 +253,7 @@ function fakeRes() {
 
 // eventId stoi na zadaniu, bo tak dostaje je handler w produkcji: zostawia je
 // bramka requireGuildAdmin(guildIdFromEventSlug), ktora i tak pobrala wiersz
-// turnieju (patrz server/lib/adminEvent.js). Trasa nie pyta juz bazy o ten
+// turnieju (patrz server/lib/eventResponses.js). Trasa nie pyta juz bazy o ten
 // sam wiersz, wiec podmiana odpowiedzi "SELECT id FROM events" niczego by tu
 // nie zmienila - inny turniej wyraza sie innym eventId.
 async function zapisz(

@@ -4,6 +4,8 @@
 // Dwie trasy, ale prawie 900 linii - to sa najciezsze zapytania w calym
 // API, liczace srednie, serie i porownania na calej populacji typujacych.
 
+import { brakTurnieju } from "../lib/eventResponses.js";
+
 export function registerEventStatsRoutes(
   app,
   {
@@ -422,10 +424,7 @@ export function registerEventStatsRoutes(
       ]);
 
       if (!event) {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       /*
@@ -748,10 +747,7 @@ export function registerEventStatsRoutes(
       );
 
       if (!event) {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       const [[match]] = await pool.query(

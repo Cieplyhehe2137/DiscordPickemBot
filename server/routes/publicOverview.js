@@ -10,6 +10,7 @@ import { createGuildInfo } from "../lib/guildInfo.js";
 import { buildAllTime } from "../lib/allTime.js";
 import { rankedLeaderboardSql } from "../lib/eventRankSql.js";
 import { SQL_NAZWY } from "./upsets.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 export function registerPublicOverviewRoutes(
   app,
@@ -305,10 +306,7 @@ export function registerPublicOverviewRoutes(
       );
 
       if (!event) {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       const [leaderboard] = await pool.query(

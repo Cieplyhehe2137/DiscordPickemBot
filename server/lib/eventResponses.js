@@ -1,6 +1,14 @@
 /**
- * Turniej panelu: jedna odpowiedz "nie znaleziono" i jedno miejsce, z ktorego
- * trasa bierze jego id.
+ * Odpowiedzi HTTP dotyczace turnieju, w jednym miejscu.
+ *
+ * "Nie znaleziono turnieju." stalo wpisane recznie w 32 miejscach, w 25
+ * plikach tras - co do bajtu to samo zdanie i ten sam kod. Kod bledu czyta
+ * front, zeby pokazac wlasny napis (web/src/lib/apiMessages.js), wiec
+ * literowka w nim nie daje bledu: daje surowe polskie zdanie u kogos, kto
+ * ustawil inny jezyk.
+ *
+ * Plik nazywal sie adminEvent.js, bo wzial sie z tras panelu. Wolaja go teraz
+ * takze trasy publiczne, wiec nazwa klamala.
  *
  * SKAD TO SIE WZIELO
  *

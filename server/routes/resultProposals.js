@@ -4,6 +4,8 @@
 // zatwierdzenie przez admina zapisuje go i przelicza punkty. Odrzucenie
 // zostawia slad, zeby to samo zrodlo nie wracalo z ta sama propozycja.
 
+import { brakTurnieju } from "../lib/eventResponses.js";
+
 export function registerResultProposalRoutes(
   app,
   {
@@ -107,10 +109,7 @@ export function registerResultProposalRoutes(
           [req.params.slug, guildId],
         );
 
-        if (!event) return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        if (!event) return brakTurnieju(res);
 
         const podsumowanie = await resultProposalsStore.syncProposals(pool, {
           guildId,
@@ -166,10 +165,7 @@ export function registerResultProposalRoutes(
           [req.params.slug, guildId],
         );
 
-        if (!event) return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        if (!event) return brakTurnieju(res);
 
         res.json({
           proposals: await resultProposalsStore.listProposals(
@@ -333,10 +329,7 @@ export function registerResultProposalRoutes(
         );
 
         if (!result.affectedRows)
-          return res.status(404).json({
-            error: "Nie znaleziono turnieju.",
-            code: "server.eventNotFound",
-          });
+          return brakTurnieju(res);
 
         res.json({ ok: true, externalTournamentId: wartosc });
       } catch (err) {

@@ -1,5 +1,6 @@
 import { createArchiveCache } from "../lib/archiveCache.js";
 import { buildOutcomeByEvent } from "../lib/outcome.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 // Publiczna lista eventow i wyniki pojedynczej fazy.
 //
@@ -183,10 +184,7 @@ export function registerPublicEventRoutes(
       );
 
       if (!event) {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       // Typ i punkty sa prywatne - pokazujemy je wylacznie zalogowanemu

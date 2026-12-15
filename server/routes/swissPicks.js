@@ -18,6 +18,7 @@
 // /api/public/:guildSlug; ten wzorzec łapie tylko jeden segment.
 
 import { buildSwissPicks } from "../lib/swissPicks.js";
+import { brakTurnieju } from "../lib/eventResponses.js";
 
 const SQL_EVENT = `
     SELECT id, name, slug FROM events WHERE slug = ? LIMIT 1
@@ -61,10 +62,7 @@ export function registerSwissPicksRoutes(app, { pool }) {
       ]);
 
       if (!event) {
-        return res.status(404).json({
-          error: "Nie znaleziono turnieju.",
-          code: "server.eventNotFound",
-        });
+        return brakTurnieju(res);
       }
 
       return res.json({
