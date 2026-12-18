@@ -8,6 +8,12 @@ const { computeMapPoints } = require("../../utils/matchScoring");
 const { getMapLabel } = require("../../utils/mapLabels");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
 const SCORING = require("../../rules/scoring");
+const {
+  formatMovement,
+  movementColor,
+  loadDayMovement,
+  BRAK: RUCH_NIEZNANY,
+} = require("../../utils/rankMovement");
 
 // Ocena mapy do arkusza: etykieta i kolor komórki.
 //
@@ -492,6 +498,19 @@ module.exports = async function exportClassification(arg) {
 
     // === Klasyfikacja ogólna
     sheetMain.columns = [
+      // Ruch względem poprzedniego dnia - te same strzałki, co w widoku
+      // „dzień po dniu" na stronie.
+      //
+      // KOLUMNY „MIEJSCE" TU NIE MA I TO JEST ŚWIADOME. Miejsca w tym
+      // projekcie ustala JEDNA drabina remisowa (server/lib/tieBreak.js:
+      // punkty, zarobione trafienia, exacty, skuteczność, a dla turniejów
+      // zamkniętych drabina zamrożona). Ten arkusz nie zbiera danych,
+      // na których ona stoi, więc własna kolumna z miejscem byłaby DRUGIM
+      // rankingiem - dokładnie tym błędem, który test/rankingOneSource
+      // opisuje jako „gracz widział dwa różne miejsca zależnie od tego,
+      // gdzie patrzył". Sam ruch takiej danej nie potrzebuje: „▲ 1" znaczy
+      // „awansował o jedno miejsce" niezależnie od tego, które to miejsce.
+      { header: "Ruch", key: "ruch" },
       { header: "User ID", key: "user_id" },
       { header: "Nick", key: "displayname" },
       { header: "Play-In", key: "playin" },
@@ -554,7 +573,78 @@ module.exports = async function exportClassification(arg) {
       return a.displayname.localeCompare(b.displayname);
     });
 
+    // RUCH WZGLĘDEM POPRZEDNIEGO DNIA.
+    //
+    // Liczy to server/lib/leaderboardDays.js - ten sam moduł, który zasila
+    // widok „dzień po dniu" na stronie. Tutaj tylko sięgamy po gotowy wynik
+    // (utils/rankMovement.js), żeby arkusz i strona nie mogły pokazać
+    // dwóch różnych strzałek dla tej samej osoby.
+    //
+    // Kolejność wierszy zostaje TA SAMA co dotąd (suma, potem nick).
+    // Przestawienie jej pod miejsca z modułu dni ruszyłoby układ pliku,
+    // o który nikt nie prosił, a różnice i tak dotyczą wyłącznie remisów.
+    const [[eventRow]] = await pool.query(
+      "SELECT slug FROM events WHERE id = ? AND guild_id = ? LIMIT 1",
+      [eventId, guildId],
+    );
+
+    const ruchDnia = await loadDayMovement({ pool, slug: eventRow?.slug });
+
+    for (const row of summary) {
+      const pozycja = ruchDnia.pozycje.get(String(row.user_id));
+
+      // BRAK WPISU TO NIE JEST BRAK RUCHU. Albo turniej nie ma godzin
+      // meczów (importowany), albo ten gracz nie miał ani jednego punktu,
+      // więc nigdy nie stanął w rankingu dnia. Jedno i drugie znaczy „nie
+      // wiemy", a nie „stał w miejscu" - dlatego undefined, nie zero.
+      row.ruch = formatMovement(pozycja ? pozycja.zmiana : undefined);
+    }
+
     summary.forEach((row) => sheetMain.addRow(row));
+
+    // Zieleń i czerwień tylko tam, gdzie ruch faktycznie był. "=", "nowy"
+    // i kreska zostają bez tła - pokolorowanie ich zrobiłoby z braku danych
+    // wynik, a z bezruchu zdarzenie.
+    sheetMain.eachRow((wiersz, numer) => {
+      if (numer === 1) return;
+
+      const pozycja = ruchDnia.pozycje.get(
+        String(wiersz.getCell("user_id").value),
+      );
+
+      const kolor = movementColor(pozycja ? pozycja.zmiana : undefined);
+
+      if (!kolor) return;
+
+      wiersz.getCell("ruch").fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: `FF${kolor}` },
+      };
+    });
+
+    // WZGLĘDEM CZEGO liczony jest ten ruch - w notatce nagłówka, a nie
+    // w dodatkowym wierszu nad tabelą. Wiersz rozjechałby zamrożony
+    // nagłówek i autofiltr, które prettifySheet ustawia na wiersz pierwszy.
+    sheetMain.getRow(1).getCell("ruch").note = ruchDnia.dostepne
+      ? [
+          `Zmiana miejsca w dniu ${ruchDnia.dzien}`,
+          ruchDnia.poprzedniDzien
+            ? `względem ${ruchDnia.poprzedniDzien}.`
+            : "- to pierwszy rozegrany dzień, więc wszyscy są nowi.",
+          "",
+          "▲ awans, ▼ spadek, = bez zmian,",
+          `"nowy" = tego dnia wszedł do rankingu,`,
+          `"${RUCH_NIEZNANY}" = brak punktów w tym turnieju.`,
+        ].join(" ")
+      : [
+          "Brak danych o ruchu pozycji.",
+          "Ten turniej nie ma wpisanych godzin meczów,",
+          "więc nie da się przypisać punktów do dni",
+          "ani odtworzyć, jak tabela wyglądała wczoraj.",
+          `Powód: ${ruchDnia.powod}.`,
+        ].join(" ");
+
     prettifySheet(sheetMain);
 
     sheetMain.columns.forEach((col) => {
