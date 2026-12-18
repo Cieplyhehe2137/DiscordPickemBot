@@ -19,13 +19,12 @@ const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
 const { getPhaseLimits } = require("../../utils/eventPickemConfig");
 const { druzyny } = require("../../utils/odmiana");
-const { runInTransaction } = require("../../utils/runInTransaction");
+const { savePlayinResults } = require("../../utils/playinRepository");
 const {
   replyGuildOnly,
 } = require("../../utils/interactionGuards");
 
 const uniq = (arr) => Array.from(new Set(arr));
-const toString = (arr) => (arr && arr.length ? arr.join(", ") : "");
 
 const NAMESPACE = "playin-results";
 
@@ -213,23 +212,16 @@ module.exports = async (interaction) => {
         }
 
         try {
-          await runInTransaction(pool, async (conn) => {
-            await conn.query(
-              `UPDATE playin_results
-SET active = 0
-WHERE guild_id = ?
-  AND event_id = ?`,
-              [guildId, eventId],
-            );
-
-            await conn.query(
-              `
-  INSERT INTO playin_results
-    (guild_id, event_id, correct_teams, active)
-  VALUES (?, ?, ?, 1)
-  `,
-              [guildId, eventId, toString(data.teams)],
-            );
+          // Zapis stoi w utils/playinRepository.js, wspólnie z trasą API -
+          // tamtejszy nagłówek mówi, dlaczego poprzednia wersja (UPDATE
+          // active = 0, potem INSERT) nie mogła nadpisać raz wpisanego
+          // wyniku. Transakcja była tu potrzebna właśnie dla tamtych dwóch
+          // zapytań; jedno ON DUPLICATE KEY UPDATE jest niepodzielne samo
+          // z siebie.
+          await savePlayinResults(pool, {
+            guildId,
+            eventId,
+            teams: data.teams,
           });
 
           clearDraft(NAMESPACE, cacheKey);

@@ -10,8 +10,10 @@ const {
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
 const { getPhaseLimits } = require("../../utils/eventPickemConfig");
-const { runInTransaction } = require("../../utils/runInTransaction");
-const { getCurrentPlayoffs } = require("../../utils/playoffsRepository");
+const {
+  getCurrentPlayoffs,
+  savePlayoffsResults,
+} = require("../../utils/playoffsRepository");
 const {
   replyGuildOnly,
 } = require("../../utils/interactionGuards");
@@ -172,36 +174,20 @@ module.exports = async (interaction) => {
         );
 
       /* ===============================
-         DB SAVE (TRANSAKCJA)
+         DB SAVE
       =============================== */
       try {
-        await runInTransaction(pool, async (conn) => {
-          await conn.query(
-            `UPDATE playoffs_results
-SET active = 0
-WHERE guild_id = ?
-  AND event_id = ?`,
-            [guildId, eventId],
-          );
-
-          await conn.query(
-            `INSERT INTO playoffs_results
-    (guild_id, event_id,
-     correct_semifinalists,
-     correct_finalists,
-     correct_winner,
-     correct_third_place_winner,
-     active)
-   VALUES (?, ?, ?, ?, ?, ?, 1)`,
-            [
-              guildId,
-              eventId,
-              mSemi.merged.join(", "),
-              mFinal.merged.join(", "),
-              mWinner.merged.join(", "),
-              mThird.merged[0] || null,
-            ],
-          );
+        // Zapis stoi w utils/playoffsRepository.js, wspólnie z trasą API -
+        // tamtejszy nagłówek mówi, dlaczego poprzednia wersja (UPDATE
+        // active = 0, potem INSERT) nie mogła nadpisać raz wpisanego wyniku
+        // i dlaczego poprawka samej trasy API tutaj nie pomogła.
+        await savePlayoffsResults(pool, {
+          guildId,
+          eventId,
+          semifinalists: mSemi.merged,
+          finalists: mFinal.merged,
+          winner: mWinner.merged.join(", "),
+          third: mThird.merged[0],
         });
 
         clearDraft(NAMESPACE, cacheKey);

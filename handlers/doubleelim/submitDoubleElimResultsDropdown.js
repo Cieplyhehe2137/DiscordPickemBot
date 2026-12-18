@@ -9,7 +9,9 @@ const {
 } = require("../../utils/predictionDraftCache");
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
-const { runInTransaction } = require("../../utils/runInTransaction");
+const {
+  saveDoubleElimResults,
+} = require("../../utils/doubleelimRepository");
 const isAdmin = require("../../utils/isAdmin");
 const {
   replyGuildOnly,
@@ -151,38 +153,16 @@ module.exports = async (interaction) => {
       }
 
       try {
-        await runInTransaction(pool, async (conn) => {
-          await conn.query(
-            `UPDATE doubleelim_results
-SET active = 0
-WHERE guild_id = ?
-  AND event_id = ?
-  AND active = 1`,
-            [guildId, eventId],
-          );
-
-          await conn.query(
-            `INSERT INTO doubleelim_results
-   (
-     guild_id,
-     event_id,
-     upper_final_a,
-     lower_final_a,
-     upper_final_b,
-     lower_final_b,
-     active,
-     created_at
-   )
-   VALUES (?, ?, ?, ?, ?, ?, 1, NOW())`,
-            [
-              guildId,
-              eventId,
-              upper_final_a.join(", ") || null,
-              lower_final_a.join(", ") || null,
-              upper_final_b.join(", ") || null,
-              lower_final_b.join(", ") || null,
-            ],
-          );
+        // Zapis stoi w utils/doubleelimRepository.js, wspólnie z trasą API -
+        // tamtejszy nagłówek mówi, dlaczego poprzednia wersja (UPDATE
+        // active = 0, potem INSERT) nie mogła nadpisać raz wpisanego wyniku.
+        await saveDoubleElimResults(pool, {
+          guildId,
+          eventId,
+          upperFinalA: upper_final_a,
+          lowerFinalA: lower_final_a,
+          upperFinalB: upper_final_b,
+          lowerFinalB: lower_final_b,
         });
 
         clearDraft(NAMESPACE, cacheKey);

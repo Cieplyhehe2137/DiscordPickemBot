@@ -36,4 +36,50 @@ async function getCurrentPlayoffs(pool, guildId, eventId) {
   };
 }
 
-module.exports = { getCurrentPlayoffs };
+// ZAPIS. Jedno miejsce dla panelu na Discordzie
+// (handlers/playoffs/submitPlayoffsResultsDropdown.js) i trasy API
+// (server/routes/phaseResults.js) - po co, mówi nagłówek zapisu
+// w utils/playinRepository.js. Tutaj ta sama usterka kosztowała podwójnie:
+// trasę API poprawiono po zgłoszeniu z PGL Major Singapore 2026 (w bazie
+// leżał wiersz z dwoma półfinalistami, a dopisanie pozostałych dwóch już
+// nie przechodziło), handler bota został ze starym kodem. Dopóki SQL stoi
+// w dwóch plikach, poprawka w jednym nie dociera do drugiego.
+//
+// Panel jest zrobiony do wpisywania wyniku ETAPAMI - najpierw
+// półfinaliści, potem finaliści, na końcu zwycięzca - więc nadpisanie
+// wiersza w miejscu jest tu normalną pracą, a nie wyjątkiem.
+//
+// ZWYCIĘZCA I 3. MIEJSCE SĄ OPCJONALNE i zapisują się jako NULL, gdy nikt
+// ich nie wpisał. Bot wstawiał w tym miejscu pusty napis, API NULL-a - ta
+// sama wartość w dwóch postaciach. Ma znaczenie, bo
+// handlers/matches/calculateScores.js porównuje te dwie kolumny WPROST
+// (p.winner === correct.correct_winner), a nie przez splitCsvList.
+async function savePlayoffsResults(
+  pool,
+  { guildId, eventId, semifinalists, finalists, winner, third },
+) {
+  await pool.query(
+    `INSERT INTO playoffs_results
+       (guild_id, event_id,
+        correct_semifinalists, correct_finalists,
+        correct_winner, correct_third_place_winner,
+        active)
+     VALUES (?, ?, ?, ?, ?, ?, 1)
+     ON DUPLICATE KEY UPDATE
+       correct_semifinalists = VALUES(correct_semifinalists),
+       correct_finalists = VALUES(correct_finalists),
+       correct_winner = VALUES(correct_winner),
+       correct_third_place_winner = VALUES(correct_third_place_winner),
+       active = 1`,
+    [
+      guildId,
+      eventId,
+      semifinalists.join(", ") || null,
+      finalists.join(", ") || null,
+      winner || null,
+      third || null,
+    ],
+  );
+}
+
+module.exports = { getCurrentPlayoffs, savePlayoffsResults };
