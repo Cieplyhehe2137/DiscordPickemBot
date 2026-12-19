@@ -382,6 +382,15 @@ const de = {
   "scoring.mvp.title": "MVP",
   "scoring.mvp.lead": "Ein Tipp für das gesamte Turnier.",
   "scoring.mvpCorrect.label": "Richtiger Turnier-MVP",
+  "scoring.booster.title": "Pick'Em Booster",
+  "scoring.booster.lead":
+    "Ein Booster pro Tag, der vor Spielbeginn einem einzelnen Match zugewiesen wird. Nach der Aktivierung lässt er sich nicht mehr auf ein anderes Match verschieben, und ein ungenutzter Booster verfällt am Ende des Tages.",
+  "scoring.boosterMultiplier.label":
+    "Multiplikator für ein richtig getipptes Match mit Booster",
+  "scoring.boosterMultiplier.hint":
+    "Ausgelöst durch den richtigen Seriensieger. Dann verdoppeln sich ALLE Punkte für dieses Match - die für die Serie und die für die Maps. Bei einem Fehltipp werden die Punkte normal vergeben: der Booster nimmt nie etwas weg.",
+  "scoring.boosterMultiplier.note":
+    "Neu ab 19. Dezember 2026. Turniere, die an diesem Tag bereits liefen oder beendet waren, wurden ohne Booster abgerechnet.",
 
   // --- Format fazy ---------------------------------------------------------
   "phaseFormat.title": "Format dieser Phase",

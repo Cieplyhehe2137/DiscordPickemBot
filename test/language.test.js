@@ -85,6 +85,12 @@ const TAKIE_SAME_NAPRAWDE = new Set([
   // i tak nie sprawdza.
   "adminPage.pickStats.phase.doubleelim",
 
+  // "Pick'Em Booster" to nazwa mechaniki, a nie zdanie - tak samo jak
+  // "Pick'Em" w nazwie calego serwisu, ktorego nikt nie tlumaczy. Opis pod
+  // tym tytulem (scoring.booster.lead) jest juz przetlumaczony w kazdym
+  // jezyku, wiec gracz dostaje wyjasnienie po swojemu.
+  "scoring.booster.title",
+
   // Podpowiedz w polu typu fazowego to NAZWY DRUZYN - "Heroic, Vitality,
   // G2". Druzyny nazywaja sie tak samo w kazdym jezyku, wiec tlumaczyc
   // nie ma czego, a sam ksztalt podpowiedzi (przecinki) jest tu

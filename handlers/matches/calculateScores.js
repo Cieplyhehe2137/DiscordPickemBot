@@ -10,6 +10,7 @@ const {
   computeSeriesPoints,
   computeMapPoints,
   computeMapOrderBonus,
+  isSeriesHit,
 } = require("../../utils/matchScoring");
 const { getActiveEventId } = require("../../utils/getOpenEventId");
 const { parseTeamList } = require("../../utils/teamList");
@@ -629,6 +630,27 @@ module.exports = async function calculateScores(guildId, eventId) {
       // założonych po zmianie - patrz OSTATNI_TURNIEJ_STARYCH_ZASAD.
       const zasady = SCORING.zasadyDlaTurnieju(eventId);
 
+      // PICK'EM BOOSTER. Mecze, na które gracze wystawili mnożnik.
+      //
+      // Czytane ZAWSZE, także dla turniejów na starych zasadach - tam
+      // zasady.BOOSTER.MULTIPLIER wynosi 1, więc mnożenie nic nie zmienia.
+      // Gałąź `if` sprawdzająca "czy ten turniej zna Boostery" byłaby
+      // drugim miejscem, w którym regulamin jest rozstrzygany, a jedno już
+      // jest - w rules/scoring.js.
+      const [boosterRows] = await pool.query(
+        `
+    SELECT match_id, user_id
+    FROM match_boosters
+    WHERE guild_id = ?
+      AND event_id = ?
+    `,
+        [guildId, eventId],
+      );
+
+      const boostery = new Set(
+        boosterRows.map((b) => `${b.match_id}:${b.user_id}`),
+      );
+
       const [seriesRows] = await pool.query(
         `
     SELECT
@@ -656,6 +678,12 @@ module.exports = async function calculateScores(guildId, eventId) {
 
       const rows = [];
 
+      // Pary (mecz, gracz), w których Booster FAKTYCZNIE się odpalił:
+      // mnożnik jest wystawiony I zwycięzca serii trafiony. Zbierane tutaj,
+      // bo punkty za mapy liczą się niżej, a decyduje o nich ten sam warunek
+      // - inaczej mecz mógłby mieć podwojoną serię i pojedyncze mapy.
+      const odpalone = new Set();
+
       for (const r of seriesRows) {
         const seriesPts = computeSeriesPoints(
           {
@@ -668,12 +696,30 @@ module.exports = async function calculateScores(guildId, eventId) {
           zasady,
         );
 
+        const klucz = `${r.match_id}:${r.user_id}`;
+
+        // Trafienie liczone JAWNIE, nie z `seriesPts > 0` - patrz nagłówek
+        // isSeriesHit w utils/matchScoring.js.
+        if (
+          boostery.has(klucz) &&
+          isSeriesHit({
+            predA: r.pred_a,
+            predB: r.pred_b,
+            resA: r.res_a,
+            resB: r.res_b,
+          })
+        ) {
+          odpalone.add(klucz);
+        }
+
         rows.push([
           guildId,
           eventId,
           r.match_id,
           r.user_id,
-          seriesPts,
+          odpalone.has(klucz)
+            ? seriesPts * zasady.BOOSTER.MULTIPLIER
+            : seriesPts,
           "series",
         ]);
       }
@@ -798,7 +844,18 @@ module.exports = async function calculateScores(guildId, eventId) {
       for (const [key, points] of mapPointsByMatchUser.entries()) {
         const [matchId, userId] = key.split(":");
 
-        rows.push([guildId, eventId, Number(matchId), userId, points, "map"]);
+        // Ten sam warunek co przy serii. Booster mnoży WSZYSTKIE punkty za
+        // mecz, bo tak brzmi zasada ("zdobyte za ten mecz punkty są
+        // mnożone ×2"), a punkty za mapy to w tej bazie osobne wiersze -
+        // pominięcie ich podwajałoby tylko część nagrody.
+        rows.push([
+          guildId,
+          eventId,
+          Number(matchId),
+          userId,
+          odpalone.has(key) ? points * zasady.BOOSTER.MULTIPLIER : points,
+          "map",
+        ]);
       }
 
       if (rows.length) {

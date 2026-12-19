@@ -429,6 +429,14 @@ const pl = {
   "scoring.mvp.title": "MVP",
   "scoring.mvp.lead": "Jeden typ na cały turniej.",
   "scoring.mvpCorrect.label": "Trafiony MVP turnieju",
+  "scoring.booster.title": "Pick'Em Booster",
+  "scoring.booster.lead":
+    "Jeden Booster na dobę, przypinany do jednego meczu przed jego rozpoczęciem. Po aktywacji nie da się go przenieść na inny mecz, a niewykorzystany przepada wraz z końcem dnia.",
+  "scoring.boosterMultiplier.label": "Mnożnik za trafiony mecz z Boosterem",
+  "scoring.boosterMultiplier.hint":
+    "Liczy się trafiony zwycięzca serii. Wtedy podwajają się WSZYSTKIE punkty za ten mecz - i te za serię, i te za mapy. Przy pudle punkty naliczają się normalnie: Booster niczego nie odbiera.",
+  "scoring.boosterMultiplier.note":
+    "Nowe od 19 grudnia 2026. Turnieje, które tego dnia już trwały albo były zakończone, rozliczyły się bez Boosterów.",
 
   // --- Format fazy ---------------------------------------------------------
   "phaseFormat.title": "Format tej fazy",

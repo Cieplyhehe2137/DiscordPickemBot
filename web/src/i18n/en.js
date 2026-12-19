@@ -382,6 +382,14 @@ const en = {
   "scoring.mvp.title": "MVP",
   "scoring.mvp.lead": "One pick for the whole tournament.",
   "scoring.mvpCorrect.label": "Correct tournament MVP",
+  "scoring.booster.title": "Pick'Em Booster",
+  "scoring.booster.lead":
+    "One Booster per day, attached to a single match before it starts. Once activated it cannot be moved to another match, and an unused Booster expires at the end of the day.",
+  "scoring.boosterMultiplier.label": "Multiplier on a correct boosted match",
+  "scoring.boosterMultiplier.hint":
+    "Triggered by a correct series winner. ALL points for that match then double - both the series and the maps. On a miss, points are awarded as normal: the Booster never takes anything away.",
+  "scoring.boosterMultiplier.note":
+    "New from 19 December 2026. Tournaments already running or finished that day were settled without Boosters.",
 
   // --- Format fazy ---------------------------------------------------------
   "phaseFormat.title": "This stage's format",

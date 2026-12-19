@@ -265,6 +265,26 @@ export const SECTIONS = [
       },
     ],
   },
+
+  {
+    key: "booster",
+    titleKey: "scoring.booster.title",
+    leadKey: "scoring.booster.lead",
+
+    rows: [
+      // JEDYNY wiersz tabeli, który nie jest liczbą punktów. Stąd
+      // `jednostka` - ScoringPage rysuje go jako "×2", bo "2 pkt" mówiłoby
+      // o Boosterze nieprawdę: on nie dodaje punktów, tylko mnoży te, które
+      // i tak padły za ten mecz.
+      {
+        path: "BOOSTER.MULTIPLIER",
+        labelKey: "scoring.boosterMultiplier.label",
+        hintKey: "scoring.boosterMultiplier.hint",
+        noteKey: "scoring.boosterMultiplier.note",
+        jednostka: "mnoznik",
+      },
+    ],
+  },
 ];
 
 /**

@@ -117,6 +117,33 @@ const STAWKI = {
   PLAY_IN: {
     CORRECT_PICK: 1,
   },
+
+  BOOSTER: {
+    // Pick'Em Booster: jeden na dobę, przypinany do jednego meczu przed
+    // jego startem. Trafiony zwycięzca serii -> WSZYSTKIE punkty za ten
+    // mecz liczą się podwójnie, te za serię i te za mapy.
+    //
+    // NIE MA STRONY UJEMNEJ. Przy pudle gracz dostaje punkty normalnie,
+    // dokładnie tak jak bez Boostera - stąd mnożnik, a nie druga tabela
+    // stawek. Rozważany był wariant, w którym pudło zeruje cały mecz:
+    // zmierzone na Singapurze, 19% pudeł (412 z 2165) i tak punktowało za
+    // mapy, średnio po 2,01 pkt, więc ryzyko byłoby realne. Odrzucone
+    // świadomą decyzją - mechanika ma nagradzać trafny wybór meczu, a nie
+    // karać.
+    //
+    // ILE TO WARTE (Singapur, 155 graczy, tylko odczyt). Pojedynczy mecz
+    // daje średnio 2,02 pkt, mediana 2, maksimum 10. Gdyby każdy codziennie
+    // podwoił swój najlepszy mecz tego dnia - czyli grał z doskonałą wiedzą
+    // po fakcie, więc to GÓRNA granica - średni wynik rośnie z 68,3 na 90,3
+    // (+32%), a 96 ze 155 osób zmienia miejsce, największe przesunięcie
+    // o 16 pozycji. Lider zostaje, ale drugie i trzecie miejsce się
+    // przestawiają.
+    //
+    // To jedyna pozycja regulaminu, która NIE JEST liczbą punktów. Strona
+    // rysuje ją jako "×2", nie "2 pkt" - patrz web/src/lib/scoring.js
+    // (jednostka: "mnoznik").
+    MULTIPLIER: 2,
+  },
 };
 
 // Stawki, którymi rozliczyły się turnieje do OSTATNI_TURNIEJ_STARYCH_ZASAD.
@@ -141,6 +168,15 @@ const STAWKI_STARYCH_ZASAD = {
   // jest jedynym powodem, dla którego ponowne przeliczenie tamtego turnieju
   // nadal daje 157, a nie 215.
   DOUBLE_ELIM: { ...STAWKI.DOUBLE_ELIM, LOWER_FINAL: 1 },
+
+  // Mnożnik 1 to Booster WYŁĄCZONY. W zamkniętych turniejach nikt go nie
+  // miał, więc ponowne przeliczenie któregokolwiek z nich nie może niczego
+  // podwoić - nawet gdyby ktoś ręcznie wpisał wiersz do match_boosters.
+  // Jedynka zamiast pominięcia klucza celowo, tak jak przy pozostałych
+  // stawkach: obie wersje regulaminu mają wtedy identyczny kształt i kod
+  // liczący punkty nie musi pytać, czy ten turniej zna Boostery - mnoży
+  // przez jeden i wychodzi mu to, co wychodziło zawsze.
+  BOOSTER: { ...STAWKI.BOOSTER, MULTIPLIER: 1 },
 };
 
 /**
