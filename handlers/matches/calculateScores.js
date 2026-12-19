@@ -335,7 +335,22 @@ module.exports = async function calculateScores(guildId, eventId) {
               score += SCORING.PLAYOFFS.FINALIST;
           });
 
-          if (p.winner === correct.correct_winner)
+          // Ten sam strażnik, co przy 3. miejscu niżej, i z tego samego
+          // powodu: correct_winner jest NULL-owalne, bo sprawdzWynik pilnuje
+          // przy zapisie wyniku TYLKO maksimum (lista.length > limit), nigdy
+          // minimum. Admin może więc zapisać same półfinalistki i wrócić po
+          // zwycięzcę później - panel jest zrobiony właśnie do wpisywania
+          // etapami.
+          //
+          // Dziś nikogo to nie dotyka, bo drugie ogniwo trzyma: typy graczy
+          // przechodzą przez sprawdzTyp, które wymaga DOKŁADNIE limitu
+          // (lista.length !== limit), więc p.winner nigdy nie jest puste -
+          // zmierzone, 0 z 438 typów. Strażnik stoi tu na wypadek, gdyby
+          // zwycięzca kiedyś stał się opcjonalny tak jak 3. miejsce albo
+          // gdyby w bazie wylądował wiersz sprzed tamtej walidacji. Wtedy
+          // NULL === NULL wypadłoby prawdziwe i każdy, kto zwycięzcy NIE
+          // wytypował, dostałby 3 pkt w turnieju, w którym zwycięzcy nie ma.
+          if (correct.correct_winner && p.winner === correct.correct_winner)
             score += SCORING.PLAYOFFS.WINNER;
 
           // Obie kolumny są NULL-owalne, a typ na 3. miejsce jest opcjonalny.
