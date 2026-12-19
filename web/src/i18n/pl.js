@@ -438,6 +438,28 @@ const pl = {
   "scoring.boosterMultiplier.note":
     "Nowe od 19 grudnia 2026. Turnieje, które tego dnia już trwały albo były zakończone, rozliczyły się bez Boosterów.",
 
+  // --- Pick'Em Booster: karta na stronie meczu i odmowy serwera ---------
+  "booster.lead":
+    "Trafisz zwycięzcę tego meczu — zdobyte za niego punkty liczą się podwójnie. Nie trafisz — naliczają się normalnie.",
+  "booster.activate": "Postaw Boostera na ten mecz",
+  "booster.activated": "Booster postawiony na ten mecz.",
+  "booster.confirm":
+    "Na pewno ten mecz? Dzisiejszego Boostera nie da się później przenieść ani cofnąć.",
+  "booster.confirmYes": "Tak, postaw tutaj",
+  "booster.onThisMatch":
+    "Twój Booster stoi na tym meczu — punkty za niego liczą się podwójnie.",
+  "booster.onOtherMatch":
+    "Dzisiejszy Booster stoi już na innym meczu. Następnego dostaniesz jutro.",
+  "server.boosterMatchStarted":
+    "Mecz już się rozpoczął — Boostera trzeba postawić wcześniej.",
+  "server.boosterNoStartTime":
+    "Ten mecz nie ma ustawionej godziny startu, więc nie da się na niego postawić Boostera.",
+  "server.boosterOtherDay":
+    "Boostera można postawić tylko na mecz z dzisiejszego dnia.",
+  "server.boosterAlreadyOnMatch": "Ten mecz już ma Twojego Boostera.",
+  "server.boosterAlreadyUsedToday":
+    "Dzisiejszy Booster jest już wykorzystany — nie można go przenieść.",
+
   // --- Format fazy ---------------------------------------------------------
   "phaseFormat.title": "Format tej fazy",
   "phaseFormat.record30": {

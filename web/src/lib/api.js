@@ -172,6 +172,16 @@ export function getMatchPrediction(matchId) {
   return apiRequest(`/public/matches/${matchId}/prediction`);
 }
 
+// Pick'Em Booster. Nie ma odpowiednika kasujacego - Boostera po postawieniu
+// nie da sie przeniesc ani cofnac, wiec taki czasownik nie istnieje w ogole.
+export function activateMatchBooster(matchId) {
+  return apiRequest(`/public/matches/${matchId}/booster`, { method: "POST" });
+}
+
+export function getMyBoosters(eventId) {
+  return apiRequest(`/public/events/${eventId}/my-boosters`);
+}
+
 export function getCurrentUser() {
   return apiRequest("/auth/me");
 }

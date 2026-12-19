@@ -391,6 +391,28 @@ const en = {
   "scoring.boosterMultiplier.note":
     "New from 19 December 2026. Tournaments already running or finished that day were settled without Boosters.",
 
+  // --- Pick'Em Booster: karta na stronie meczu i odmowy serwera ---------
+  "booster.lead":
+    "Call the winner of this match and the points it earns count double. Miss, and they are awarded as normal.",
+  "booster.activate": "Put your Booster on this match",
+  "booster.activated": "Booster placed on this match.",
+  "booster.confirm":
+    "This match, for certain? Today's Booster cannot be moved or taken back later.",
+  "booster.confirmYes": "Yes, place it here",
+  "booster.onThisMatch":
+    "Your Booster is on this match — its points count double.",
+  "booster.onOtherMatch":
+    "Today's Booster is already on another match. You will get the next one tomorrow.",
+  "server.boosterMatchStarted":
+    "The match has already started — a Booster has to be placed earlier.",
+  "server.boosterNoStartTime":
+    "This match has no start time set, so a Booster cannot be placed on it.",
+  "server.boosterOtherDay":
+    "A Booster can only be placed on a match from today.",
+  "server.boosterAlreadyOnMatch": "This match already carries your Booster.",
+  "server.boosterAlreadyUsedToday":
+    "Today's Booster is already used — it cannot be moved.",
+
   // --- Format fazy ---------------------------------------------------------
   "phaseFormat.title": "This stage's format",
   "phaseFormat.record30": {
