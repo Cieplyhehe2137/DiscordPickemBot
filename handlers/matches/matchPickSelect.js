@@ -262,6 +262,26 @@ module.exports = async function matchPickSelect(interaction) {
         );
       }
 
+      // PICK'EM BOOSTER. Przycisk stoi przy KAŻDYM otwartym meczu, także
+      // w BO1 - mnożnik nie ma nic wspólnego z mapami, więc nie należy do
+      // bloku wyżej, który dotyczy tylko serii z mapami.
+      //
+      // NIE PYTAMY TU BAZY o to, czy gracz ma jeszcze dzisiejszego Boostera.
+      // Panel renderuje się przy każdym kliknięciu w listę meczów, więc
+      // byłoby to zapytanie na ścieżce, która dziś nie dotyka Boosterów
+      // wcale - a przy nieuruchomionej migracji 0016 wywróciłoby CAŁY panel
+      // typowania, nie tylko ten przycisk. Odmowę wypisuje handler.
+      if (mode === "pred" && !locked) {
+        rows.push(
+          new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+              .setCustomId("match_booster_activate")
+              .setLabel("⚡ Postaw Boostera (x2)")
+              .setStyle(ButtonStyle.Primary),
+          ),
+        );
+      }
+
       // Przycisk powrotu pokazujemy również przy zablokowanym meczu.
       if (mode === "pred") {
         rows.push(

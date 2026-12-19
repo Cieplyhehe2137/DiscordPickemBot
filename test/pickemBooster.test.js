@@ -425,6 +425,78 @@ test("mnoznik na stronie rysuje sie jako x2, a nie jako punkty", () => {
   assert.match(strona, /×\{punkty\}/, "zniknal sam zapis x2");
 });
 
+test("znaczek przy typach zostaje TAKZE na rozliczonym meczu", () => {
+  // Po co to pilnowac: gracz patrzacy na historie musi widziec, skad wzielo
+  // sie podwojenie punktow. Gdyby znaczek znikal razem z doba albo razem
+  // z zakonczeniem meczu, w tabeli zostalby wynik, ktorego nie da sie
+  // odtworzyc ze stawek - a punktacja tego serwisu opiera sie na tym, ze
+  // kazdy punkt da sie wyprowadzic z regulaminu.
+  const strona = require("node:fs")
+    .readFileSync(
+      require("node:path").join(
+        __dirname,
+        "..",
+        "web",
+        "src",
+        "pages",
+        "MyPicksPage.jsx",
+      ),
+      "utf8",
+    )
+    .replace(/\r\n/g, "\n");
+
+  const od = strona.indexOf("boostery.some(");
+  assert.notEqual(od, -1, "zniknal znaczek Boostera z listy typow");
+
+  // Warunek musi stac SAM w klamrze JSX. Dopisane przed nim `false &&`
+  // zostawia caly kod na miejscu, a znaczek gasi - i zadne szukanie
+  // "czy wywolanie istnieje" tego nie zobaczy.
+  assert.match(
+    strona,
+    /\{\s*boostery\.some\(/,
+    "warunek znaczka zostal wyłączony czyms dopisanym przed nim",
+  );
+
+  // Sam znaczek i powiazanie z KONKRETNYM meczem.
+  const blok = strona.slice(od, od + 400);
+
+  assert.match(blok, /Number\(b\.matchId\) === Number\(match\.id\)/);
+  assert.match(blok, /\u26a1/, "znaczek przestal byc blyskawica");
+
+  // Warunek NIE moze pytac o `match.result` - to by go zdejmowalo
+  // z rozliczonych meczow.
+  assert.equal(
+    /match\.result/.test(blok.slice(0, blok.indexOf("\u26a1"))),
+    false,
+    "znaczek schowany przy rozliczonym meczu",
+  );
+});
+
+test("lista typow NIE laczy sie z match_boosters w SQL", () => {
+  // Osobne zapytanie, a nie LEFT JOIN w trasie typow. Przy nieuruchomionej
+  // migracji 0016 zlaczenie wywrocilo by CALA strone typow, a tak nie
+  // dziala tylko znaczek. To realne: migracje uruchamia sie recznie, wiec
+  // kod potrafi trafic na produkcje przed tabela.
+  const trasa = require("node:fs")
+    .readFileSync(
+      require("node:path").join(
+        __dirname,
+        "..",
+        "server",
+        "routes",
+        "myPicks.js",
+      ),
+      "utf8",
+    )
+    .replace(/\r\n/g, "\n");
+
+  assert.equal(
+    /match_boosters/i.test(trasa),
+    false,
+    "trasa typow laczy sie z tabela Boosterow",
+  );
+});
+
 test("Boostery czytane bez pytania o wersje regulaminu", () => {
   // Gałąź "czy ten turniej zna Boostery" byłaby drugim miejscem, w ktorym
   // rozstrzyga sie regulamin. Jedno juz jest - rules/scoring.js, gdzie stary

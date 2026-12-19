@@ -42,6 +42,37 @@ function powodOdmowy(blad) {
 }
 
 /**
+ * Godzina startu meczu jako JEDNOZNACZNA chwila.
+ *
+ * PO CO OSOBNE ZAPYTANIE, skoro wolajacy ma juz wiersz meczu. Kolumna
+ * start_time_utc jest typu DATETIME, czyli gole cyfry bez strefy, a mysql2
+ * nadaje im strefe z konfiguracji puli: API ustawia timezone "Z", pula bota
+ * nie ustawia NICZEGO, wiec bierze strefe maszyny. Obiekt Date z zapytania
+ * bota opisuje wiec inna chwile niz ten sam wiersz czytany przez API -
+ * zimą o godzine, latem o dwie.
+ *
+ * DATE_FORMAT dopisuje "Z" po stronie bazy, wiec napis mowi, o ktora chwile
+ * chodzi, niezaleznie od tego, kto pyta.
+ *
+ * @returns {string|null} "RRRR-MM-DDTHH:MM:SSZ" albo null, gdy mecz nie ma
+ *   godziny startu (turnieje z importu nie maja jej wcale).
+ */
+export async function startMeczuIso({ pool, guildId, matchId }) {
+  const [[wiersz]] = await pool.query(
+    `
+    SELECT DATE_FORMAT(start_time_utc, '%Y-%m-%dT%H:%i:%sZ') AS start_iso_utc
+    FROM matches
+    WHERE guild_id = ?
+      AND id = ?
+    LIMIT 1
+    `,
+    [guildId, matchId],
+  );
+
+  return wiersz?.start_iso_utc || null;
+}
+
+/**
  * Stawia Boostera na mecz.
  *
  * @returns {{ok: boolean, powod: string|null}}
