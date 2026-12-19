@@ -3,6 +3,9 @@
 -- Wygenerowane read-only przez SHOW CREATE TABLE, 2026-07-02.
 -- event_teams dopisane 2026-11-15, po wykonaniu migracji 0014 na produkcji -
 -- tez przez SHOW CREATE TABLE, nie z tresci migracji.
+-- playin_results odswiezone 2026-12-18, po wykonaniu migracji 0015 na
+-- produkcji - klucz uniq_guild_result(guild_id) zastapiony przez
+-- uniq_playin_results_event(guild_id, event_id). Tak samo: SHOW CREATE TABLE.
 -- Wszystkie 3 gildie (hyperland, luffastream, testserwer) dziela te sama baze.
 -- To jest DOKUMENTACJA, nie plik do wykonania - nie ma tu zadnych zmian wzgledem stanu produkcji.
 -- Konwencja dla przyszlych zmian: migrations/NNNN_opis.sql (patrz migrations/README.md).
@@ -554,7 +557,7 @@ CREATE TABLE `playin_results` (
   `correct_teams` text COLLATE utf8mb4_unicode_ci,
   `active` tinyint DEFAULT '1',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uniq_guild_result` (`guild_id`),
+  UNIQUE KEY `uniq_playin_results_event` (`guild_id`,`event_id`),
   KEY `idx_playin_results_active` (`active`),
   KEY `fk_playin_results_event` (`event_id`),
   CONSTRAINT `fk_playin_results_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE

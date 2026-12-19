@@ -39,4 +39,44 @@ async function getCurrentDoubleElimResults(pool, guildId, eventId) {
   };
 }
 
-module.exports = { getCurrentDoubleElimResults };
+// ZAPIS. Jedno miejsce dla panelu na Discordzie
+// (handlers/doubleelim/submitDoubleElimResultsDropdown.js) i trasy API
+// (server/routes/phaseResults.js) - po co, mówi nagłówek zapisu
+// w utils/playinRepository.js.
+//
+// Tutaj usterki nikt nie zgłosił tylko dlatego, że ta tabela ma w bazie
+// jeden jedyny wiersz - IEM Kraków 2026. Przy drugim turnieju z tą fazą
+// albo pierwszej próbie poprawienia wyniku wyszłaby tak samo.
+//
+// created_at odświeża się przy nadpisaniu, bo opisuje chwilę WPISANIA
+// obowiązującego wyniku, a nie moment, w którym admin pierwszy raz otworzył
+// formularz.
+async function saveDoubleElimResults(
+  pool,
+  { guildId, eventId, upperFinalA, lowerFinalA, upperFinalB, lowerFinalB },
+) {
+  await pool.query(
+    `INSERT INTO doubleelim_results
+       (guild_id, event_id,
+        upper_final_a, lower_final_a, upper_final_b, lower_final_b,
+        active, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, 1, NOW())
+     ON DUPLICATE KEY UPDATE
+       upper_final_a = VALUES(upper_final_a),
+       lower_final_a = VALUES(lower_final_a),
+       upper_final_b = VALUES(upper_final_b),
+       lower_final_b = VALUES(lower_final_b),
+       active = 1,
+       created_at = NOW()`,
+    [
+      guildId,
+      eventId,
+      upperFinalA.join(", ") || null,
+      lowerFinalA.join(", ") || null,
+      upperFinalB.join(", ") || null,
+      lowerFinalB.join(", ") || null,
+    ],
+  );
+}
+
+module.exports = { getCurrentDoubleElimResults, saveDoubleElimResults };
