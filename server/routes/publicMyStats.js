@@ -65,9 +65,7 @@ export function registerPublicMyStatsRoutes(
       const guildId = event.guild_id;
       const eventId = event.id;
 
-      // ============================================
       // LICZBA WSZYSTKICH TYPÓW
-      // ============================================
 
       const stats = await loadPlayerEventStats(pool, {
         guildId,
@@ -133,9 +131,7 @@ export function registerPublicMyStatsRoutes(
       // o meczach. Calosc razem z fazami widac w klasyfikacji nizej.
       const totalPoints = matchPoints;
 
-      // ============================================
       // MIEJSCE W KLASYFIKACJI
-      // ============================================
 
       // Brak wiersza znaczy, ze dla tego gracza nic jeszcze nie zostalo
       // rozliczone. Wtedy nie ma miejsca w klasyfikacji - front pokaze "-"
@@ -158,9 +154,7 @@ export function registerPublicMyStatsRoutes(
       // i "TOP 6%" na profilu.
       const topPercentGracza = topPercent(rank, klasyfikacja.length);
 
-      // ============================================
       // RESPONSE
-      // ============================================
 
       res.json({
         event: {

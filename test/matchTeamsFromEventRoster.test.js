@@ -88,9 +88,7 @@ function fakePool() {
   };
 }
 
-/* ======================================================================
-   TWORZENIE MECZU - server/routes/guildEvents.js
-   ====================================================================== */
+// TWORZENIE MECZU - server/routes/guildEvents.js
 
 async function trasaTworzenia(pool, rosterTurnieju) {
   const { registerGuildEventRoutes } = await import(
@@ -197,9 +195,7 @@ test("tworzenie meczu nie pyta juz bazy o active = 1", async () => {
   assert.deepEqual(surowe, [], "zostalo surowe pytanie o roster serwera");
 });
 
-/* ======================================================================
-   EDYCJA MECZU - server/routes/matches.js
-   ====================================================================== */
+// EDYCJA MECZU - server/routes/matches.js
 
 async function trasaEdycji(pool, rosterTurnieju, mecz) {
   const { registerMatchRoutes } = await import("../server/routes/matches.js");
@@ -295,9 +291,7 @@ test("edycja na druzyne spoza listy turnieju konczy sie kodem", async () => {
   assert.equal(res.zapis.tresc.code, "server.bothTeamsInEvent");
 });
 
-/* ======================================================================
-   STRAZNIK TEKSTOWY
-   ====================================================================== */
+// STRAZNIK TEKSTOWY
 
 test("zadna sciezka zapisu meczu nie pyta o active = 1 wprost", () => {
   // Powrot surowego zapytania nie wywolalby bledu - oba zwracaja nazwy
@@ -330,9 +324,7 @@ test("zadna sciezka zapisu meczu nie pyta o active = 1 wprost", () => {
   }
 });
 
-/* ======================================================================
-   FRONT - web/src/lib/eventRoster.js
-   ====================================================================== */
+// FRONT - web/src/lib/eventRoster.js
 
 const ROSTER_LIB = "../web/src/lib/eventRoster.js";
 

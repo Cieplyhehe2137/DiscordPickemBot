@@ -168,9 +168,7 @@ module.exports = async function calculateScores(guildId, eventId) {
     // z którego policzy nowe. Klasyfikację kasuje i odbudowuje w całości
     // rebuildEventLeaderboard na końcu przebiegu.
 
-    /* =========================
-       SWISS
-    ========================= */
+    // SWISS
     try {
       const [rows] = await pool.query(
         `
@@ -277,9 +275,7 @@ module.exports = async function calculateScores(guildId, eventId) {
       });
     }
 
-    /* =========================
-       PLAYOFFS
-    ========================= */
+    // PLAYOFFS
     try {
       const [rows] = await pool.query(
         `
@@ -398,9 +394,7 @@ module.exports = async function calculateScores(guildId, eventId) {
       });
     }
 
-    /* =========================
-       DOUBLE ELIM
-    ========================= */
+    // DOUBLE ELIM
     try {
       const [rows] = await pool.query(
         `
@@ -518,9 +512,7 @@ module.exports = async function calculateScores(guildId, eventId) {
       });
     }
 
-    /* =========================
-       PLAY-IN
-    ========================= */
+    // PLAY-IN
     try {
       const [rows] = await pool.query(
         `
@@ -613,9 +605,7 @@ module.exports = async function calculateScores(guildId, eventId) {
       });
     }
 
-    /* =========================
-   MATCHES – SERIES + MAPS
-========================= */
+    // MATCHES – SERIES + MAPS
     try {
       await pool.query(
         `
@@ -888,9 +878,7 @@ module.exports = async function calculateScores(guildId, eventId) {
       });
     }
 
-    /* =========================
-       MVP
-    ========================= */
+    // MVP
     try {
       const [resultRows] = await pool.query(
         `
@@ -978,9 +966,7 @@ module.exports = async function calculateScores(guildId, eventId) {
       });
     }
 
-    /* =========================
-       GLOBAL LEADERBOARD
-    ========================= */
+    // GLOBAL LEADERBOARD
     try {
       // Ta sama funkcja, którą po każdym wpisanym wyniku woła
       // recalculateMatchPoints - dzięki temu klasyfikacja po pełnym

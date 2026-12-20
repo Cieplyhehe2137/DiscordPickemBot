@@ -74,9 +74,7 @@ function isMatchLocked(
 ) {
   if (!match) return true;
 
-  // ===============================
   // RĘCZNY OVERRIDE ADMINA
-  // ===============================
 
   // wymuszone otwarcie
   if (match.lock_override !== null && Number(match.lock_override) === 0) {
@@ -87,9 +85,7 @@ function isMatchLocked(
     return true;
   }
 
-  // ===============================
   // TRYB AUTO
-  // ===============================
 
   if (match.is_locked) {
     return true;

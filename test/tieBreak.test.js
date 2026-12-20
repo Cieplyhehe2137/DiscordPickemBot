@@ -58,9 +58,7 @@ function kodBezKomentarzy(...sciezka) {
     .join("\n");
 }
 
-/* ============================================================
-   KOLEJNOSC: KTORY SZCZEBEL ROZSTRZYGA
-   ============================================================ */
+// KOLEJNOSC: KTORY SZCZEBEL ROZSTRZYGA
 
 test("punkty rozstrzygaja przed wszystkim innym", async () => {
   const { rankPlayers } = await import(MODUL);
@@ -250,9 +248,7 @@ test("zero typow to zero procent, a nie brak wyniku", async () => {
   );
 });
 
-/* ============================================================
-   STARE TURNIEJE ZOSTAJA TAKIE, JAKIE BYLY
-   ============================================================ */
+// STARE TURNIEJE ZOSTAJA TAKIE, JAKIE BYLY
 
 test("zarchiwizowany turniej liczy sie STARA drabina", async () => {
   const { rankPlayers, tieBreakFor, LEGACY_EVENTS } = await import(MODUL);
@@ -319,9 +315,7 @@ test("nowy turniej dostaje nowa drabine bez zadnego wpisu", async () => {
   );
 });
 
-/* ============================================================
-   PODPIS: GDZIE SIE POJAWIA, A GDZIE NIE
-   ============================================================ */
+// PODPIS: GDZIE SIE POJAWIA, A GDZIE NIE
 
 test("podpis dostaje TYLKO remis dotykajacy podium", async () => {
   const { rankPlayers } = await import(MODUL);
@@ -466,9 +460,7 @@ test("trojka na tych samych punktach porownuje sie z sasiadem", async () => {
   );
 });
 
-/* ============================================================
-   PODPIS NIE WEDRUJE DO POZOSTALYCH OSI TABELI
-   ============================================================ */
+// PODPIS NIE WEDRUJE DO POZOSTALYCH OSI TABELI
 
 test("tabela skutecznosci i zarobionych GASI wyjasnienie remisu", async () => {
   const { buildAccuracyRanking } = await import(
@@ -500,9 +492,7 @@ test("tabela skutecznosci i zarobionych GASI wyjasnienie remisu", async () => {
   assert.equal(zarobione.rows[0].tie_break, null);
 });
 
-/* ============================================================
-   RANKING WOLA TE REGULE, A NIE WLASNA KOPIE
-   ============================================================ */
+// RANKING WOLA TE REGULE, A NIE WLASNA KOPIE
 
 test("leaderboardData nie ma juz wlasnej drabiny w sortowaniu", async () => {
   const kod = kodBezKomentarzy("server", "lib", "leaderboardData.js");
@@ -538,9 +528,7 @@ test("zarobione trafienia ida do wiersza z TEJ SAMEJ mapy co trzecia os", async 
   assert.equal(ileMap, 1, "zarobione trafienia liczy sie w dwoch miejscach");
 });
 
-/* ============================================================
-   CO CZYTA GRACZ
-   ============================================================ */
+// CO CZYTA GRACZ
 
 test("podpis sklada sie dla kazdego szczebla, ktory serwer przysyla", async () => {
   const { tieBreakNote } = await import(PODPIS);
@@ -647,9 +635,7 @@ test("ranking rysuje podpis pod nickiem", async () => {
   assert.match(kod, /\{remis && \(/, "strona nie rysuje podpisu");
 });
 
-/* ============================================================
-   OGLOSZENIE NA DISCORDZIE MOWI TO SAMO
-   ============================================================ */
+// OGLOSZENIE NA DISCORDZIE MOWI TO SAMO
 
 test("podsumowanie turnieju przepisuje remis z API", async () => {
   const { fetchTournamentStandings } = require("../utils/fetchTournamentStandings");

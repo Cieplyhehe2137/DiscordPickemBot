@@ -18,15 +18,10 @@ const { getActiveMvpCandidates } = require("../../utils/mvpRepository");
 
 const MVP_PAGE_SIZE = 25;
 
-// ======================================================
 // HANDLER
-// ======================================================
 
 module.exports = async function playoffsMvpPagination(interaction) {
   try {
-    // ==================================================
-    // INTERACTION
-    // ==================================================
 
     if (!interaction.isButton()) return;
 
@@ -44,9 +39,7 @@ module.exports = async function playoffsMvpPagination(interaction) {
       return interaction.deferUpdate().catch(() => {});
     }
 
-    // ==================================================
     // PAGE
-    // ==================================================
 
     const isPrev = interaction.customId.startsWith("playoffs_mvp_prev_");
 
@@ -56,20 +49,12 @@ module.exports = async function playoffsMvpPagination(interaction) {
       return interaction.deferUpdate().catch(() => {});
     }
 
-    // ==================================================
-    // DEFER
-    // ==================================================
-
     await interaction.deferUpdate();
 
-    // ==================================================
     // GUILD CONTEXT
-    // ==================================================
 
     return withGuild(interaction, async ({ pool, guildId }) => {
-      // ==============================================
       // PHASE GUARD
-      // ==============================================
 
       const gate = await assertPredictionsAllowed({
         guildId,
@@ -84,10 +69,6 @@ module.exports = async function playoffsMvpPagination(interaction) {
         });
       }
 
-      // ==============================================
-      // CURRENT EVENT
-      // ==============================================
-
       const currentEventId = await getOpenEventId(pool, guildId);
 
       if (!currentEventId) {
@@ -97,9 +78,7 @@ module.exports = async function playoffsMvpPagination(interaction) {
         });
       }
 
-      // ==============================================
       // MVP FLOW SESSION
-      // ==============================================
 
       const sessionGate = validateMvpSession({
         guildId,
@@ -116,9 +95,7 @@ module.exports = async function playoffsMvpPagination(interaction) {
         });
       }
 
-      // ==============================================
       // CANDIDATES
-      // ==============================================
 
       // Ten sam turniej, co brama sesji wyzej - inaczej strony tej listy
       // rozjechalyby sie z tym, co pokazal openPlayoffsDropdown.
@@ -131,9 +108,7 @@ module.exports = async function playoffsMvpPagination(interaction) {
         });
       }
 
-      // ==============================================
       // PAGINATION
-      // ==============================================
 
       const totalPages = Math.ceil(rows.length / MVP_PAGE_SIZE);
 
@@ -154,10 +129,6 @@ module.exports = async function playoffsMvpPagination(interaction) {
         });
       }
 
-      // ==============================================
-      // MENU
-      // ==============================================
-
       const menuRow = new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
           .setCustomId(`playoffs_mvp_page_${page}`)
@@ -175,9 +146,7 @@ module.exports = async function playoffsMvpPagination(interaction) {
           ),
       );
 
-      // ==============================================
       // PAGINATION BUTTONS
-      // ==============================================
 
       const buttonsRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
@@ -193,9 +162,7 @@ module.exports = async function playoffsMvpPagination(interaction) {
           .setDisabled(page >= totalPages - 1),
       );
 
-      // ==============================================
       // PRESERVE OTHER COMPONENTS
-      // ==============================================
 
       const oldComponents = interaction.message?.components || [];
 
@@ -220,9 +187,7 @@ module.exports = async function playoffsMvpPagination(interaction) {
         }
       }
 
-      // ==============================================
       // NEW MVP COMPONENTS
-      // ==============================================
 
       newComponents.push(menuRow);
 
@@ -230,18 +195,13 @@ module.exports = async function playoffsMvpPagination(interaction) {
         newComponents.push(buttonsRow);
       }
 
-      // ==============================================
       // UPDATE MESSAGE
-      // ==============================================
 
       return interaction.editReply({
         components: newComponents,
       });
     });
   } catch (err) {
-    // ==================================================
-    // ERROR
-    // ==================================================
 
     logError("mvp", "playoffsMvpPagination failed", {
       guildId: interaction.guildId,

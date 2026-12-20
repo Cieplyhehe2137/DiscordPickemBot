@@ -85,9 +85,7 @@ export async function saveMatchPrediction({
       ],
     );
 
-    // ============================================
     // BO3 / BO5 MAPS
-    // ============================================
 
     if (bestOf > 1) {
       await conn.query(
@@ -130,9 +128,7 @@ export async function saveMatchPrediction({
       }
     }
 
-    // ============================================
     // BO1 CLEANUP
-    // ============================================
 
     // Mecz mógł wcześniej być Bo3 i zostawić po sobie wiersze map. Bez tego
     // punktowanie liczyłoby mapy, których w Bo1 nie ma.

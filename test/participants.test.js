@@ -39,9 +39,7 @@ function atrapaPuli() {
   };
 }
 
-/* ===============================
-   LICZNIK UCZESTNIKOW
-   =============================== */
+// LICZNIK UCZESTNIKOW
 
 // Kazda tabela, w ktorej gracz zostawia typ. Dopisanie nowej do schematu
 // bez dopisania jej tutaj ORAZ w module ma skonczyc sie czerwonym testem.
@@ -125,9 +123,7 @@ test("wariant { slug } nie dokleja sluga do SQL-a", async () => {
   );
 });
 
-/* ===============================
-   SZUKANIE NAZWY GRACZA
-   =============================== */
+// SZUKANIE NAZWY GRACZA
 
 test("nazwa gracza szukana jest tez w tabelach MVP", async () => {
   // mvp_scores wchodzi do klasyfikacji (server/lib/leaderboardData.js),

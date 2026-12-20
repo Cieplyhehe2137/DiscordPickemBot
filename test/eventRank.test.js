@@ -62,9 +62,7 @@ function gracz(user_id, total_points) {
   };
 }
 
-/* ============================================================
-   FRAGMENT SQL
-   ============================================================ */
+// FRAGMENT SQL
 
 test("miejsce liczy RANK(), a nie ROW_NUMBER", async () => {
   const { rankedLeaderboardSql } = await import(FRAGMENT);
@@ -119,9 +117,7 @@ test("filtr po turnieju wchodzi do srodka, a stawka liczy sie po nim", async () 
   );
 });
 
-/* ============================================================
-   JEDNA KOPIA
-   ============================================================ */
+// JEDNA KOPIA
 
 test("zadne z pieciu miejsc nie pisze sobie wlasnego okna", () => {
   for (const ekran of EKRANY) {
@@ -141,9 +137,7 @@ test("zadne z pieciu miejsc nie pisze sobie wlasnego okna", () => {
   }
 });
 
-/* ============================================================
-   TA SAMA REGULA W JS
-   ============================================================ */
+// TA SAMA REGULA W JS
 
 test("rowne punkty dostaja rowne miejsce", async () => {
   const { rankPlayers } = await import(MODUL);

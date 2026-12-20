@@ -69,9 +69,7 @@ module.exports = async function eventAudit(interaction) {
         });
       }
 
-      // =====================================================
       // STAN SYSTEMU / PANELI
-      // =====================================================
 
       const [[panelStats]] = await pool.query(
         `
@@ -204,9 +202,7 @@ module.exports = async function eventAudit(interaction) {
         }
       }
 
-      // =====================================================
       // MECZE
-      // =====================================================
 
       const [[matchStats]] = await pool.query(
         `
@@ -245,9 +241,7 @@ module.exports = async function eventAudit(interaction) {
         [guildId, eventId],
       );
 
-      // =====================================================
       // MECZE BEZ GODZINY
-      // =====================================================
 
       const [matchesWithoutTime] = await pool.query(
         `
@@ -266,9 +260,7 @@ module.exports = async function eventAudit(interaction) {
         [guildId, eventId],
       );
 
-      // =====================================================
       // NIEPOPRAWNE BO
-      // =====================================================
 
       const [invalidBestOfMatches] = await pool.query(
         `
@@ -287,9 +279,7 @@ module.exports = async function eventAudit(interaction) {
         [guildId, eventId],
       );
 
-      // =====================================================
       // WYNIKI MECZÓW
-      // =====================================================
 
       const [[resultStats]] = await pool.query(
         `
@@ -359,9 +349,7 @@ module.exports = async function eventAudit(interaction) {
         }
       }
 
-      // =====================================================
       // TYPY
-      // =====================================================
 
       const [[predictionStats]] = await pool.query(
         `
@@ -377,9 +365,7 @@ module.exports = async function eventAudit(interaction) {
         [guildId, eventId],
       );
 
-      // =====================================================
       // TYP SERII BO3/BO5 BEZ ŻADNYCH MAP
-      // =====================================================
 
       const [missingMapPredictions] = await pool.query(
         `
@@ -422,9 +408,7 @@ module.exports = async function eventAudit(interaction) {
         [guildId, eventId],
       );
 
-      // =====================================================
       // BRAKUJĄCE WYNIKI MAP
-      // =====================================================
 
       const [matchesWithResults] = await pool.query(
         `
@@ -493,9 +477,7 @@ module.exports = async function eventAudit(interaction) {
         }
       }
 
-      // =====================================================
       // BRAKUJĄCE PUNKTY
-      // =====================================================
 
       const [pointProblems] = await pool.query(
         `
@@ -556,9 +538,7 @@ module.exports = async function eventAudit(interaction) {
           Number(match.prediction_users) - Number(match.point_users);
       }
 
-      // =====================================================
       // LICZENIE BŁĘDÓW
-      // =====================================================
 
       const activePhasePanelCount = Number(
         panelStats?.current_phase_active || 0,
@@ -598,9 +578,7 @@ module.exports = async function eventAudit(interaction) {
         status = "✅ Wszystko wygląda poprawnie";
       }
 
-      // =====================================================
       // SZCZEGÓŁY PROBLEMÓW
-      // =====================================================
 
       const problemLines = [];
 
@@ -703,9 +681,7 @@ module.exports = async function eventAudit(interaction) {
         problemsText += `\n\n…oraz **${hiddenProblems}** kolejnych problemów.`;
       }
 
-      // =====================================================
       // STAN SYSTEMU — FORMATOWANIE
-      // =====================================================
 
       const activePanelsTotal = Number(panelStats?.active_total || 0);
       const matchPanelsTotal = Number(matchPanelStats?.with_panel || 0);
@@ -742,10 +718,6 @@ module.exports = async function eventAudit(interaction) {
           deadlineText = String(activePhasePanel.deadline);
         }
       }
-
-      // =====================================================
-      // EMBED
-      // =====================================================
 
       const embed = new EmbedBuilder()
         .setColor(color)
@@ -821,9 +793,7 @@ module.exports = async function eventAudit(interaction) {
           `Event ID: ${eventId}`,
       });
 
-      // =====================================================
       // PRZYCISKI
-      // =====================================================
 
       const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder()

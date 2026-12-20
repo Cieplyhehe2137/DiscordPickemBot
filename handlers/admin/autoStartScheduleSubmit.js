@@ -69,9 +69,7 @@ module.exports = async function autoStartScheduleSubmit(interaction) {
         });
       }
 
-      // ==================================================
       // LIFECYCLE
-      // ==================================================
       //
       // Zaplanowanie auto-startu NIE aktywuje eventu.
       //
@@ -83,7 +81,6 @@ module.exports = async function autoStartScheduleSubmit(interaction) {
       //
       // Jeżeli z jakiegoś powodu planujemy auto-start
       // dla już aktywnego eventu, nie zamykamy go tutaj.
-      // ==================================================
 
       const isCurrentlyActive =
         event.status === "OPEN" &&

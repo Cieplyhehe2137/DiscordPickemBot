@@ -17,7 +17,6 @@
 // za to, żeby test ładował tę samą funkcję, którą wykonuje produkcja.
 
 const ALIASES = {
-  // SWISS
   swiss_stage_1: "SWISS_STAGE1",
   swiss_stage1: "SWISS_STAGE1",
   stage1: "SWISS_STAGE1",
@@ -30,7 +29,6 @@ const ALIASES = {
   swiss_stage3: "SWISS_STAGE3",
   stage3: "SWISS_STAGE3",
 
-  // PLAYOFFS
   playoffs: "PLAYOFFS",
 
   // PLAY-IN
@@ -43,7 +41,6 @@ const ALIASES = {
   double_elim: "DOUBLEELIM",
   double_elimination: "DOUBLEELIM",
 
-  // MATCHES
   matches: "MATCHES",
   match: "MATCHES",
 

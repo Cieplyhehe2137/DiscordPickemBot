@@ -11,9 +11,7 @@
 // to fragment SQL-a. Obaj wolajacy podaja literal ("m.id = ?", "m.event_id = ?")
 // i tak ma zostac - wartosci zawsze ida przez ?, nigdy przez ten argument.
 
-// ======================================================
 // MECZ + STAN TYPOWANIA - WSPOLNE DLA LISTY I POJEDYNCZEGO MECZU
-// ======================================================
 //
 // Strona meczu na WWW pobierala CALA liste meczow turnieju i wyszukiwala
 // w niej jeden po id, bo nie bylo publicznego endpointu pojedynczego meczu

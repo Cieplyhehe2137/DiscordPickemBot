@@ -96,9 +96,7 @@ function cialoFunkcji(nazwa) {
   return null;
 }
 
-/* ===============================
-   NAZWY
-   =============================== */
+// NAZWY
 
 test("kazda podkladka bierze funkcje o swojej nazwie", () => {
   const lista = podkladki();
@@ -159,9 +157,7 @@ test("kazda wyciagana funkcja naprawde istnieje i jest eksportowana", () => {
   }
 });
 
-/* ===============================
-   PRZYCISK KONTRA SELECT
-   =============================== */
+// PRZYCISK KONTRA SELECT
 
 test("handler spod PRZYCISKU nie czyta interaction.values", () => {
   // Sedno sprawy. Przycisk nie ma `values`, wiec funkcja czytajaca

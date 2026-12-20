@@ -20,23 +20,16 @@ const {
   replyGuildOnly,
 } = require("../../utils/interactionGuards");
 
-// ======================================================
 // HANDLER
-// ======================================================
 
 module.exports = async (interaction) => {
   try {
-    // ==================================================
-    // GUILD
-    // ==================================================
 
     if (!interaction.guildId) {
       return replyGuildOnly(interaction);
     }
 
-    // ==================================================
     // DEFER
-    // ==================================================
 
     if (!interaction.deferred && !interaction.replied) {
       await interaction.deferReply({
@@ -44,14 +37,10 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
     // GUILD CONTEXT
-    // ==================================================
 
     return withGuild(interaction, async ({ pool, guildId }) => {
-      // ==================================================
       // PROTECTION GUARD
-      // ==================================================
 
       const gate = await assertPredictionsAllowed({
         guildId,
@@ -83,9 +72,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==================================================
       // EVENT BOUND DRAFT
-      // ==================================================
 
       const eventId = await getOpenEventId(pool, guildId);
 
@@ -107,9 +94,7 @@ module.exports = async (interaction) => {
         teams: [],
       });
 
-      // ==================================================
       // TEAMS
-      // ==================================================
 
       const [rows] = await pool.query(
         `
@@ -153,10 +138,6 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==================================================
-      // EMBED
-      // ==================================================
-
       const embed = new EmbedBuilder()
         .setColor("#00b0f4")
         .setTitle("📌 Pick'Em – Play-In")
@@ -169,18 +150,10 @@ module.exports = async (interaction) => {
           ].join("\n"),
         );
 
-      // ==================================================
-      // OPTIONS
-      // ==================================================
-
       const options = teamNames.map((team) => ({
         label: team,
         value: team,
       }));
-
-      // ==================================================
-      // SELECT
-      // ==================================================
 
       const selectRow = new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
@@ -193,10 +166,6 @@ module.exports = async (interaction) => {
           .addOptions(options),
       );
 
-      // ==================================================
-      // CONFIRM
-      // ==================================================
-
       const confirmRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
           .setCustomId("confirm_playin")
@@ -204,9 +173,7 @@ module.exports = async (interaction) => {
           .setStyle(ButtonStyle.Success),
       );
 
-      // ==================================================
       // RESPONSE
-      // ==================================================
 
       return interaction.editReply({
         embeds: [embed],

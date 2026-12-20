@@ -68,9 +68,7 @@ function mapa({ id = 1, nr = 1, typ, wynik }) {
   };
 }
 
-/* ============================================================
-   1. PROCENTY
-   ============================================================ */
+// 1. PROCENTY
 
 test("pct bez mianownika oddaje kreske, a nie zero ani NaN", () => {
   // Zero procent i BRAK danych to dwie rozne rzeczy na ekranie: gracz bez
@@ -139,9 +137,7 @@ test("topPercent nigdy nie przekracza stu", () => {
   assert.equal(topPercent(199, 200), 100, "199/200 to 99,5% -> w gore do 100");
 });
 
-/* ============================================================
-   2. KTO WYGRAL - PODSTAWA WSZYSTKIEGO
-   ============================================================ */
+// 2. KTO WYGRAL - PODSTAWA WSZYSTKIEGO
 
 test("winnerSide: remis i wartosci nieliczbowe to zero, nie strona", () => {
   // Zero znaczy "nie wiadomo" i jest sprawdzane wszedzie dalej. Gdyby remis
@@ -209,9 +205,7 @@ test("trafiony zwyciezca wymaga typu, nie tylko zgodnosci", () => {
   );
 });
 
-/* ============================================================
-   3. EXACT SERII - BO1 LICZY SIE INACZEJ
-   ============================================================ */
+// 3. EXACT SERII - BO1 LICZY SIE INACZEJ
 
 test("exact serii w BO3 porownuje wynik SERII", () => {
   assert.equal(isSeriesExact(mecz({ bo: 3, typ: [2, 1], wynik: [2, 1] })), true);
@@ -301,9 +295,7 @@ test("typ 0:0 wobec braku wyniku to NIE jest exact", () => {
   );
 });
 
-/* ============================================================
-   4. MAPY
-   ============================================================ */
+// 4. MAPY
 
 test("trafiony zwyciezca mapy czyta wynik mapy, nie serii", () => {
   assert.equal(isMapWinnerCorrect(mapa({ typ: [13, 7], wynik: [13, 9] })), true);
@@ -420,9 +412,7 @@ test("mapa, ktorej gracz nie typowal, tez nie wchodzi do mianownika", () => {
   assert.equal(wynik.total, 1);
 });
 
-/* ============================================================
-   5. SERIE TRAFIEN
-   ============================================================ */
+// 5. SERIE TRAFIEN
 
 test("seria biezaca liczy sie od KONCA listy, a najlepsza to maksimum", () => {
   // Kolejnosc wierszy jest tu znaczaca: oba wolajace sortuja mecze po
@@ -458,9 +448,7 @@ test("serie na pustej liscie to dwa zera", () => {
   assert.deepEqual(calculateStreaks([]), { current: 0, best: 0 });
 });
 
-/* ============================================================
-   6. FORMA Z OSTATNICH MECZOW
-   ============================================================ */
+// 6. FORMA Z OSTATNICH MECZOW
 
 test("forma bierze OSTATNIE n meczow, nie pierwsze", () => {
   const trafiony = (id) => mecz({ id, typ: [2, 0], wynik: [2, 0] });
@@ -494,9 +482,7 @@ test("forma bez meczow oddaje kreske, nie zero procent", () => {
   assert.equal(wynik.percentage, "—");
 });
 
-/* ============================================================
-   7. ROZBICIE NA BO1 / BO3 / BO5
-   ============================================================ */
+// 7. ROZBICIE NA BO1 / BO3 / BO5
 
 test("getBoStats bierze tylko wlasciwy format serii", () => {
   const wiersze = [
@@ -524,9 +510,7 @@ test("getBoStats porownuje format liczbowo, nie tekstowo", () => {
   assert.equal(getBoStats(wiersze, "3").total, 1);
 });
 
-/* ============================================================
-   8. DRUZYNY: ULUBIONA, NAJLEPSZA, NEMEZIS
-   ============================================================ */
+// 8. DRUZYNY: ULUBIONA, NAJLEPSZA, NEMEZIS
 
 test("druzyna liczy sie jako typowana tylko wtedy, gdy byla wybrana", () => {
   const wynik = calculateTeamStats([
@@ -607,9 +591,7 @@ test("brak jakiegokolwiek typu oddaje same null-e, a nie wyjatek", () => {
   assert.equal(wynik.mostPicked, null);
 });
 
-/* ============================================================
-   9. POD PRAD CZY Z TLUMEM
-   ============================================================ */
+// 9. POD PRAD CZY Z TLUMEM
 
 test("typ pod prad to mniej niz polowa tlumu, a dokladna polowa to ani jedno, ani drugie", () => {
   // Granica 50% jest tu swiadomie wylaczona z obu kubelkow: przy dwoch
@@ -723,9 +705,7 @@ test("id meczu dopasowuje sie jako tekst, wiec liczba i napis to ten sam mecz", 
   assert.equal(wynik.contrarianPicks, 1, "napis '7' i liczba 7 to ten sam mecz");
 });
 
-/* ============================================================
-   10. OBRAZ SPOLECZNOSCI
-   ============================================================ */
+// 10. OBRAZ SPOLECZNOSCI
 
 test("analiza spolecznosci pomija mecze z jednym typem", () => {
   // Jeden typ to nie podzial opinii: "100% spolecznosci" przy jednej osobie
@@ -849,9 +829,7 @@ test("typ bez strony nie podbija zadnego licznika spolecznosci", () => {
   assert.equal(wynik.mostPopularTeam, null);
 });
 
-/* ============================================================
-   11. TREND: PIERWSZA POLOWA WOBEC DRUGIEJ
-   ============================================================ */
+// 11. TREND: PIERWSZA POLOWA WOBEC DRUGIEJ
 
 test("trend milczy przy mniej niz czterech meczach", () => {
   const trzy = Array.from({ length: 3 }, (_, i) =>
@@ -988,9 +966,7 @@ test("punkty wchodza do trendu, ale NIE do sredniej procentowej", () => {
   assert.equal(wynik.direction.name, "Stabilna forma");
 });
 
-/* ============================================================
-   12. STYL TYPOWANIA - KASKADA, W KTOREJ KOLEJNOSC JEST REGULA
-   ============================================================ */
+// 12. STYL TYPOWANIA - KASKADA, W KTOREJ KOLEJNOSC JEST REGULA
 
 /** Wejscie stylu z samymi zerami, do nadpisania pojedynczymi polami. */
 function styl(nadpisania = {}) {
@@ -1127,9 +1103,7 @@ test("styl nie dzieli przez zero, gdy czegos nie bylo wcale", () => {
   assert.ok(wynik.description, "styl zawsze ma opis");
 });
 
-/* ============================================================
-   13. OBIE SCIEZKI CZYTAJA TE SAMA MATEMATYKE
-   ============================================================ */
+// 13. OBIE SCIEZKI CZYTAJA TE SAMA MATEMATYKE
 
 test("obie sciezki odsiewaja mapy bez wyniku, zanim policza mianownik", () => {
   // Bramka w getMapMarginError naprawia sredni blad i kubelki, ale NIE

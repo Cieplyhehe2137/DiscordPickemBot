@@ -22,13 +22,9 @@ const { runInTransaction } = require("../../utils/runInTransaction");
 const hasAdminPerms = require("../../utils/canManageGuild");
 const requireGuild = require("../../utils/requireGuild");
 
-/* ======================
-   GUARDS
-====================== */
+// GUARDS
 
-/* ======================
-   SCORE VALIDATION
-====================== */
+// SCORE VALIDATION
 
 function validateCs2Score(a, b) {
   const scoreA = Number(a);
@@ -62,9 +58,7 @@ function validateCs2Score(a, b) {
   return false;
 }
 
-/* ======================
-   UTILS
-====================== */
+// UTILS
 
 async function getDefaults(pool, guildId, eventId, matchId, maxMaps, mapNo) {
   try {
@@ -143,9 +137,7 @@ function buildModal(match, maxMaps, mapNo, defaults) {
   return modal;
 }
 
-/* ======================
-   HANDLER
-====================== */
+// HANDLER
 
 module.exports = async function matchAdminExactSubmit(interaction) {
   try {
@@ -167,9 +159,7 @@ module.exports = async function matchAdminExactSubmit(interaction) {
 
       const exactB = Number(interaction.fields.getTextInputValue("exact_b"));
 
-      // =====================================
       // SCORE VALIDATION
-      // =====================================
 
       if (!validateCs2Score(exactA, exactB)) {
         return interaction.reply({
@@ -179,10 +169,6 @@ module.exports = async function matchAdminExactSubmit(interaction) {
           ephemeral: true,
         });
       }
-
-      // =====================================
-      // MATCH
-      // =====================================
 
       const match = await getMatchById(pool, guildId, ctx.matchId);
 
@@ -217,14 +203,8 @@ module.exports = async function matchAdminExactSubmit(interaction) {
       let finalResA = 0;
       let finalResB = 0;
 
-      // =====================================
-      // TRANSACTION
-      // =====================================
-
       await runInTransaction(pool, async (conn) => {
-        // ================================
         // BO1
-        // ================================
 
         if (maxMaps === 1) {
           const resA = exactA > exactB ? 1 : 0;
@@ -272,9 +252,7 @@ module.exports = async function matchAdminExactSubmit(interaction) {
           );
         }
 
-        // ================================
         // BO3 / BO5
-        // ================================
         else {
           await conn.query(
             `
@@ -299,9 +277,7 @@ module.exports = async function matchAdminExactSubmit(interaction) {
             [guildId, match.event_id, match.id, mapNo, exactA, exactB],
           );
 
-          // ==============================
           // CURRENT SERIES SCORE
-          // ==============================
 
           const [savedResults] = await conn.query(
             `
@@ -345,10 +321,6 @@ module.exports = async function matchAdminExactSubmit(interaction) {
           finalResB = resB;
 
           seriesFinished = resA === winsNeeded || resB === winsNeeded;
-
-          // ==============================
-          // SERIES FINISHED
-          // ==============================
 
           if (seriesFinished) {
             // Mapy wpisane ponad rozstrzygnięcie serii są nieistniejące -
@@ -404,10 +376,6 @@ module.exports = async function matchAdminExactSubmit(interaction) {
           }
         }
 
-        // ================================
-        // RECALCULATE POINTS
-        // ================================
-
         await recalculateMatchPoints(
           conn,
           guildId,
@@ -437,9 +405,7 @@ module.exports = async function matchAdminExactSubmit(interaction) {
         reason: seriesFinished ? "match_finished" : "map_result_updated",
       });
 
-      // =====================================
       // NEXT MAP
-      // =====================================
 
       if (maxMaps > 1 && !seriesFinished && mapNo < maxMaps) {
         const nextMapNo = mapNo + 1;
@@ -482,9 +448,7 @@ module.exports = async function matchAdminExactSubmit(interaction) {
         }
       }
 
-      // =====================================
       // FINISHED
-      // =====================================
 
       adminState.clear(guildId, interaction.user.id);
 

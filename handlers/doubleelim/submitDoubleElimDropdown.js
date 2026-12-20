@@ -82,9 +82,7 @@ module.exports = async (interaction) => {
     doubleelim_lower_final_b: "lower_final_b",
   };
 
-  // ====================================================
   // SELECT MENUS
-  // ====================================================
 
   if (interaction.isStringSelectMenu()) {
     const key = selectMap[customId];
@@ -100,9 +98,7 @@ module.exports = async (interaction) => {
     }
 
     return withGuild(interaction, async ({ pool, guildId }) => {
-      // ==============================================
       // PHASE GATE
-      // ==============================================
 
       const gate = await assertPredictionsAllowed({
         guildId,
@@ -117,9 +113,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==============================================
       // EVENT-BOUND DRAFT
-      // ==============================================
 
       const data = getCache(cacheKey);
 
@@ -131,10 +125,6 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==============================================
-      // CURRENT EVENT
-      // ==============================================
-
       const currentEventId = await getOpenEventId(pool, guildId);
 
       if (!currentEventId) {
@@ -143,9 +133,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==============================================
       // EVENT CONSISTENCY
-      // ==============================================
 
       if (Number(data.eventId) !== Number(currentEventId)) {
         clearDraft(NAMESPACE, cacheKey);
@@ -156,10 +144,6 @@ module.exports = async (interaction) => {
             "Otwórz najnowszy panel Pick'Em.",
         });
       }
-
-      // ==============================================
-      // VALUES
-      // ==============================================
 
       const values = uniq((interaction.values || []).map(String));
 
@@ -180,9 +164,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==============================================
       // DUPLICATES BETWEEN SLOTS
-      // ==============================================
 
       const usedInOtherSlots = Object.entries(data)
         .filter(([slot]) => slot !== key && slot !== "eventId")
@@ -205,9 +187,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==============================================
       // SAVE DRAFT
-      // ==============================================
 
       data[key] = values;
 
@@ -230,10 +210,6 @@ module.exports = async (interaction) => {
     });
   }
 
-  // ====================================================
-  // CONFIRM BUTTON
-  // ====================================================
-
   if (!interaction.isButton() || customId !== "confirm_doubleelim") {
     return;
   }
@@ -245,9 +221,7 @@ module.exports = async (interaction) => {
   }
 
   return withGuild(interaction, async ({ pool, guildId }) => {
-    // ================================================
     // FINAL PHASE GATE
-    // ================================================
 
     const gate = await assertPickemOpen({
       pool,
@@ -263,9 +237,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ================================================
     // DRAFT
-    // ================================================
 
     const picks = getCache(cacheKey);
 
@@ -277,10 +249,6 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ================================================
-    // CURRENT EVENT
-    // ================================================
-
     const currentEventId = await getOpenEventId(pool, guildId);
 
     if (!currentEventId) {
@@ -289,9 +257,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ================================================
     // EVENT CONSISTENCY
-    // ================================================
 
     if (Number(picks.eventId) !== Number(currentEventId)) {
       clearDraft(NAMESPACE, cacheKey);
@@ -310,9 +276,7 @@ module.exports = async (interaction) => {
       "lower_final_b",
     ];
 
-    // ================================================
     // COMPLETENESS
-    // ================================================
 
     const missing = required.filter((key) => !Array.isArray(picks[key]));
 
@@ -324,9 +288,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ================================================
     // LICZBY I DUPLIKATY
-    // ================================================
 
     // Liczby w slotach oraz brak powtórzeń - wewnątrz slotu i między
     // slotami - sprawdza konfiguracja eventu, ta sama, z której korzysta
@@ -351,9 +313,7 @@ module.exports = async (interaction) => {
 
     const all = required.flatMap((key) => picks[key]);
 
-    // ================================================
     // ACTIVE TEAMS
-    // ================================================
 
     const teamNames = await loadEventTeamNames(pool, {
       eventId: currentEventId,
@@ -372,9 +332,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ================================================
     // SAVE
-    // ================================================
 
     await pool.query(
       `
@@ -414,10 +372,6 @@ module.exports = async (interaction) => {
         picks.lower_final_b.join(", "),
       ],
     );
-
-    // ================================================
-    // CLEAR DRAFT
-    // ================================================
 
     clearDraft(NAMESPACE, cacheKey);
 

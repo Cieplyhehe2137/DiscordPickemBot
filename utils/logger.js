@@ -60,9 +60,7 @@ if (!RUNNING_TESTS && !fs.existsSync(logsDir)) {
   });
 }
 
-// ======================================================
 // HELPERY
-// ======================================================
 
 function isPlainObject(value) {
   return (
@@ -78,7 +76,6 @@ function normalizeMeta(value) {
 }
 
 function normalizeLogArgs(first, second, third) {
-  // =========================================
   // STARY FORMAT:
   //
   // logInfo(
@@ -86,7 +83,6 @@ function normalizeLogArgs(first, second, third) {
   //   "Match edited",
   //   { guildId }
   // )
-  // =========================================
 
   if (typeof second === "string") {
     return {
@@ -96,14 +92,12 @@ function normalizeLogArgs(first, second, third) {
     };
   }
 
-  // =========================================
   // NOWY FORMAT:
   //
   // logInfo(
   //   "Match edited",
   //   { guildId }
   // )
-  // =========================================
 
   return {
     scope: null,
@@ -115,7 +109,6 @@ function normalizeLogArgs(first, second, third) {
 function normalizeErrorArgs(args) {
   const [first, second, third, fourth] = args;
 
-  // =========================================
   // STARY FORMAT:
   //
   // logError(
@@ -127,7 +120,6 @@ function normalizeErrorArgs(args) {
   //     stack: err.stack
   //   }
   // )
-  // =========================================
 
   if (typeof second === "string") {
     let error = null;
@@ -148,7 +140,6 @@ function normalizeErrorArgs(args) {
     };
   }
 
-  // =========================================
   // NOWY FORMAT:
   //
   // logError(
@@ -156,7 +147,6 @@ function normalizeErrorArgs(args) {
   //   err,
   //   { guildId }
   // )
-  // =========================================
 
   return {
     scope: null,
@@ -167,9 +157,7 @@ function normalizeErrorArgs(args) {
   };
 }
 
-// ======================================================
 // EXTRA METADATA
-// ======================================================
 
 function buildExtra(info) {
   const reservedKeys = new Set([
@@ -196,9 +184,7 @@ function buildExtra(info) {
 
   const extra = {};
 
-  // =========================================
   // EXISTING EXTRA
-  // =========================================
 
   if (isPlainObject(info.extra)) {
     Object.assign(extra, info.extra);
@@ -206,7 +192,6 @@ function buildExtra(info) {
     extra.value = info.extra;
   }
 
-  // =========================================
   // NIEZNANE POLA
   //
   // np.
@@ -215,7 +200,6 @@ function buildExtra(info) {
   // after
   // affectedRows
   // channelId
-  // =========================================
 
   for (const [key, value] of Object.entries(info)) {
     if (reservedKeys.has(key)) {
@@ -231,10 +215,6 @@ function buildExtra(info) {
 
   return Object.keys(extra).length ? extra : null;
 }
-
-// ======================================================
-// JSON FORMAT
-// ======================================================
 
 const jsonFormat = format.printf((info) => {
   return JSON.stringify({
@@ -268,9 +248,7 @@ const jsonFormat = format.printf((info) => {
   });
 });
 
-// ======================================================
 // WINSTON
-// ======================================================
 
 const logger = createLogger({
   level: LOG_LEVEL,
@@ -333,10 +311,6 @@ const logger = createLogger({
       ],
 });
 
-// ======================================================
-// INFO
-// ======================================================
-
 function logInfo(first, second = {}, third = {}) {
   const { scope, message, meta } = normalizeLogArgs(first, second, third);
 
@@ -346,7 +320,6 @@ function logInfo(first, second = {}, third = {}) {
   });
 }
 
-// ======================================================
 // DEBUG
 //
 // Dla zdań w rodzaju "ten turniej nie ma fazy Play-In": prawdziwych,
@@ -354,7 +327,6 @@ function logInfo(first, second = {}, third = {}) {
 // ostrzeżeń i topiły w sobie te dwadzieścia kilka, które coś znaczyły.
 //
 // Domyślnie nigdzie nie trafiają. LOG_LEVEL=debug je włącza.
-// ======================================================
 
 function logDebug(first, second = {}, third = {}) {
   const { scope, message, meta } = normalizeLogArgs(first, second, third);
@@ -365,10 +337,6 @@ function logDebug(first, second = {}, third = {}) {
   });
 }
 
-// ======================================================
-// WARN
-// ======================================================
-
 function logWarn(first, second = {}, third = {}) {
   const { scope, message, meta } = normalizeLogArgs(first, second, third);
 
@@ -377,10 +345,6 @@ function logWarn(first, second = {}, third = {}) {
     ...(scope ? { scope } : {}),
   });
 }
-
-// ======================================================
-// ERROR
-// ======================================================
 
 function logError(...args) {
   const { scope, message, error, meta } = normalizeErrorArgs(args);
@@ -404,9 +368,7 @@ function logError(...args) {
   });
 }
 
-// ======================================================
 // INTERACTION HELPERS
-// ======================================================
 
 function logInteraction(interaction, message, extra = {}) {
   logInfo(message, {

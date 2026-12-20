@@ -193,7 +193,6 @@ const CROSS_ORIGIN_WEB = process.env.CROSS_ORIGIN_WEB === "1";
 // nie wystarcza - WEB_ORIGIN_SUFFIX dopuszcza całą domenę projektu.
 const ALLOWED_ORIGINS = buildAllowedOrigins(WEB_ORIGIN);
 
-// ======================================================
 // WLASCICIEL BOTA (BOT_OWNER_ID)
 //
 // Id konta Discorda, ktore wchodzi do panelu kazdego OBSLUGIWANEGO serwera
@@ -579,9 +578,7 @@ registerEventRoutes(app, {
 });
 
 
-// ======================================================
 // PUBLICZNA LISTA EVENTOW - AKTYWNE I ZAKONCZONE
-// ======================================================
 //
 // /api/events/active filtruje `is_active = 1 AND is_archived = 0`, wiec
 // zamkniety albo zarchiwizowany turniej wypadal z jedynej listy, jaka miala
@@ -601,9 +598,7 @@ registerPublicEventRoutes(app, {
   requireGuildAdmin,
 });
 
-// ======================================================
 // KONFIGURACJA TYPOWANIA DRUŻYN DLA EVENTU
-// ======================================================
 //
 // Typowanie drużyn jest osobnym bytem od typowania meczów i - tak jak mecze,
 // deadline'y i ranking - należy do konkretnego eventu. Tutaj admin ustala,

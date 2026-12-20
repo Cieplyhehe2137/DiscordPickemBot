@@ -66,9 +66,7 @@ const OBOJE = () =>
   ktos(PermissionFlagsBits.Administrator, PermissionFlagsBits.ManageGuild);
 const NIKT = () => ktos();
 
-/* ============================================================
-   1. ZACHOWANIE
-   ============================================================ */
+// 1. ZACHOWANIE
 
 test("isAdmin wpuszcza TYLKO Administratora", () => {
   assert.equal(isAdmin(ADMIN()), true);
@@ -116,9 +114,7 @@ test("te dwie kontrole NAPRAWDE sie roznia", () => {
   );
 });
 
-/* ============================================================
-   2. KONTROLA NIE WROCILA DO HANDLEROW
-   ============================================================ */
+// 2. KONTROLA NIE WROCILA DO HANDLEROW
 
 /** Wszystkie pliki .js w podanych katalogach, rekurencyjnie. */
 function pliki(katalog) {
@@ -168,9 +164,7 @@ test("memberPermissions nie pojawia sie poza dwoma modulami", () => {
   );
 });
 
-/* ============================================================
-   3. BLOKADA MECZU STOI PRZY WARIANCIE SZERSZYM
-   ============================================================ */
+// 3. BLOKADA MECZU STOI PRZY WARIANCIE SZERSZYM
 
 test("handlery blokady meczu uzywaja SZERSZEJ kontroli", () => {
   // To jest to jedno miejsce, w ktorym zacieśnienie uprawnien przeszloby

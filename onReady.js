@@ -24,9 +24,7 @@ const {
   startPickemAutoStartWatcher,
 } = require("./handlers/admin/pickemAutoStartWatcher");
 
-// ======================================================
 // BEZPIECZNY START POJEDYNCZEGO ELEMENTU
-// ======================================================
 
 async function safeStart(name, guildId, fn) {
   try {
@@ -48,10 +46,6 @@ async function safeStart(name, guildId, fn) {
   }
 }
 
-// ======================================================
-// READY
-// ======================================================
-
 module.exports = async function onReady(client) {
   const guildIds = getAllGuildIds();
 
@@ -60,14 +54,10 @@ module.exports = async function onReady(client) {
     guildIds,
   });
 
-  // ====================================================
   // KAŻDY GUILD STARTUJE NIEZALEŻNIE
-  // ====================================================
 
   for (const guildId of guildIds) {
-    // ==================================================
     // KATALOGI GUILDA
-    // ==================================================
 
     try {
       ensureGuildDirs(guildId);
@@ -79,9 +69,7 @@ module.exports = async function onReady(client) {
       });
     }
 
-    // ==================================================
     // SELF-HEAL TABEL
-    // ==================================================
 
     const databaseSchemaOk = await safeStart(
       "Tournament tables",
@@ -97,9 +85,7 @@ module.exports = async function onReady(client) {
       },
     );
 
-    // ==================================================
     // PANELE ADMINA
-    // ==================================================
 
     const archivePanelOk = await safeStart(
       "Archive panel",
@@ -113,9 +99,7 @@ module.exports = async function onReady(client) {
       await startExportPanel(client, guildId);
     });
 
-    // ==================================================
     // WATCHERY KRYTYCZNE
-    // ==================================================
 
     const deadlineWatcherOk = await safeStart(
       "Deadline reminder",
@@ -152,9 +136,7 @@ module.exports = async function onReady(client) {
       },
     );
 
-    // ==================================================
     // PODSUMOWANIE STARTU GUILDA
-    // ==================================================
 
     const services = {
       databaseSchema: databaseSchemaOk,
@@ -182,9 +164,7 @@ module.exports = async function onReady(client) {
     }
   }
 
-  // ======================================================
   // BOT GOTOWY
-  // ======================================================
 
   logInfo("ready", `✅ Logged in as ${client.user.tag}`);
 };

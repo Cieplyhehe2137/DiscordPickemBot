@@ -4,9 +4,7 @@ const mysql = require("mysql2/promise");
 const { loadGuildConfigsOnce, getGuildConfig } = require("./guildRegistry");
 const { getCurrentGuildId } = require("./guildContext");
 
-// =====================================================
 // HELPERS – SQL PARSING (ZOSTAWIONE)
-// =====================================================
 
 function isEscaped(sql, i) {
   let cnt = 0;
@@ -66,9 +64,7 @@ function splitSqlStatements(sqlText) {
   return out;
 }
 
-// =====================================================
 // 🔥 KLUCZ: CO SKIPUJEMY
-// =====================================================
 
 // Tabele celowo pomijane MIMO tego, że mają guild_id: to stan runtime
 // (aktywne panele z przyciskami na Discordzie), a nie dane turniejowe.
@@ -127,10 +123,6 @@ async function getGuildScopedTables(connection, dbName) {
   return new Set(rows.map((r) => r.TABLE_NAME));
 }
 
-// =====================================================
-// DB CONFIG
-// =====================================================
-
 function getDbConfig(guildId) {
   if (!guildId) throw new Error("restoreBackup: guildId wymagane");
 
@@ -151,9 +143,7 @@ function getDbConfig(guildId) {
   };
 }
 
-// =====================================================
 // 🔒 GUILD SAFE – CZYŚCIMY TYLKO DANE HISTORYCZNE
-// =====================================================
 
 // Czyszczone są dokładnie te tabele, do których dump ma coś wstawić - nie
 // lista wpisana na sztywno. Wcześniej lista miała 13 pozycji, a dump zawierał
@@ -169,17 +159,11 @@ async function clearGuildData(connection, guildId, tables) {
   }
 }
 
-// =====================================================
-// EXEC
-// =====================================================
-
 async function execStatement(connection, stmt) {
   await connection.query(stmt);
 }
 
-// =====================================================
 // MAIN – RESTORE
-// =====================================================
 
 module.exports = async function restoreBackup(sqlFilePath, opts = {}) {
   const ctxGuildId =

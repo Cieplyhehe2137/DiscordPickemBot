@@ -20,9 +20,7 @@ const {
 
 const ADMIN_USER_ID = process.env.PICKEM_ADMIN_ID || null;
 
-// ======================================================
 // DOZWOLONE FAZY
-// ======================================================
 
 const PHASES = {
   swiss_stage1: "Swiss 1",
@@ -33,9 +31,7 @@ const PHASES = {
   playin: "Play-In",
 };
 
-// ======================================================
 // KOMPONENTY TYPOWANIA
-// ======================================================
 
 const TYPING_BUTTON_PREFIXES = ["open_", "typuj_"];
 
@@ -45,9 +41,7 @@ function isTypingComponent(customId) {
   return TYPING_BUTTON_PREFIXES.some((prefix) => id.startsWith(prefix));
 }
 
-// ======================================================
 // DISABLE PANEL COMPONENTS
-// ======================================================
 
 function disableTypingComponents(message) {
   let disabledCount = 0;
@@ -62,10 +56,6 @@ function disableTypingComponents(message) {
         return component;
       }
 
-      // ================================================
-      // BUTTON
-      // ================================================
-
       if (component.type === ComponentType.Button) {
         disabledCount += 1;
 
@@ -76,10 +66,6 @@ function disableTypingComponents(message) {
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(true);
       }
-
-      // ================================================
-      // STRING SELECT
-      // ================================================
 
       if (component.type === ComponentType.StringSelect) {
         disabledCount += 1;
@@ -101,9 +87,7 @@ function disableTypingComponents(message) {
   };
 }
 
-// ======================================================
 // COMMAND
-// ======================================================
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -117,9 +101,7 @@ module.exports = {
 
   async execute(interaction) {
     try {
-      // ==================================================
       // UPRAWNIENIA
-      // ==================================================
 
       const isGuildOwner = interaction.guild?.ownerId === interaction.user.id;
 
@@ -134,26 +116,19 @@ module.exports = {
         });
       }
 
-      // ==================================================
-      // GUILD
-      // ==================================================
-
       const guildId = interaction.guildId;
 
       if (!guildId) {
         return replyGuildOnly(interaction);
       }
 
-      // ==================================================
       // SPRAWDŹ AKTYWNY EVENT
-      // ==================================================
       //
       // Canonical lifecycle:
       //
       // status    = OPEN
       // is_open   = 1
       // is_active = 1
-      // ==================================================
 
       const eventState = await withGuild(guildId, async ({ pool }) => {
         const eventId = await getOpenEventId(pool, guildId);
@@ -194,10 +169,6 @@ module.exports = {
         });
       }
 
-      // ==================================================
-      // EMBED
-      // ==================================================
-
       const embed = new EmbedBuilder()
         .setTitle("🛑 Zamykanie fazy Pick'Em")
         .setDescription(
@@ -208,9 +179,7 @@ module.exports = {
         )
         .setColor("Red");
 
-      // ==================================================
       // BUTTONS
-      // ==================================================
 
       const row1 = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
@@ -246,20 +215,12 @@ module.exports = {
           .setStyle(ButtonStyle.Danger),
       );
 
-      // ==================================================
-      // RESPONSE
-      // ==================================================
-
       const response = await interaction.reply({
         embeds: [embed],
         components: [row1, row2],
         ephemeral: true,
         fetchReply: true,
       });
-
-      // ==================================================
-      // COLLECTOR
-      // ==================================================
 
       const collector = response.createMessageComponentCollector({
         componentType: ComponentType.Button,
@@ -269,10 +230,6 @@ module.exports = {
           i.customId?.startsWith("close_phase_") &&
           i.user.id === interaction.user.id,
       });
-
-      // ==================================================
-      // COLLECT
-      // ==================================================
 
       collector.on("collect", async (i) => {
         const currentGuildId = i.guildId;
@@ -289,9 +246,7 @@ module.exports = {
 
           const phase = String(i.customId).replace("close_phase_", "");
 
-          // ================================================
           // VALIDATE PHASE
-          // ================================================
 
           if (!Object.prototype.hasOwnProperty.call(PHASES, phase)) {
             return i.followUp({
@@ -301,15 +256,12 @@ module.exports = {
           }
 
           return withGuild(currentGuildId, async ({ pool }) => {
-            // ============================================
             // CURRENT EVENT
-            // ============================================
             //
             // Sprawdzamy ponownie przy kliknięciu.
             //
             // Przez 5 minut od uruchomienia /end_pickem
             // event mógł się zmienić.
-            // ============================================
 
             const currentEventId = await getOpenEventId(pool, currentGuildId);
 
@@ -320,9 +272,7 @@ module.exports = {
               });
             }
 
-            // ============================================
             // EVENT MUSI BYĆ TEN SAM
-            // ============================================
 
             if (Number(currentEventId) !== Number(eventState.eventId)) {
               return i.followUp({
@@ -333,9 +283,7 @@ module.exports = {
               });
             }
 
-            // ============================================
             // CURRENT PHASE
-            // ============================================
 
             const [[currentEvent]] = await pool.query(
               `
@@ -357,13 +305,10 @@ module.exports = {
               });
             }
 
-            // ============================================
             // NIE POZWALAJ ZAMKNĄĆ INNEJ FAZY
-            // ============================================
             //
             // Jeżeli aktualna faza to playoffs,
             // stary przycisk Swiss nie powinien nic zrobić.
-            // ============================================
 
             if (
               String(currentEvent.phase).toLowerCase() !== phase.toLowerCase()
@@ -377,9 +322,7 @@ module.exports = {
               });
             }
 
-            // ============================================
             // ACTIVE PANEL
-            // ============================================
 
             const [rows] = await pool.query(
               `
@@ -410,9 +353,7 @@ module.exports = {
               });
             }
 
-            // ============================================
             // DISCORD PANEL
-            // ============================================
 
             let editOk = false;
             let disabledCount = 0;
@@ -460,18 +401,14 @@ module.exports = {
               }
             }
 
-            // ============================================
             // CLOSE PANEL — TRANSACTION
-            // ============================================
 
             const conn = await pool.getConnection();
 
             try {
               await conn.beginTransaction();
 
-              // ------------------------------------------
               // Re-check event under lock
-              // ------------------------------------------
 
               const [[lockedEvent]] = await conn.query(
                 `
@@ -504,9 +441,7 @@ module.exports = {
                 throw new Error(`Event phase changed to ${lockedEvent.phase}`);
               }
 
-              // ------------------------------------------
               // Close exact panel
-              // ------------------------------------------
 
               const [panelUpdate] = await conn.query(
                 `
@@ -539,9 +474,7 @@ module.exports = {
               conn.release();
             }
 
-            // ============================================
             // SUCCESS
-            // ============================================
 
             logInfo("end_pickem", "Pick'Em phase closed", {
               guildId: currentGuildId,
@@ -580,10 +513,6 @@ module.exports = {
             .catch(() => null);
         }
       });
-
-      // ==================================================
-      // COLLECTOR END
-      // ==================================================
 
       collector.on("end", async (_, reason) => {
         if (reason === "phase_closed") {

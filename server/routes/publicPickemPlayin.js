@@ -95,9 +95,7 @@ export function registerPublicPickemPlayinRoutes(
 
       const { userId, event, currentEventId } = prepared;
 
-      // ============================================
       // WYBÓR DRUŻYN
-      // ============================================
 
       const selectedTeams = Array.isArray(teams)
         ? teams
@@ -120,9 +118,7 @@ export function registerPublicPickemPlayinRoutes(
         return res.status(400).json({ error: walidacja.blad });
       }
 
-      // ============================================
       // AKTYWNE DRUŻYNY
-      // ============================================
 
       const validTeamNames = await loadEventTeamNames(pool, {
         eventId: currentEventId,
@@ -141,9 +137,7 @@ export function registerPublicPickemPlayinRoutes(
         });
       }
 
-      // ============================================
       // ZAPIS
-      // ============================================
 
       await pool.query(
         `

@@ -20,9 +20,7 @@ const {
 
 const { loadPlayerEventStats } = require("../../utils/playerEventStats");
 
-// ======================================================
 // HELPERY FORMATOWANIA DISCORDA
-// ======================================================
 
 function formatDifference(value) {
   const number = Number(value || 0);
@@ -91,9 +89,7 @@ function formatPointsTrend(value) {
   return `📉 **${number.toFixed(2)} pkt**`;
 }
 
-// ======================================================
 // BUTTONY ZAKŁADEK
-// ======================================================
 
 function buildStatsButtons(eventId, activeTab) {
   const row1 = new ActionRowBuilder().addComponents(
@@ -168,9 +164,7 @@ function buildStatsButtons(eventId, activeTab) {
   return [row1, row2];
 }
 
-// ======================================================
 // EMBED: OGÓLNE
-// ======================================================
 
 function buildGeneralEmbed({
   event,
@@ -296,9 +290,7 @@ function buildGeneralEmbed({
   return embed;
 }
 
-// ======================================================
 // EMBED: SKUTECZNOŚĆ
-// ======================================================
 
 function buildAccuracyEmbed({
   event,
@@ -396,9 +388,7 @@ function buildAccuracyEmbed({
     });
 }
 
-// ======================================================
 // EMBED: FORMA
-// ======================================================
 
 function buildFormEmbed({
   event,
@@ -473,9 +463,7 @@ function buildFormEmbed({
     });
 }
 
-// ======================================================
 // EMBED: PORÓWNANIE
-// ======================================================
 
 function buildComparisonEmbed({
   event,
@@ -603,9 +591,7 @@ function buildComparisonEmbed({
     });
 }
 
-// ======================================================
 // EMBED: ANALIZA
-// ======================================================
 
 function buildAnalysisEmbed({
   event,
@@ -771,9 +757,7 @@ function buildAnalysisEmbed({
     });
 }
 
-// ======================================================
 // EMBED: STYL
-// ======================================================
 
 function buildStyleEmbed({ event, style, contrarianStats, settledMatches }) {
   const {
@@ -844,9 +828,7 @@ function buildStyleEmbed({ event, style, contrarianStats, settledMatches }) {
     });
 }
 
-// ======================================================
 // EMBED: TRENDY
-// ======================================================
 
 function buildTrendsEmbed({ event, trends }) {
   if (!trends.enoughData) {
@@ -976,9 +958,7 @@ function buildTrendsEmbed({ event, trends }) {
     });
 }
 
-// ======================================================
 // MAIN
-// ======================================================
 
 module.exports = async function showMyStats(interaction) {
   try {
@@ -1024,9 +1004,7 @@ module.exports = async function showMyStats(interaction) {
       });
     }
 
-    // ==================================================
     // DEFER
-    // ==================================================
 
     if (!interaction.deferred && !interaction.replied) {
       if (action === "my_stats_tab") {
@@ -1040,10 +1018,6 @@ module.exports = async function showMyStats(interaction) {
 
     return withGuild(interaction, async ({ pool, guildId }) => {
       const userId = interaction.user.id;
-
-      // ==================================================
-      // EVENT
-      // ==================================================
 
       const [[event]] = await pool.query(
         `
@@ -1066,9 +1040,7 @@ module.exports = async function showMyStats(interaction) {
         });
       }
 
-      // ==================================================
       // LICZBA WSZYSTKICH TYPÓW
-      // ==================================================
 
       const stats = await loadPlayerEventStats(pool, {
         guildId,
@@ -1131,9 +1103,7 @@ module.exports = async function showMyStats(interaction) {
         ? (punktyMeczowe / settledMatches).toFixed(2)
         : "0.00";
 
-      // ==================================================
       // MIEJSCE W KLASYFIKACJI
-      // ==================================================
       //
       // Punkty CALOSCI bierzemy z klasyfikacji, bo to do niej
       // rebuildEventLeaderboard sumuje takze typy fazowe. Wczesniej stalo
@@ -1168,9 +1138,7 @@ module.exports = async function showMyStats(interaction) {
       // TEGO ekranu: w embedzie puste pole wyglada na usterke.
       const topPercent = liczTopPercent(rank, participantCount) ?? "—";
 
-      // ==================================================
       // WYBÓR EMBEDA
-      // ==================================================
 
       let embed;
 
@@ -1276,9 +1244,7 @@ module.exports = async function showMyStats(interaction) {
         });
       }
 
-      // ==================================================
       // RESPONSE
-      // ==================================================
 
       return interaction.editReply({
         content: "",

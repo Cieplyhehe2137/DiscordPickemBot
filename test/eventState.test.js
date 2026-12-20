@@ -120,7 +120,6 @@ test("kazdy stan ma etykiete i ton plakietki", async () => {
   }
 });
 
-// ---------------------------------------------------------------------------
 // NAGLOWEK SEKCJI TURNIEJOW NA STRONIE GLOWNEJ
 //
 // Brzmial "Gdzie sie teraz typuje" zawsze - takze wtedy, gdy wszystkie trzy
@@ -128,7 +127,6 @@ test("kazdy stan ma etykiete i ton plakietki", async () => {
 // 14 wrzesnia 2026: naglowek obiecywal trwajace typowanie, a lista mowila
 // cos odwrotnego. Dla kogos, kto wchodzi pierwszy raz z podeslanego linku,
 // to jest pierwsze zdanie, jakie czyta.
-// ---------------------------------------------------------------------------
 
 test("przy trwajacym turnieju naglowek mowi o teraz", async () => {
   const { eventsHeadingKey } = await import(STAN);

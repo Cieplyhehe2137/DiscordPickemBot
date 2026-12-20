@@ -38,9 +38,7 @@ function pliki(katalog, rozszerzenie) {
     .map((p) => ({ nazwa: p, kod: czytaj(katalog, p) }));
 }
 
-/* ============================================================
-   SAM HOOK
-   ============================================================ */
+// SAM HOOK
 
 test("hook anuluje odpowiedz po odmontowaniu", () => {
   const kod = czytaj(HOOK);
@@ -114,9 +112,7 @@ test("hook nie oddaje nic, czego nikt nie czyta", () => {
   );
 });
 
-/* ============================================================
-   STRONY
-   ============================================================ */
+// STRONY
 
 test("zadna strona nie pisze tego bloku sama", () => {
   // Dokladnie ten ksztalt, ktory hook zastapil. Pozostale miejsca z flaga

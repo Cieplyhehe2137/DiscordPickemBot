@@ -5,9 +5,7 @@
 // HTTP, bo React renderuje tekst doslownie.
 
 
-// ======================================================
 // KOMUNIKATY GUARDA -> WWW
-// ======================================================
 //
 // Guardy w utils/protectionsGuards.js piszą komunikaty pod Discorda: emoji na
 // początku i **pogrubienie** markdownem. API oddawało je bez zmian, a React

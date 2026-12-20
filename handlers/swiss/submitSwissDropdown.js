@@ -24,9 +24,7 @@ const { druzyny } = require("../../utils/odmiana");
 
 const { logError } = require("../../utils/logger");
 
-// ======================================================
 // CONSTANTS
-// ======================================================
 
 const NAMESPACE = "swiss";
 
@@ -34,9 +32,7 @@ const getCache = (key) => getDraft(NAMESPACE, key);
 
 const setCache = (key, data) => setDraft(NAMESPACE, key, data);
 
-// ======================================================
 // HELPERS
-// ======================================================
 
 function buildCacheKey(guildId, userId, stage) {
   return `${guildId}:${userId}:${stage}`;
@@ -61,15 +57,11 @@ function isDraftCurrent(draft, eventId, stage) {
   return true;
 }
 
-// ======================================================
 // HANDLER
-// ======================================================
 
 module.exports = async (interaction) => {
   try {
-    // ==================================================
     // BASIC DATA
-    // ==================================================
 
     if (!interaction.guildId) return;
 
@@ -81,10 +73,6 @@ module.exports = async (interaction) => {
     const username = interaction.user.username;
 
     const displayName = interaction.member?.displayName || username;
-
-    // ==================================================
-    // DROPDOWN
-    // ==================================================
 
     const dropdownMatch = customId.match(
       /^swiss_(3_0|0_3|advancing):(stage[123])$/,
@@ -98,20 +86,14 @@ module.exports = async (interaction) => {
       const type =
         typeRaw === "3_0" ? "3" : typeRaw === "0_3" ? "0" : "advancing";
 
-      // ================================================
       // ACK
-      // ================================================
 
       await interaction.deferUpdate();
 
-      // ================================================
       // GUILD CONTEXT
-      // ================================================
 
       return withGuild(interaction, async ({ pool }) => {
-        // ============================================
         // PHASE / DEADLINE GUARD
-        // ============================================
 
         const gate = await assertPredictionsAllowed({
           guildId,
@@ -127,10 +109,6 @@ module.exports = async (interaction) => {
           });
         }
 
-        // ============================================
-        // CURRENT EVENT
-        // ============================================
-
         const currentEventId = await getOpenEventId(pool, guildId);
 
         if (!currentEventId) {
@@ -140,9 +118,7 @@ module.exports = async (interaction) => {
           });
         }
 
-        // ============================================
         // EVENT + STAGE BOUND DRAFT
-        // ============================================
 
         const cacheKey = buildCacheKey(guildId, userId, stage);
 
@@ -159,9 +135,7 @@ module.exports = async (interaction) => {
           });
         }
 
-        // ============================================
         // SELECTED VALUES
-        // ============================================
 
         const incoming = interaction.values.map(String);
 
@@ -189,9 +163,7 @@ module.exports = async (interaction) => {
           });
         }
 
-        // ============================================
         // UNIQUE INSIDE CATEGORY
-        // ============================================
 
         if (new Set(incoming).size !== incoming.length) {
           return interaction.followUp({
@@ -200,9 +172,7 @@ module.exports = async (interaction) => {
           });
         }
 
-        // ============================================
         // ACTIVE TEAMS VALIDATION
-        // ============================================
 
         const validTeams = await loadEventTeamNames(pool, {
           eventId: currentEventId,
@@ -219,9 +189,7 @@ module.exports = async (interaction) => {
           });
         }
 
-        // ============================================
         // DUPLICATES BETWEEN CATEGORIES
-        // ============================================
 
         const otherTeams = [];
 
@@ -248,9 +216,7 @@ module.exports = async (interaction) => {
           });
         }
 
-        // ============================================
         // SAVE DRAFT
-        // ============================================
 
         setCache(cacheKey, {
           ...local,
@@ -266,10 +232,6 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
-    // CONFIRM
-    // ==================================================
-
     const confirmMatch = customId.match(/^confirm_swiss:(stage[123])$/);
 
     if (!interaction.isButton() || !confirmMatch) {
@@ -280,22 +242,16 @@ module.exports = async (interaction) => {
 
     const cacheKey = buildCacheKey(guildId, userId, stage);
 
-    // ==================================================
     // ACK
-    // ==================================================
 
     await interaction.deferReply({
       ephemeral: true,
     });
 
-    // ==================================================
     // GUILD CONTEXT
-    // ==================================================
 
     return withGuild(interaction, async ({ pool }) => {
-      // ==============================================
       // PHASE / DEADLINE GUARD
-      // ==============================================
 
       const gate = await assertPickemOpen({
         pool,
@@ -310,10 +266,6 @@ module.exports = async (interaction) => {
         );
       }
 
-      // ==============================================
-      // CURRENT EVENT
-      // ==============================================
-
       const currentEventId = await getOpenEventId(pool, guildId);
 
       if (!currentEventId) {
@@ -322,9 +274,7 @@ module.exports = async (interaction) => {
         );
       }
 
-      // ==============================================
       // DRAFT
-      // ==============================================
 
       const data = getCache(cacheKey);
 
@@ -337,9 +287,7 @@ module.exports = async (interaction) => {
         );
       }
 
-      // ==============================================
       // COMPLETENESS
-      // ==============================================
 
       if (
         !Array.isArray(data["3"]) ||
@@ -351,9 +299,7 @@ module.exports = async (interaction) => {
         );
       }
 
-      // ==============================================
       // COUNTS
-      // ==============================================
 
       // Liczby, unikalność wewnątrz kategorii i między kategoriami
       // sprawdza teraz konfiguracja eventu - ta sama, z której korzysta
@@ -378,9 +324,7 @@ module.exports = async (interaction) => {
 
       const all = [...data["3"], ...data["0"], ...data["advancing"]];
 
-      // ==============================================
       // ACTIVE TEAMS VALIDATION
-      // ==============================================
 
       const validTeams = await loadEventTeamNames(pool, {
         eventId: currentEventId,
@@ -396,15 +340,12 @@ module.exports = async (interaction) => {
         );
       }
 
-      // ==============================================
       // FINAL EVENT CONSISTENCY CHECK
-      // ==============================================
       //
       // Sprawdzamy jeszcze raz tuż przed INSERT-em.
       // Dzięki temu nawet gdy event zmieni się podczas
       // obsługi interakcji, nie zapiszemy typu do
       // przypadkowego turnieju.
-      // ==============================================
 
       const finalEventId = await getOpenEventId(pool, guildId);
 
@@ -417,9 +358,7 @@ module.exports = async (interaction) => {
         );
       }
 
-      // ==============================================
       // SAVE
-      // ==============================================
 
       await pool.query(
         `
@@ -460,22 +399,13 @@ module.exports = async (interaction) => {
         ],
       );
 
-      // ==============================================
-      // CLEAR DRAFT
-      // ==============================================
-
       clearDraft(NAMESPACE, cacheKey);
 
-      // ==============================================
       // RESPONSE
-      // ==============================================
 
       return interaction.editReply("✅ Twoje typy zostały zapisane!");
     });
   } catch (err) {
-    // ==================================================
-    // ERROR
-    // ==================================================
 
     logError("swiss", "submitSwissDropdown failed", {
       guildId: interaction.guildId,

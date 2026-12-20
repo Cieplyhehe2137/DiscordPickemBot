@@ -33,9 +33,7 @@ const setCache = (guildId, userId, data) =>
 const clearCache = (guildId, userId) =>
   clearDraft(NAMESPACE, `${guildId}:${userId}`);
 
-// ======================================================
 // HANDLER
-// ======================================================
 
 module.exports = async (interaction) => {
   if (!interaction.isStringSelectMenu() && !interaction.isButton()) {
@@ -51,9 +49,7 @@ module.exports = async (interaction) => {
 
   if (!guildId || !userId) return;
 
-  // ====================================================
   // SELECT MENUS
-  // ====================================================
 
   if (interaction.isStringSelectMenu()) {
     if (!customId.startsWith("playoffs_")) {
@@ -67,9 +63,7 @@ module.exports = async (interaction) => {
     }
 
     return withGuild(interaction, async ({ pool, guildId }) => {
-      // ================================================
       // PHASE GATE
-      // ================================================
 
       const gate = await assertPredictionsAllowed({
         guildId,
@@ -84,9 +78,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ================================================
       // DRAFT
-      // ================================================
 
       const cache = getCache(guildId, userId);
 
@@ -98,10 +90,6 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ================================================
-      // CURRENT EVENT
-      // ================================================
-
       const currentEventId = await getOpenEventId(pool, guildId);
 
       if (!currentEventId) {
@@ -110,9 +98,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ================================================
       // EVENT CONSISTENCY
-      // ================================================
 
       if (Number(cache.eventId) !== Number(currentEventId)) {
         clearCache(guildId, userId);
@@ -124,10 +110,6 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ================================================
-      // VALUES
-      // ================================================
-
       const values = Array.isArray(interaction.values)
         ? interaction.values.map(String)
         : [];
@@ -138,9 +120,7 @@ module.exports = async (interaction) => {
         type = "third";
       }
 
-      // ================================================
       // SAVE DRAFT
-      // ================================================
 
       cache[type] = values;
 
@@ -161,10 +141,6 @@ module.exports = async (interaction) => {
     });
   }
 
-  // ====================================================
-  // CONFIRM
-  // ====================================================
-
   if (!interaction.isButton() || customId !== "confirm_playoffs") {
     return;
   }
@@ -176,9 +152,7 @@ module.exports = async (interaction) => {
   }
 
   return withGuild(interaction, async ({ pool, guildId }) => {
-    // ==================================================
     // PHASE GATE
-    // ==================================================
 
     const gate = await assertPickemOpen({
       pool,
@@ -194,9 +168,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
     // DRAFT
-    // ==================================================
 
     const picks = getCache(guildId, userId);
 
@@ -208,10 +180,6 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
-    // CURRENT EVENT
-    // ==================================================
-
     const currentEventId = await getOpenEventId(pool, guildId);
 
     if (!currentEventId) {
@@ -220,9 +188,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
     // EVENT CONSISTENCY
-    // ==================================================
 
     if (Number(picks.eventId) !== Number(currentEventId)) {
       clearCache(guildId, userId);
@@ -236,9 +202,7 @@ module.exports = async (interaction) => {
 
     const thirdPick = picks.third || [];
 
-    // ==================================================
     // COMPLETENESS
-    // ==================================================
 
     if (
       !Array.isArray(picks.semifinalists) ||
@@ -272,9 +236,7 @@ module.exports = async (interaction) => {
       return interaction.editReply({ content: `⚠️ ${wynik.blad}` });
     }
 
-    // ==================================================
     // BRACKET LOGIC
-    // ==================================================
 
     const winner = picks.winner[0];
 
@@ -304,9 +266,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
     // ACTIVE TEAMS
-    // ==================================================
 
     const teamNames = await loadEventTeamNames(pool, {
       eventId: currentEventId,
@@ -332,9 +292,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
     // SAVE
-    // ==================================================
 
     await pool.query(
       `
@@ -375,9 +333,7 @@ module.exports = async (interaction) => {
       ],
     );
 
-    // ==================================================
     // CLEAR DRAFT
-    // ==================================================
 
     clearCache(guildId, userId);
 

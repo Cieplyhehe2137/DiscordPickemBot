@@ -39,9 +39,7 @@ const PO_STARCIE = {
   start_time_utc: "2020-01-01T00:00:00.000Z",
 };
 
-/* ===============================
-   WIDOK = BRAMKA
-   =============================== */
+// WIDOK = BRAMKA
 
 test("odblokowany recznie mecz po starcie NIE jest zablokowany", async () => {
   // Dokladnie stan meczow 630 i 631 z produkcji.
@@ -131,9 +129,7 @@ test("reczna decyzja wygrywa z kolumna i z zegarem, zawsze", async () => {
   }
 });
 
-/* ===============================
-   ZAPIS ZOSTAWIA KOLUMNY ZGODNE
-   =============================== */
+// ZAPIS ZOSTAWIA KOLUMNY ZGODNE
 
 test("setMatchLock zapisuje OBIE kolumny, nie sama is_locked", async () => {
   const { setMatchLock } = require("../utils/matchesStore");
@@ -167,9 +163,7 @@ test("setMatchLock zapisuje OBIE kolumny, nie sama is_locked", async () => {
   assert.equal(zapytania[0].params[1], 1);
 });
 
-/* ===============================
-   STRAZNIK: zaden powrot do surowej kolumny
-   =============================== */
+// STRAZNIK: zaden powrot do surowej kolumny
 
 test("kazde miejsce decydujace o blokadzie zna lock_override", () => {
   // Sama wzmianka o `is_locked` nie jest bledem - w publicMatch.js to

@@ -76,9 +76,7 @@ export function registerAdminUserPickRoutes(
           });
         }
 
-        // ============================================
         // MECZ Z TEGO TURNIEJU
-        // ============================================
         //
         // Złączenie po slugu, a nie samo `WHERE m.id = ?`: uprawnienia są
         // rozstrzygane z turnieju w adresie, więc mecz musi do niego należeć.
@@ -124,9 +122,7 @@ export function registerAdminUserPickRoutes(
           });
         }
 
-        // ============================================
         // CZY ZNAMY TEGO GRACZA
-        // ============================================
 
         const nazwa = await znajdzNazweGracza({
           pool,
@@ -144,9 +140,7 @@ export function registerAdminUserPickRoutes(
           });
         }
 
-        // ============================================
         // CO BYŁO PRZEDTEM
-        // ============================================
         //
         // Czytane PRZED zapisem, dla dziennika. Bez tego wpis mówiłby tylko,
         // co jest teraz - a przy sporze liczy się właśnie to, co zniknęło.
@@ -164,9 +158,7 @@ export function registerAdminUserPickRoutes(
           [match.guild_id, match.event_id, match.id, userId],
         );
 
-        // ============================================
         // POPRAWNOŚĆ TYPU - te same reguły co u gracza
-        // ============================================
 
         const bestOf = Number(match.best_of || 1);
 
@@ -178,9 +170,7 @@ export function registerAdminUserPickRoutes(
 
         const { predA, predB, bo1ExactA, bo1ExactB, mapPicks } = wejscie;
 
-        // ============================================
         // ZAPIS
-        // ============================================
 
         await saveMatchPrediction({
           pool,
@@ -195,9 +185,7 @@ export function registerAdminUserPickRoutes(
           mapPicks,
         });
 
-        // ============================================
         // DZIENNIK
-        // ============================================
 
         const przedtem = poprzedni
           ? `${poprzedni.pred_a}:${poprzedni.pred_b}`
@@ -211,9 +199,7 @@ export function registerAdminUserPickRoutes(
           newValue: doDziennika(match.id, userId, `${predA}:${predB}`),
         });
 
-        // ============================================
         // PUNKTY
-        // ============================================
         //
         // Mecz z wynikiem ma już policzone punkty wszystkich, którzy typowali
         // przed zamknięciem. Nowy typ nie dołoży się do nich sam - punkty

@@ -10,7 +10,6 @@
 //   de  100 827 B          23 807 B
 //   ru  135 508 B          25 511 B
 //   uk  135 234 B          25 545 B
-//   --------------------------------------
 //   razem po brotli 120 448 B, z czego 96 317 B to języki, których
 //   odwiedzający NIE wybrał
 //

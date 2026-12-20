@@ -37,9 +37,7 @@ const mecz = (match_no, stan, extra = {}) => ({
   ...extra,
 });
 
-/* ===============================
-   STRONA
-   =============================== */
+// STRONA
 
 test("otwarte mecze ida przed zablokowanymi i rozstrzygnietymi", async () => {
   const { sortMatches } = await zaladuj();
@@ -148,9 +146,7 @@ test("stan liczy sie z predictions_allowed, nie z samej etykiety", async () => {
   assert.equal(wynik[0].match_no, 9);
 });
 
-/* ===============================
-   STRONA: NIEOBSTAWIONE PRZODEM
-   =============================== */
+// STRONA: NIEOBSTAWIONE PRZODEM
 
 // Drugi klucz, dolozony 2026-11-30 z propozycji uzytkownika: wsrod meczow
 // OTWARTYCH te bez mojego typu ("Do wytypowania") stoja nad tymi, ktore juz
@@ -251,9 +247,7 @@ test("stan meczu nadal bije stan typu", async () => {
   );
 });
 
-/* ===============================
-   BOT
-   =============================== */
+// BOT
 
 test("zapytanie bota sortuje stanem przed numerem meczu", () => {
   const tresc = fs.readFileSync(

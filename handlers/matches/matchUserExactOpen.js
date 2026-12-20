@@ -17,9 +17,7 @@ const {
 const { getMatchById, hasOfficialResult } = require("../../utils/matchesStore");
 const { isMatchLocked } = require("../../utils/matchLock");
 
-/* ===============================
-   HELPERS
-   =============================== */
+// HELPERS
 
 async function getUserDefaults(pool, guildId, matchId, userId, maxMaps, mapNo) {
   if (maxMaps === 1) {
@@ -90,9 +88,7 @@ function buildModal({ match, maxMaps, mapNo, defaults }) {
   return modal;
 }
 
-/* ===============================
-   HANDLER
-   =============================== */
+// HANDLER
 
 module.exports = async function matchUserExactOpen(interaction) {
   try {

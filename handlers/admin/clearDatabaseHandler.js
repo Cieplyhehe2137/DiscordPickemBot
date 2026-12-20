@@ -49,9 +49,7 @@ module.exports = async (interaction) => {
     return interaction.reply({ ephemeral: true, ...payload }).catch(() => {});
   };
 
-  /* =========================
-     CONFIRM PANELS
-     ========================= */
+  // CONFIRM PANELS
 
   if (action === "clear_db_confirm") {
     return respond({
@@ -122,9 +120,7 @@ module.exports = async (interaction) => {
     });
   }
 
-  /* =========================
-     EXECUTION
-     ========================= */
+  // EXECUTION
 
   try {
     await withGuild(interaction.guildId, async ({ pool }) => {

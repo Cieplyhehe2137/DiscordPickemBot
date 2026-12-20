@@ -16,9 +16,7 @@ const {
   replyGuildOnly,
 } = require("../../utils/interactionGuards");
 
-/* =======================
-   HELPERS
-======================= */
+// HELPERS
 
 function chunk(array, size = 25) {
   const out = [];
@@ -28,9 +26,7 @@ function chunk(array, size = 25) {
   return out;
 }
 
-/* =======================
-   UI BUILDER
-======================= */
+// UI BUILDER
 
 // `limity` pochodzą z konfiguracji eventu. Przy wynikach limit działa jak
 // maksimum, nie jak liczba wymagana - admin wpisuje wynik etapami.
@@ -98,9 +94,7 @@ function buildSwissComponents(stageLabel, stageDb, teams, cur, limity) {
   return { embed, components };
 }
 
-/* =======================
-   HANDLER
-======================= */
+// HANDLER
 
 module.exports = async function openSwissResultsDropdown(
   interaction,

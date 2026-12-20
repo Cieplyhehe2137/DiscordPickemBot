@@ -46,9 +46,6 @@ function zle(error, code) {
  *   albo `{ ok: false, status, odpowiedz }` gotowe do odesłania.
  */
 export function parseMatchPredictionBody({ body, bestOf }) {
-  // ============================================
-  // BEST OF
-  // ============================================
 
   if (![1, 3, 5].includes(bestOf)) {
     return zle(`Nieobsługiwany format BO${bestOf}.`);
@@ -72,9 +69,7 @@ export function parseMatchPredictionBody({ body, bestOf }) {
 
   let mapPicks = [];
 
-  // ============================================
   // BO3 / BO5
-  // ============================================
 
   if (hasSeriesPayload) {
     predA = Number(body.series.pred_a);
@@ -90,9 +85,7 @@ export function parseMatchPredictionBody({ body, bestOf }) {
       return zle("Nieprawidłowy typ serii.", "server.badSeriesPick");
     }
 
-    // ============================================
     // VALID SERIES SCORE
-    // ============================================
 
     if (bestOf === 3) {
       const validBo3 =
@@ -114,10 +107,6 @@ export function parseMatchPredictionBody({ body, bestOf }) {
       }
     }
 
-    // ============================================
-    // MAPS
-    // ============================================
-
     mapPicks = Array.isArray(body.maps) ? body.maps : [];
 
     const requiredMaps = predA + predB;
@@ -128,9 +117,7 @@ export function parseMatchPredictionBody({ body, bestOf }) {
       );
     }
 
-    // ============================================
     // UNIQUE MAP NUMBERS
-    // ============================================
 
     const mapNumbers = mapPicks.map((map) => Number(map.map_no));
 
@@ -142,10 +129,6 @@ export function parseMatchPredictionBody({ body, bestOf }) {
         "server.mapNumbersUnique",
       );
     }
-
-    // ============================================
-    // MAP NUMBERS 1,2,3...
-    // ============================================
 
     const expectedMapNumbers = Array.from(
       {
@@ -169,9 +152,7 @@ export function parseMatchPredictionBody({ body, bestOf }) {
       );
     }
 
-    // ============================================
     // MAP SCORE VALIDATION
-    // ============================================
 
     for (const map of mapPicks) {
       const mapNo = Number(map.map_no);
@@ -190,9 +171,7 @@ export function parseMatchPredictionBody({ body, bestOf }) {
       }
     }
 
-    // ============================================
     // MAP WINNERS MUST MATCH SERIES
-    // ============================================
 
     const winsA = mapPicks.filter(
       (map) => Number(map.pred_exact_a) > Number(map.pred_exact_b),
@@ -209,9 +188,7 @@ export function parseMatchPredictionBody({ body, bestOf }) {
       );
     }
 
-    // ============================================
     // SERIES CANNOT END TOO EARLY
-    // ============================================
 
     if (!validateSeriesMapOrder(mapPicks, bestOf)) {
       return zle(
@@ -221,9 +198,7 @@ export function parseMatchPredictionBody({ body, bestOf }) {
     }
   }
 
-  // ============================================
   // BO1
-  // ============================================
   else {
     const { winner, score_a, score_b } = body ?? {};
 

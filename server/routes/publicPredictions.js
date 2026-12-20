@@ -43,10 +43,6 @@ export function registerPublicPredictionRoutes(
         });
       }
 
-      // ============================================
-      // MATCH
-      // ============================================
-
       const [[match]] = await pool.query(
         `
         SELECT
@@ -74,9 +70,7 @@ export function registerPublicPredictionRoutes(
         });
       }
 
-      // ============================================
       // GUILD ACCESS
-      // ============================================
 
       if (!isGuildMember(req.session.user, match.guild_id)) {
         return res.status(403).json({
@@ -85,9 +79,7 @@ export function registerPublicPredictionRoutes(
         });
       }
 
-      // ============================================
       // FINAL RESULT
-      // ============================================
 
       const [[existingResult]] = await pool.query(
         `
@@ -108,9 +100,7 @@ export function registerPublicPredictionRoutes(
         });
       }
 
-      // ============================================
       // GLOBAL PREDICTION GATE
-      // ============================================
 
       const gate = await assertPredictionsAllowed({
         guildId: match.guild_id,
@@ -123,9 +113,7 @@ export function registerPublicPredictionRoutes(
         });
       }
 
-      // ============================================
       // MATCH LOCK
-      // ============================================
 
       if (isMatchLocked(match)) {
         return res.status(403).json({
@@ -134,9 +122,7 @@ export function registerPublicPredictionRoutes(
         });
       }
 
-      // ============================================
       // PHASE DEADLINE
-      // ============================================
 
       const matchPanelPhase = matchPanelPhaseFor(match.phase);
 
@@ -155,9 +141,7 @@ export function registerPublicPredictionRoutes(
         }
       }
 
-      // ============================================
       // CO PRZYSZŁO W ŻĄDANIU
-      // ============================================
       //
       // Komplet reguł poprawności stoi w server/lib/matchPredictionInput.js
       // - czysta funkcja, bez req i res, więc da się ją testować bez
@@ -175,10 +159,6 @@ export function registerPublicPredictionRoutes(
 
       const { predA, predB, bo1ExactA, bo1ExactB, mapPicks } = wejscie;
 
-      // ============================================
-      // SAVE
-      // ============================================
-
       await saveMatchPrediction({
         pool,
         runInTransaction,
@@ -192,9 +172,7 @@ export function registerPublicPredictionRoutes(
         mapPicks,
       });
 
-      // ============================================
       // RESPONSE
-      // ============================================
 
       return res.json({
         ok: true,
@@ -242,9 +220,7 @@ export function registerPublicPredictionRoutes(
       const { matchId } = req.params;
       const userId = req.session?.user?.id;
 
-      // ============================================
       // AUTH
-      // ============================================
 
       if (!userId) {
         return res.status(401).json({
@@ -252,10 +228,6 @@ export function registerPublicPredictionRoutes(
           code: "server.mustLogin",
         });
       }
-
-      // ============================================
-      // MATCH
-      // ============================================
 
       const [[match]] = await pool.query(
         `
@@ -278,9 +250,7 @@ export function registerPublicPredictionRoutes(
         });
       }
 
-      // ============================================
       // GUILD ACCESS
-      // ============================================
 
       if (!isGuildMember(req.session.user, match.guild_id)) {
         return res.status(403).json({
@@ -289,9 +259,7 @@ export function registerPublicPredictionRoutes(
         });
       }
 
-      // ============================================
       // SERIES PREDICTION
-      // ============================================
 
       const [[prediction]] = await pool.query(
         `
@@ -317,10 +285,6 @@ export function registerPublicPredictionRoutes(
           prediction: null,
         });
       }
-
-      // ============================================
-      // MAPS
-      // ============================================
 
       let maps = [];
 
@@ -356,9 +320,7 @@ export function registerPublicPredictionRoutes(
         }));
       }
 
-      // ============================================
       // RESPONSE
-      // ============================================
 
       return res.json({
         prediction: {

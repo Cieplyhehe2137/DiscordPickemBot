@@ -55,9 +55,7 @@ export function registerPublicBoosterRoutes(
         });
       }
 
-      // ============================================
       // MATCH
-      // ============================================
       //
       // start_time_utc leci NAPISEM z dopisanym "Z", a nie obiektem Date.
       // Kolumna jest typu DATETIME, czyli gole cyfry bez strefy, a mysql2
@@ -90,9 +88,7 @@ export function registerPublicBoosterRoutes(
         });
       }
 
-      // ============================================
       // GUILD ACCESS
-      // ============================================
 
       if (!isGuildMember(req.session.user, match.guild_id)) {
         return res.status(403).json({
@@ -101,9 +97,7 @@ export function registerPublicBoosterRoutes(
         });
       }
 
-      // ============================================
       // FINAL RESULT
-      // ============================================
 
       const [[existingResult]] = await pool.query(
         `
@@ -124,9 +118,7 @@ export function registerPublicBoosterRoutes(
         });
       }
 
-      // ============================================
       // GLOBAL PREDICTION GATE
-      // ============================================
 
       const gate = await assertPredictionsAllowed({
         guildId: match.guild_id,
@@ -142,9 +134,7 @@ export function registerPublicBoosterRoutes(
         });
       }
 
-      // ============================================
       // MATCH LOCK
-      // ============================================
       //
       // "Booster trzeba aktywowac przed rozpoczeciem spotkania" - czyli ta
       // sama bramka, ktora zamyka typowanie, bo zamyka sie przed startem.
@@ -156,9 +146,7 @@ export function registerPublicBoosterRoutes(
         });
       }
 
-      // ============================================
       // PHASE DEADLINE
-      // ============================================
 
       const matchPanelPhase = matchPanelPhaseFor(match.phase);
 
@@ -177,9 +165,7 @@ export function registerPublicBoosterRoutes(
         }
       }
 
-      // ============================================
       // DOBA BOOSTERA
-      // ============================================
 
       const okno = oknoBoostera({ startIsoUtc: match.start_iso_utc });
 
@@ -199,9 +185,7 @@ export function registerPublicBoosterRoutes(
         return res.status(403).json(odmowa);
       }
 
-      // ============================================
       // SAVE
-      // ============================================
 
       const zapis = await aktywujBooster({
         pool,
@@ -238,9 +222,7 @@ export function registerPublicBoosterRoutes(
     }
   });
 
-  // ============================================
   // WLASNE BOOSTERY W TURNIEJU
-  // ============================================
   //
   // Oddaje TAKZE te z minionych dni: znaczek ⚡ przy rozliczonym meczu mowi,
   // skad wzielo sie podwojenie punktow, wiec zostaje widoczny na zawsze.

@@ -4,9 +4,7 @@ const path = require("path");
 const { REST, Routes } = require("discord.js");
 const dotenv = require("dotenv");
 
-/* =======================
-   LOAD ENV FROM /config
-======================= */
+// LOAD ENV FROM /config
 
 const configDir = path.join(__dirname, "config");
 
@@ -82,9 +80,7 @@ console.log(
   `🌍 Załadowano ENV: config/${envName}.env${bazaJest ? " + config/_base.env" : ""}`,
 );
 
-/* =======================
-   LOAD COMMANDS
-======================= */
+// LOAD COMMANDS
 
 const commands = [];
 const commandsDir = path.join(__dirname, "commands");
@@ -101,9 +97,7 @@ for (const file of commandFiles) {
   commands.push(command.data.toJSON());
 }
 
-/* =======================
-   REGISTER
-======================= */
+// REGISTER
 
 (async () => {
   try {

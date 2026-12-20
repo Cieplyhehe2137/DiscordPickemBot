@@ -90,9 +90,7 @@ export function registerMatchExactRoutes(
 
         const clean = [];
 
-        // ============================================
         // NORMALIZACJA + PODSTAWOWA WALIDACJA
-        // ============================================
 
         for (const map of inputMaps) {
           const mapNo = Number(map.mapNo);
@@ -143,9 +141,7 @@ export function registerMatchExactRoutes(
           (a, b) => a.mapNo - b.mapNo,
         );
 
-        // ============================================
         // KOLEJNOŚĆ MAP
-        // ============================================
 
         for (
           let index = 0;
@@ -164,9 +160,7 @@ export function registerMatchExactRoutes(
         let finalResA = 0;
         let finalResB = 0;
 
-        // ============================================
         // BO1
-        // ============================================
 
         if (maxMaps === 1) {
           if (sortedMaps.length !== 1) {
@@ -182,9 +176,7 @@ export function registerMatchExactRoutes(
           finalResB = exactB > exactA ? 1 : 0;
         }
 
-        // ============================================
         // BO3 / BO5
-        // ============================================
 
         else {
           const winsNeeded = Math.ceil(
@@ -236,10 +228,6 @@ export function registerMatchExactRoutes(
           finalResA = resA;
           finalResB = resB;
         }
-
-        // ============================================
-        // TRANSACTION
-        // ============================================
 
         await runInTransaction(
           pool,
@@ -357,9 +345,7 @@ export function registerMatchExactRoutes(
               );
             }
 
-            // ============================================
             // LOCK
-            // ============================================
 
             await conn.query(
               `
@@ -376,10 +362,6 @@ export function registerMatchExactRoutes(
               ],
             );
 
-            // ============================================
-            // POINTS
-            // ============================================
-
             await recalculateMatchPoints(
               conn,
               guildId,
@@ -390,9 +372,7 @@ export function registerMatchExactRoutes(
           },
         );
 
-        // ============================================
         // REALTIME — PO COMMIT
-        // ============================================
 
         const [[eventRow]] = await pool.query(
           `
@@ -504,13 +484,11 @@ export function registerMatchExactRoutes(
     safeFileBase,
   });
 
-  // ============================================================
   // Edycja i usuwanie POJEDYNCZEGO meczu
   //
   // Dotąd jedyną drogą do poprawienia literówki w nazwie drużyny było
   // "Wyczyść fazę", które kasuje WSZYSTKIE mecze tej fazy razem z typami
   // graczy i punktami. Nieproporcjonalne do pomyłki.
-  // ============================================================
 
   // Co zniknie razem z meczem. Ten sam wzorzec co podgląd czyszczenia fazy:
   // admin widzi liczby, zanim cokolwiek potwierdzi.

@@ -52,9 +52,6 @@ module.exports = async function teamsRenameOpen(interaction) {
     renamingTeamId: ids[0],
   });
 
-  // ===============================
-  // MODAL
-  // ===============================
   const modal = new ModalBuilder()
     .setCustomId("teams:rename_modal")
     .setTitle("✏️ Zmień nazwę drużyny");

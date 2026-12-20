@@ -5,9 +5,7 @@ const { isPickDeadlinePassed } = require("./deadlineRepository");
 // dokladnie te funkcje, ktora wykonuje produkcja.
 const { normalizePhase } = require("./phaseNames");
 
-// ======================================================
 // NORMALIZACJE
-// ======================================================
 
 function normalizeStage(stage) {
   const value = String(stage || "")
@@ -78,9 +76,7 @@ function swissStageToPhase(stage) {
   return null;
 }
 
-// ======================================================
 // ACTIVE PANEL PHASE
-// ======================================================
 //
 // active_panels.phase przechowuje faktyczne wartości:
 //
@@ -97,7 +93,6 @@ function swissStageToPhase(stage) {
 // stage = "stage1"
 //
 // dlatego tutaj tłumaczymy to na właściwą fazę DB.
-// ======================================================
 
 function resolvePanelPhase(phase, stage = null) {
   const normalizedPhase = normalizePhase(phase);
@@ -115,10 +110,6 @@ function resolvePanelPhase(phase, stage = null) {
   return normalizedPhase.toLowerCase();
 }
 
-// ======================================================
-// EVENT STATE
-// ======================================================
-
 async function getPredictionEventState(guildId) {
   if (!guildId) {
     return {
@@ -135,9 +126,7 @@ async function getPredictionEventState(guildId) {
 
   try {
     return await withGuild(guildId, async ({ pool }) => {
-      // ================================================
       // SINGLE SOURCE OF TRUTH
-      // ================================================
       //
       // Event jest aktywny tylko wtedy, gdy wszystkie
       // trzy pola lifecycle są zgodne.
@@ -150,7 +139,6 @@ async function getPredictionEventState(guildId) {
       //
       // ponieważ taki fallback mógł wybrać event ze
       // starym / niespójnym stanem.
-      // ================================================
 
       const [[event]] = await pool.query(
         `
@@ -222,16 +210,12 @@ async function getPredictionEventState(guildId) {
   }
 }
 
-// ======================================================
 // CORE PREDICTION GUARD
-// ======================================================
 
 async function assertPredictionsAllowed({ guildId, kind, stage = null }) {
   const state = await getPredictionEventState(guildId);
 
-  // ==================================================
   // NO ACTIVE EVENT
-  // ==================================================
 
   if (!state.exists) {
     return {
@@ -242,15 +226,12 @@ async function assertPredictionsAllowed({ guildId, kind, stage = null }) {
     };
   }
 
-  // ==================================================
   // EXTRA FAIL-CLOSED CHECK
-  // ==================================================
   //
   // Normalnie ten przypadek nie powinien wystąpić,
   // ponieważ getPredictionEventState() już wymaga:
   //
   // OPEN + is_open=1 + is_active=1
-  // ==================================================
 
   if (!state.isOpen || !state.isActive) {
     return {
@@ -265,15 +246,12 @@ async function assertPredictionsAllowed({ guildId, kind, stage = null }) {
 
   const requestedKind = normalizePhase(kind);
 
-  // ==================================================
   // MATCHES
-  // ==================================================
   //
   // Typy meczowe mają własny lock / deadline.
   //
   // Tutaj pilnujemy tylko tego, żeby istniał prawidłowo
   // aktywny event.
-  // ==================================================
 
   if (requestedKind === "MATCHES") {
     return {
@@ -281,10 +259,6 @@ async function assertPredictionsAllowed({ guildId, kind, stage = null }) {
       state,
     };
   }
-
-  // ==================================================
-  // SWISS
-  // ==================================================
 
   if (requestedKind === "SWISS") {
     const expectedPhase = swissStageToPhase(stage);
@@ -328,10 +302,6 @@ async function assertPredictionsAllowed({ guildId, kind, stage = null }) {
     };
   }
 
-  // ==================================================
-  // PLAYOFFS
-  // ==================================================
-
   if (requestedKind === "PLAYOFFS") {
     if (currentPhase !== "PLAYOFFS") {
       return {
@@ -350,9 +320,7 @@ async function assertPredictionsAllowed({ guildId, kind, stage = null }) {
     };
   }
 
-  // ==================================================
   // PLAY-IN
-  // ==================================================
 
   if (requestedKind === "PLAYIN") {
     if (currentPhase !== "PLAYIN") {
@@ -372,9 +340,7 @@ async function assertPredictionsAllowed({ guildId, kind, stage = null }) {
     };
   }
 
-  // ==================================================
   // DOUBLE ELIMINATION
-  // ==================================================
 
   if (requestedKind === "DOUBLEELIM") {
     if (currentPhase !== "DOUBLEELIM") {
@@ -394,9 +360,7 @@ async function assertPredictionsAllowed({ guildId, kind, stage = null }) {
     };
   }
 
-  // ==================================================
   // UNKNOWN TYPE
-  // ==================================================
 
   logError("protections", "Unknown prediction kind", {
     guildId,
@@ -413,16 +377,13 @@ async function assertPredictionsAllowed({ guildId, kind, stage = null }) {
   };
 }
 
-// ======================================================
 // ACTIVE PUBLIC PANEL GUARD
-// ======================================================
 //
 // Ten guard jest przeznaczony WYŁĄCZNIE dla publicznego
 // panelu opublikowanego przez pickemPanelPublisher.
 //
 // Nie używamy go na ephemeral dropdownach / confirmach,
 // ponieważ mają inne message_id.
-// ======================================================
 
 async function assertActivePredictionPanel({
   pool,
@@ -439,10 +400,6 @@ async function assertActivePredictionPanel({
     };
   }
 
-  // ==================================================
-  // RESOLVE DB PHASE
-  // ==================================================
-
   const dbPhase = resolvePanelPhase(phase, stage);
 
   if (!dbPhase) {
@@ -452,10 +409,6 @@ async function assertActivePredictionPanel({
       message: "❌ Nie udało się rozpoznać fazy tego panelu.",
     };
   }
-
-  // ==================================================
-  // STAGE
-  // ==================================================
 
   const normalizedStage = stage ? normalizeStage(stage) : null;
 
@@ -471,9 +424,7 @@ async function assertActivePredictionPanel({
   // config.stage, czyli np. "stage1".
   const dbStage = normalizedStage ? normalizedStage.toLowerCase() : null;
 
-  // ==================================================
   // QUERY
-  // ==================================================
 
   const params = [guildId, String(messageId), dbPhase];
 
@@ -523,9 +474,7 @@ async function assertActivePredictionPanel({
   };
 }
 
-// ======================================================
 // PHASE GATE + DEADLINE
-// ======================================================
 //
 // Odpowiednik pickemGate() z server/index.js, do użycia w handlerach bota.
 //
@@ -573,10 +522,6 @@ async function assertPickemOpen({ pool, guildId, kind, stage = null }) {
 
   return gate;
 }
-
-// ======================================================
-// EXPORTS
-// ======================================================
 
 module.exports = {
   assertPredictionsAllowed,

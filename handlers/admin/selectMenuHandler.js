@@ -19,17 +19,9 @@ module.exports = async (interaction) => {
     return;
   }
 
-  // ======================================================
-  // GUILD
-  // ======================================================
-
   if (!interaction.guildId) {
     return replyGuildOnly(interaction);
   }
-
-  // ======================================================
-  // ADMIN
-  // ======================================================
 
   if (!isAdmin(interaction)) {
     return interaction.reply({
@@ -38,9 +30,7 @@ module.exports = async (interaction) => {
     });
   }
 
-  // ======================================================
   // DANE Z SELECTA
-  // ======================================================
 
   const rawValue = String(interaction.values?.[0] || "");
 
@@ -61,9 +51,6 @@ module.exports = async (interaction) => {
     });
 
     return withGuild(interaction, async ({ pool, guildId }) => {
-      // ==================================================
-      // EVENT
-      // ==================================================
 
       const [[event]] = await pool.query(
         `
@@ -86,9 +73,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==================================================
       // SWISS — WYBÓR STAGE
-      // ==================================================
 
       if (selected === "swiss") {
         const limity = await getPhaseLimits(pool, guildId, eventId, "stage1");
@@ -101,9 +86,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==================================================
       // DOZWOLONE FAZY
-      // ==================================================
 
       const allowedPhases = new Set(["playoffs", "doubleelim", "playin"]);
 
@@ -113,9 +96,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==================================================
       // PUBLIKACJA PANELU
-      // ==================================================
 
       await publishPickemPanel({
         client: interaction.client,
@@ -131,9 +112,7 @@ module.exports = async (interaction) => {
         channelId: interaction.channel.id,
       });
 
-      // ==================================================
       // SUCCESS
-      // ==================================================
 
       return interaction.editReply({
         content:

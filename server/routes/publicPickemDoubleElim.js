@@ -114,9 +114,7 @@ export function registerPublicPickemDoubleElimRoutes(
 
       const { userId, event, currentEventId } = prepared;
 
-      // ============================================
       // NORMALIZACJA
-      // ============================================
 
       const normalizeTeams = (value) =>
         Array.isArray(value)
@@ -128,9 +126,7 @@ export function registerPublicPickemDoubleElimRoutes(
       const ufb = normalizeTeams(upper_final_b);
       const lfb = normalizeTeams(lower_final_b);
 
-      // ============================================
       // KAŻDY SLOT = DOKŁADNIE 2 DRUŻYNY
-      // ============================================
 
       // Limity z konfiguracji TEGO eventu (brak konfiguracji = domyślne,
       // czyli zachowanie sprzed tej zmiany).
@@ -154,9 +150,7 @@ export function registerPublicPickemDoubleElimRoutes(
 
       const allTeams = [...ufa, ...lfa, ...ufb, ...lfb];
 
-      // ============================================
       // TYLKO AKTYWNE DRUŻYNY
-      // ============================================
 
       const teamNames = await loadEventTeamNames(pool, {
         eventId: currentEventId,
@@ -177,9 +171,7 @@ export function registerPublicPickemDoubleElimRoutes(
         });
       }
 
-      // ============================================
       // SAVE
-      // ============================================
 
       await pool.query(
         `

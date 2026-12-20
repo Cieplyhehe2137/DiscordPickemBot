@@ -9,7 +9,6 @@
 //   event  37 (IEM Cologne Major)   30 aktywnych
 //   event  99 (ESL Pro League S24)  40 aktywnych
 //   event 102 (PGL Major Singapore) 40 aktywnych
-//   -------------------------------------------
 //   dropdown w bocie               110 pozycji, 5 stron
 //
 // Na liscie stalo obok siebie "apEX", "apex" i "apEX (Vitality)" - ten

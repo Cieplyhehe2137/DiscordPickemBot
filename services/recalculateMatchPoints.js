@@ -84,10 +84,6 @@ module.exports = async function recalculateMatchPoints(
   const seriesPointsByUser = new Map();
   const mapPointsByUser = new Map();
 
-  /* =========================
-     SERIES
-  ========================= */
-
   for (const prediction of seriesPredictions) {
     const seriesPoints = computeSeriesPoints({
       predA: prediction.pred_a,
@@ -115,9 +111,7 @@ module.exports = async function recalculateMatchPoints(
     }
   }
 
-  /* =========================
-     BO3 / BO5 MAPS
-  ========================= */
+  // BO3 / BO5 MAPS
 
   if (Number(bestOf) !== 1) {
     const [mapResults] = await pool.query(
@@ -170,9 +164,7 @@ module.exports = async function recalculateMatchPoints(
     }
   }
 
-  /* =========================
-     CLEAR OLD POINTS
-  ========================= */
+  // CLEAR OLD POINTS
 
   await pool.query(
     `
@@ -184,9 +176,7 @@ module.exports = async function recalculateMatchPoints(
     [guildId, eventId, matchId],
   );
 
-  /* =========================
-     BUILD ROWS
-  ========================= */
+  // BUILD ROWS
 
   const values = [];
 
@@ -198,9 +188,7 @@ module.exports = async function recalculateMatchPoints(
     values.push([guildId, eventId, matchId, userId, points, "map"]);
   }
 
-  /* =========================
-     SAVE
-  ========================= */
+  // SAVE
 
   if (values.length) {
     await pool.query(
@@ -223,9 +211,7 @@ module.exports = async function recalculateMatchPoints(
     );
   }
 
-  /* =========================
-     LEADERBOARD
-  ========================= */
+  // LEADERBOARD
 
   // Musi być poza `if (values.length)`: skasowanie wyniku albo cofnięcie typów
   // zeruje match_points dla meczu i wtedy `values` jest puste, a klasyfikacja

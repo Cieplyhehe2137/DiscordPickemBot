@@ -17,13 +17,7 @@ const { getMatchById } = require("../../utils/matchesStore");
 const hasAdminPerms = require("../../utils/canManageGuild");
 const requireGuild = require("../../utils/requireGuild");
 
-/* ======================
-   GUARDS
-====================== */
-
-/* ======================
-   DEFAULTS (DB)
-====================== */
+// GUARDS
 
 async function getDefaults(pool, guildId, eventId, matchId, maxMaps, mapNo) {
   try {
@@ -71,9 +65,7 @@ async function getDefaults(pool, guildId, eventId, matchId, maxMaps, mapNo) {
   }
 }
 
-/* ======================
-   HANDLER
-====================== */
+// HANDLER
 
 module.exports = async function matchAdminExactOpen(interaction) {
   try {

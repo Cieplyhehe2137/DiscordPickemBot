@@ -120,9 +120,7 @@ function main() {
     dane: dotenv.parse(fs.readFileSync(f, "utf8")),
   }));
 
-  // ==================================================
   // CO JEST WSPÓLNE
-  // ==================================================
 
   const doPrzeniesienia = [];
   const pominiete = [];
@@ -187,15 +185,11 @@ function main() {
     return;
   }
 
-  // ==================================================
   // ODCISK PRZED ZMIANĄ
-  // ==================================================
 
   const przed = wczytajRegistry();
 
-  // ==================================================
   // KOPIA ZAPASOWA
-  // ==================================================
 
   const stempel = new Date().toISOString().replace(/[:.]/g, "-");
   const katalogKopii = path.join(katalog, `.kopia-${stempel}`);
@@ -218,9 +212,7 @@ function main() {
   }
 
   try {
-    // ================================================
     // ZAPIS PLIKU WSPÓLNEGO
-    // ================================================
 
     const naglowek = [
       "# Wartości wspólne dla wszystkich serwerów Discorda.",
@@ -238,9 +230,7 @@ function main() {
       "utf8",
     );
 
-    // ================================================
     // USUNIĘCIE PRZENIESIONYCH KLUCZY
-    // ================================================
     //
     // Przepisujemy plik linia po linii, żeby zachować komentarze,
     // puste linie i kolejność pozostałych kluczy.
@@ -259,9 +249,7 @@ function main() {
       fs.writeFileSync(p.sciezka, zostawione.join("\n"), "utf8");
     }
 
-    // ================================================
     // SPRAWDZENIE
-    // ================================================
 
     const po = wczytajRegistry();
 

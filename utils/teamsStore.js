@@ -5,9 +5,7 @@ const { runInTransaction } = require("./runInTransaction");
 const { planTeamsReplace } = require("./teamsReplacePlan");
 const teamsState = require("./teamsState");
 
-/* ===============================
-   HELPERS
-=============================== */
+// HELPERS
 
 function normName(name) {
   return String(name ?? "")
@@ -15,9 +13,7 @@ function normName(name) {
     .replace(/\s+/g, " ");
 }
 
-/* ===============================
-   READ
-=============================== */
+// READ
 
 async function listTeams(source, { includeInactive = true } = {}) {
   return withGuild(source, async ({ guildId, pool }) => {
@@ -40,9 +36,7 @@ async function getTeamNames(source, opts = {}) {
   return rows.map((r) => r.name);
 }
 
-/* ===============================
-   WRITE
-=============================== */
+// WRITE
 
 async function ensureSortOrder(source) {
   return withGuild(source, async ({ guildId, pool }) => {
@@ -324,9 +318,7 @@ async function reorderTeams(source, orderedIds) {
   });
 }
 
-/* ===============================
-   IMPORT / MIGRATION
-=============================== */
+// IMPORT / MIGRATION
 
 function parseTeamsJsonText(text) {
   let arr;

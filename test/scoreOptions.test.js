@@ -19,9 +19,7 @@ const { scoreOptionsForBo } = require("../utils/scoreOptions");
 const A = "Lynn Vision";
 const B = "Heroic";
 
-/* ===============================
-   ETYKIETY
-   =============================== */
+// ETYKIETY
 
 test("BO3: kazda etykieta liczy od zwyciezcy", () => {
   const opcje = scoreOptionsForBo(3, A, B);
@@ -66,9 +64,7 @@ test("BO1 i BO5 trzymaja te sama zasade", () => {
   );
 });
 
-/* ===============================
-   WARTOSCI - TU NIC NIE WOLNO ZMIENIC
-   =============================== */
+// WARTOSCI - TU NIC NIE WOLNO ZMIENIC
 
 test("value zostaje w formacie A:B, czyli tak jak w bazie", () => {
   assert.deepEqual(
@@ -137,9 +133,7 @@ test("wygrana zawsze oznacza komplet map do wygranej serii", () => {
   }
 });
 
-/* ===============================
-   SKRAJNOSCI
-   =============================== */
+// SKRAJNOSCI
 
 test("nieznany format serii oddaje pusta liste", () => {
   for (const bo of [0, 2, 4, 7, null, undefined, "abc"]) {

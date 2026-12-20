@@ -16,25 +16,18 @@ const {
 
 module.exports = async function matchAdminMatchSelect(interaction) {
   try {
-    // ============================================
-    // GUILD
-    // ============================================
 
     if (!interaction.guildId) {
       return replyGuildOnly(interaction);
     }
 
-    // ============================================
     // PERMISSIONS
-    // ============================================
 
     if (!hasAdminPerms(interaction)) {
       return replyAdminOnly(interaction);
     }
 
-    // ============================================
     // MATCH ID
-    // ============================================
 
     const raw = interaction.values?.[0];
     const matchId = Number(raw);
@@ -46,9 +39,7 @@ module.exports = async function matchAdminMatchSelect(interaction) {
       });
     }
 
-    // ============================================
     // MATCH
-    // ============================================
 
     return withGuild(interaction, async ({ pool, guildId }) => {
       const match = await getMatchById(pool, guildId, matchId);
@@ -76,10 +67,6 @@ module.exports = async function matchAdminMatchSelect(interaction) {
         });
       }
 
-      // ============================================
-      // ADMIN STATE
-      // ============================================
-
       adminState.set(guildId, interaction.user.id, {
         matchId: match.id,
         teamA: match.team_a,
@@ -88,9 +75,7 @@ module.exports = async function matchAdminMatchSelect(interaction) {
         mapNo: 1,
       });
 
-      // ============================================
       // EXACT BUTTON
-      // ============================================
 
       const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
@@ -103,9 +88,7 @@ module.exports = async function matchAdminMatchSelect(interaction) {
           .setStyle(ButtonStyle.Primary),
       );
 
-      // ============================================
       // RESPONSE
-      // ============================================
 
       return interaction.update({
         content:

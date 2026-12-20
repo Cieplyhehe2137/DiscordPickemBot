@@ -33,9 +33,7 @@ const path = require("node:path");
 
 const KORZEN = path.join(__dirname, "..");
 
-/* ============================================================
-   JEDNA DEFINICJA PUNKTOW EVENTU
-   ============================================================ */
+// JEDNA DEFINICJA PUNKTOW EVENTU
 
 test("leaderboard sumuje wszystkie szesc zrodel punktow", () => {
   // Gdyby ktos dolozyl faze i zapomnial jej tutaj, punkty przestalyby sie
@@ -60,9 +58,7 @@ test("leaderboard sumuje wszystkie szesc zrodel punktow", () => {
   }
 });
 
-/* ============================================================
-   NIKT NIE LICZY RANKINGU PO SWOJEMU
-   ============================================================ */
+// NIKT NIE LICZY RANKINGU PO SWOJEMU
 
 /** Tresc pliku bez komentarzy - naglowki cytuja zla wersje. */
 function kodBezKomentarzy(sciezka) {
@@ -137,9 +133,7 @@ test("profil gracza na stronie tez bierze z leaderboard", () => {
   );
 });
 
-/* ============================================================
-   ROZBICIE SUMUJE SIE DO CALOSCI
-   ============================================================ */
+// ROZBICIE SUMUJE SIE DO CALOSCI
 
 test("rozbicie punktow dolicza czesc fazowa", () => {
   // Liczba nad rozbiciem pochodzi z klasyfikacji (z fazami), a serie
@@ -184,9 +178,7 @@ test("czesc fazowa liczy sie jako reszta, a nie osobnym zapytaniem", () => {
   );
 });
 
-/* ============================================================
-   "TOP x%" IDZIE Z TEGO SAMEGO RANKINGU, CO MIEJSCE
-   ============================================================ */
+// "TOP x%" IDZIE Z TEGO SAMEGO RANKINGU, CO MIEJSCE
 
 test("procent obok miejsca liczy sie z calej klasyfikacji", () => {
   // CO BYLO ZLE. Karta turnieju pokazywala miejsce z `leaderboard`

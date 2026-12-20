@@ -48,7 +48,6 @@ module.exports = {
   doubleelim_lower_final_b: "submitDoubleElimDropdown",
   confirm_doubleelim: "submitDoubleElimDropdown",
 
-  // ===== DOUBLE ELIM – RESULTS =====
   official_doubleelim_upper_final_a: "submitDoubleElimResultsDropdown",
   official_doubleelim_lower_final_a: "submitDoubleElimResultsDropdown",
   official_doubleelim_upper_final_b: "submitDoubleElimResultsDropdown",
@@ -56,20 +55,15 @@ module.exports = {
   confirm_official_doubleelim: "submitDoubleElimResultsDropdown",
   open_doubleelim_results: "openDoubleElimResultsDropdown",
 
-  // PLAYOFFS
-
   playoffs_semifinalists: "submitPlayoffsDropdown",
   playoffs_finalists: "submitPlayoffsDropdown",
   playoffs_winner: "submitPlayoffsDropdown",
   playoffs_third_place: "submitPlayoffsDropdown",
 
-  // ===== PLAYOFFS – RESULTS =====
   results_playoffs_semifinalists: "submitPlayoffsResultsDropdown",
   results_playoffs_finalists: "submitPlayoffsResultsDropdown",
   results_playoffs_winner: "submitPlayoffsResultsDropdown",
   results_playoffs_third_place_winner: "submitPlayoffsResultsDropdown",
-
-  // SWISS
 
   swiss_3_0: "submitSwissDropdown",
   swiss_0_3: "submitSwissDropdown",
@@ -79,8 +73,6 @@ module.exports = {
   official_swiss_advancing: "submitSwissResultsDropdown",
   set_results_swiss_: "submitSwissResultsDropdown",
   official_admin_swiss_: "submitSwissResultsDropdown",
-
-  // MVP
 
   playoffs_mvp_page_: "playoffsMvpSelect",
   admin_mvp_result_select: "adminMvpResultSelect",

@@ -13,9 +13,7 @@ const {
   replyGuildOnly,
 } = require("../utils/interactionGuards");
 
-// ======================================================
 // COMMAND
-// ======================================================
 
 module.exports = {
   data: new SlashCommandBuilder()
@@ -32,9 +30,7 @@ module.exports = {
     ),
 
   async execute(interaction) {
-    // ==================================================
     // UPRAWNIENIA
-    // ==================================================
 
     if (!hasAdminPerms(interaction)) {
       return interaction.reply({
@@ -43,19 +39,11 @@ module.exports = {
       });
     }
 
-    // ==================================================
-    // GUILD
-    // ==================================================
-
     const guildId = interaction.guildId;
 
     if (!guildId) {
       return replyGuildOnly(interaction);
     }
-
-    // ==================================================
-    // EVENT NAME
-    // ==================================================
 
     const eventName = interaction.options.getString("event", true).trim();
 
@@ -83,9 +71,7 @@ module.exports = {
         try {
           await conn.beginTransaction();
 
-          // ==============================================
           // FIND EXISTING EVENT
-          // ==============================================
 
           const [existing] = await conn.query(
             `
@@ -107,9 +93,7 @@ module.exports = {
             [guildId, slug],
           );
 
-          // ==============================================
           // EXISTING EVENT
-          // ==============================================
 
           if (existing.length) {
             const event = existing[0];
@@ -136,14 +120,11 @@ module.exports = {
             finalEventName = event.name;
             wasExistingEvent = true;
 
-            // --------------------------------------------
             // PREPARE ONLY
-            // --------------------------------------------
             //
             // Nie aktywujemy eventu tutaj.
             // Publisher zrobi to dopiero po poprawnym
             // utworzeniu publicznego panelu.
-            // --------------------------------------------
 
             const isCurrentlyActive =
               event.status === "OPEN" &&
@@ -166,9 +147,7 @@ module.exports = {
             }
           }
 
-          // ==============================================
           // NEW EVENT
-          // ==============================================
           else {
             const [result] = await conn.query(
               `
@@ -202,9 +181,7 @@ module.exports = {
           conn.release();
         }
 
-        // ==================================================
         // PHASE SELECT EMBED
-        // ==================================================
 
         const embed = new EmbedBuilder()
           .setTitle("📌 Wybierz fazę turnieju, którą chcesz rozpocząć:")
@@ -221,9 +198,7 @@ module.exports = {
           )
           .setColor("Orange");
 
-        // ==================================================
         // PHASE SELECT
-        // ==================================================
 
         const selectMenu = new ActionRowBuilder().addComponents(
           new StringSelectMenuBuilder()
@@ -249,9 +224,7 @@ module.exports = {
             ),
         );
 
-        // ==================================================
         // RESPONSE
-        // ==================================================
 
         return interaction.editReply({
           embeds: [embed],

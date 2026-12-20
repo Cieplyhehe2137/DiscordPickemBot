@@ -126,9 +126,7 @@ export function registerPublicEventRoutes(
     }
   });
 
-  // ======================================================
   // PUBLICZNE WYNIKI FAZY + TYP GRACZA
-  // ======================================================
   //
   // Wszystkie GET-y z wynikami faz (/api/events/:slug/{swiss,playoffs,playin,
   // doubleelim}-results) sa za requireGuildAdmin, wiec po zamknieciu fazy gracz
@@ -380,7 +378,6 @@ export function registerPublicEventRoutes(
     }
   });
 
-  // ==================================================
   // ARCHIWUM TURNIEJU (.xlsx)
   //
   // Ten sam komplet danych, który dotąd admin pobierał z panelu: 14 arkuszy

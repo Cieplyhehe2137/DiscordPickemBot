@@ -7,10 +7,6 @@
 // Funkcje poniżej mają przede wszystkim zapewnić istnienie
 // tabel pomocniczych wymaganych przez aktualne funkcje bota.
 
-// ======================================================
-// TOURNAMENT AUDIT LOG
-// ======================================================
-
 async function ensureTournamentAuditLog(pool) {
   if (!pool || typeof pool.query !== "function") {
     throw new Error("ensureTournamentAuditLog: invalid database pool");
@@ -53,10 +49,6 @@ async function ensureTournamentAuditLog(pool) {
     DEFAULT CHARSET=utf8mb4;
   `);
 }
-
-// ======================================================
-// MVP
-// ======================================================
 
 async function ensureMvpTables(pool) {
   if (!pool || typeof pool.query !== "function") {
@@ -248,10 +240,6 @@ async function ensureMvpTables(pool) {
   `);
 }
 
-// ======================================================
-// PENDING MATCH EDITS
-// ======================================================
-
 async function ensurePendingMatchEditsTable(pool) {
   if (!pool || typeof pool.query !== "function") {
     throw new Error("ensurePendingMatchEditsTable: invalid database pool");
@@ -316,16 +304,13 @@ async function ensurePendingMatchEditsTable(pool) {
   `);
 }
 
-// ======================================================
 // ENSURE ALL
-// ======================================================
 //
 // Uruchamiane przy starcie bota.
 //
 // Jest to tabela legacy, której istniejący schemat może
 // zawierać zależność event_id -> events(id).
 //
-// ======================================================
 
 async function ensureTournamentTables(pool) {
   if (!pool || typeof pool.query !== "function") {
@@ -339,9 +324,7 @@ async function ensureTournamentTables(pool) {
   await ensurePendingMatchEditsTable(pool);
 }
 
-// ======================================================
 // EXPORTS
-// ======================================================
 //
 // Obsługujemy obie formy:
 //
@@ -355,7 +338,6 @@ async function ensureTournamentTables(pool) {
 //   ensurePendingMatchEditsTable,
 // } = require(...);
 //
-// ======================================================
 
 module.exports = ensureTournamentTables;
 

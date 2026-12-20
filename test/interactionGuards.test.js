@@ -89,9 +89,7 @@ function fakeInteraction() {
   };
 }
 
-/* ============================================================
-   SAME ODMOWY
-   ============================================================ */
+// SAME ODMOWY
 
 test("odmowa 'tylko na serwerze' ma tresc i jest ulotna", async () => {
   const { interaction, zapis } = fakeInteraction();
@@ -122,9 +120,7 @@ test("helper oddaje to, co interaction.reply", async () => {
   assert.equal(await replyAdminOnly(b.interaction), "oddane-przez-reply");
 });
 
-/* ============================================================
-   ZRODLO TEKSTU
-   ============================================================ */
+// ZRODLO TEKSTU
 
 test("zadne zdanie nie wraca wpisane recznie", () => {
   // Brzmienia, ktore wczesniej krazyly po plikach. Kazde z nich znaczy
@@ -195,9 +191,7 @@ test("kto uzywa odmowy, ten ja importuje", () => {
   assert.deepEqual(winne, [], "uzycie bez importu: " + winne.join(", "));
 });
 
-/* ============================================================
-   DWA ROZNE SPRAWDZENIA UPRAWNIEN
-   ============================================================ */
+// DWA ROZNE SPRAWDZENIA UPRAWNIEN
 
 // Odmowa brzmi tak samo, ale przepuszcza kogo innego. Tekst tego nie zdradza,
 // wiec tylko ten test stoi miedzy tym a cichym rozszerzeniem uprawnien.

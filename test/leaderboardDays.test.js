@@ -24,9 +24,7 @@ const assert = require("node:assert/strict");
 const MODUL = "../server/lib/leaderboardDays.js";
 const TRASY = "../server/routes/events.js";
 
-/* ============================================================
-   SKLADANIE DNI (bez bazy)
-   ============================================================ */
+// SKLADANIE DNI (bez bazy)
 
 // Trzy dni Swissa, etap konczy sie trzeciego dnia.
 function daneTestowe() {
@@ -417,9 +415,7 @@ test("sumy przychodzace z bazy jako napisy licza sie jak liczby", async () => {
   );
 });
 
-/* ============================================================
-   TRASY
-   ============================================================ */
+// TRASY
 
 function fakeApp() {
   const trasy = new Map();
@@ -741,9 +737,7 @@ test("trasa dnia oddaje CALA tabele, a nie pierwsza strone", async () => {
   assert.equal(res.zapis.tresc.ranking[ilu - 1].rank, ilu);
 });
 
-/* ============================================================
-   SKAD BIERZE SIE DZIEN
-   ============================================================ */
+// SKAD BIERZE SIE DZIEN
 
 function kodBezKomentarzy(sciezka) {
   const fs = require("node:fs");
@@ -793,9 +787,7 @@ test("dzien punktu bierze sie z godziny MECZU, nie z czasu przeliczenia", () => 
   );
 });
 
-/* ============================================================
-   JEDNO ZRODLO NAZW
-   ============================================================ */
+// JEDNO ZRODLO NAZW
 
 test("nazwy graczy maja JEDNO zapytanie, wspolne z biezacym rankingiem", async () => {
   // Zapytanie o nazwy stalo wklejone w leaderboardData.js. Druga kopia

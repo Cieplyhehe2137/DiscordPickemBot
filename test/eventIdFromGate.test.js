@@ -147,9 +147,7 @@ test("odpowiedz 'nie znaleziono turnieju' ma jedno zrodlo", () => {
   }
 });
 
-/* ============================================================
-   ODPOWIEDZ "NIE ZNALEZIONO TURNIEJU"
-   ============================================================ */
+// ODPOWIEDZ "NIE ZNALEZIONO TURNIEJU"
 
 // ZASTANE: to samo zdanie i ten sam kod bledu wpisane recznie w 32 miejscach,
 // w 25 plikach tras - co do bajtu identyczne.

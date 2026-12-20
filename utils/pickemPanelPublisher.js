@@ -6,9 +6,7 @@ const {
 
 const { getPhaseLimits } = require("./eventPickemConfig");
 
-// ======================================================
 // PUBLISH PICK'EM PANEL
-// ======================================================
 
 async function publishPickemPanel({
   client,
@@ -30,16 +28,13 @@ async function publishPickemPanel({
     throw new Error("Invalid eventId");
   }
 
-  // ====================================================
   // EVENT PRECHECK
-  // ====================================================
   //
   // Pobieramy event przed wysłaniem wiadomości,
   // ponieważ jego dane są potrzebne do zbudowania panelu.
   //
   // Później, już wewnątrz transakcji, sprawdzimy go
   // ponownie pod blokadą FOR UPDATE.
-  // ====================================================
 
   const [events] = await pool.query(
     `
@@ -66,9 +61,7 @@ async function publishPickemPanel({
     throw new Error(`Event ${eventId} not found for guild ${guildId}`);
   }
 
-  // ====================================================
   // DO NOT REOPEN FINISHED / ARCHIVED EVENTS
-  // ====================================================
 
   if (
     event.status === "FINISHED" ||
@@ -78,19 +71,13 @@ async function publishPickemPanel({
     throw new Error(`Event ${eventId} is finished or archived`);
   }
 
-  // ====================================================
-  // CHANNEL
-  // ====================================================
-
   const channel = await client.channels.fetch(String(channelId));
 
   if (!channel || typeof channel.send !== "function") {
     throw new Error(`Target channel ${channelId} is not sendable`);
   }
 
-  // ====================================================
   // BUILD PANEL
-  // ====================================================
 
   const isSwiss = phase.startsWith("swiss_stage");
 
@@ -111,9 +98,7 @@ async function publishPickemPanel({
     limity,
   });
 
-  // ====================================================
   // SEND DISCORD MESSAGE
-  // ====================================================
   //
   // Najpierw Discord, potem DB.
   //
@@ -122,7 +107,6 @@ async function publishPickemPanel({
   //
   // Jeżeli późniejsza transakcja DB się nie powiedzie,
   // wiadomość zostanie usunięta.
-  // ====================================================
 
   const message = await channel.send({
     content: "@everyone",
@@ -134,24 +118,19 @@ async function publishPickemPanel({
     },
   });
 
-  // ====================================================
   // DATABASE TRANSACTION
-  // ====================================================
 
   const connection = await pool.getConnection();
 
   try {
     await connection.beginTransaction();
 
-    // ==================================================
     // LOCK ALL EVENTS FOR THIS GUILD
-    // ==================================================
     //
     // Serializujemy zmianę aktywnego eventu.
     //
     // Dwa publishery uruchomione niemal jednocześnie
     // nie powinny pozostawić dwóch aktywnych eventów.
-    // ==================================================
 
     await connection.query(
       `
@@ -163,15 +142,12 @@ async function publishPickemPanel({
       [guildId],
     );
 
-    // ==================================================
     // REVALIDATE TARGET EVENT
-    // ==================================================
     //
     // Stan eventu mógł zmienić się od wcześniejszego
     // SELECT-a do momentu rozpoczęcia transakcji.
     //
     // Dlatego sprawdzamy go ponownie już pod blokadą.
-    // ==================================================
 
     const [lockedEvents] = await connection.query(
       `
@@ -210,15 +186,12 @@ async function publishPickemPanel({
       );
     }
 
-    // ==================================================
     // DEACTIVATE OTHER EVENTS
-    // ==================================================
     //
     // Dotychczasowy OPEN event staje się CLOSED.
     //
     // UPCOMING / FINISHED / ARCHIVED zachowują swój
     // status historyczny, ale nie mogą być aktywne.
-    // ==================================================
 
     await connection.query(
       `
@@ -236,9 +209,7 @@ async function publishPickemPanel({
       [guildId, eventId],
     );
 
-    // ==================================================
     // ACTIVATE TARGET EVENT
-    // ==================================================
     //
     // To jest właściwy moment aktywacji eventu.
     //
@@ -249,7 +220,6 @@ async function publishPickemPanel({
     // status    = OPEN
     // is_open   = 1
     // is_active = 1
-    // ==================================================
 
     const [eventUpdate] = await connection.query(
       `
@@ -273,9 +243,7 @@ async function publishPickemPanel({
       );
     }
 
-    // ==================================================
     // DISABLE OLD PUBLIC PANELS
-    // ==================================================
     //
     // Tylko jeden publiczny Pick'Em panel powinien być
     // aktualnie aktywny na guildzie.
@@ -287,7 +255,6 @@ async function publishPickemPanel({
     //
     // To jest również podstawa dla
     // assertActivePredictionPanel().
-    // ==================================================
 
     await connection.query(
       `
@@ -299,9 +266,7 @@ async function publishPickemPanel({
       [guildId],
     );
 
-    // ==================================================
     // SWISS PANEL
-    // ==================================================
 
     if (isSwiss) {
       await connection.query(
@@ -337,9 +302,7 @@ async function publishPickemPanel({
       );
     }
 
-    // ==================================================
     // OTHER PHASES
-    // ==================================================
     else {
       await connection.query(
         `
@@ -372,15 +335,7 @@ async function publishPickemPanel({
       );
     }
 
-    // ==================================================
-    // COMMIT
-    // ==================================================
-
     await connection.commit();
-
-    // ==================================================
-    // RETURN
-    // ==================================================
 
     return {
       event: {
@@ -396,21 +351,15 @@ async function publishPickemPanel({
       config,
     };
   } catch (error) {
-    // ==================================================
-    // ROLLBACK
-    // ==================================================
 
     await connection.rollback().catch(() => {});
 
-    // ==================================================
     // DELETE ORPHAN DISCORD PANEL
-    // ==================================================
     //
     // Discord message powstała przed transakcją.
     //
     // Jeżeli DB nie zaakceptowała aktywacji eventu,
     // publiczny panel nie może pozostać na serwerze.
-    // ==================================================
 
     await message.delete().catch(() => {});
 

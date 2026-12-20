@@ -25,20 +25,13 @@ const {
   replyGuildOnly,
 } = require("../../utils/interactionGuards");
 
-// ======================================================
 // TEAMS
-// ======================================================
 
 
-// ======================================================
 // HANDLER
-// ======================================================
 
 module.exports = async (interaction) => {
   try {
-    // ==================================================
-    // INTERACTION
-    // ==================================================
 
     if (!interaction.isButton()) return;
 
@@ -46,17 +39,11 @@ module.exports = async (interaction) => {
       return;
     }
 
-    // ==================================================
-    // GUILD
-    // ==================================================
-
     if (!interaction.guildId) {
       return replyGuildOnly(interaction);
     }
 
-    // ==================================================
     // DEFER
-    // ==================================================
 
     if (!interaction.deferred && !interaction.replied) {
       await interaction.deferReply({
@@ -64,14 +51,10 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
     // GUILD CONTEXT
-    // ==================================================
 
     return withGuild(interaction, async ({ pool, guildId }) => {
-      // ================================================
       // ACTIVE PANEL GUARD
-      // ================================================
       //
       // Sprawdzamy, czy kliknięty przycisk pochodzi
       // z aktualnego panelu zapisanego w active_panels.
@@ -83,7 +66,6 @@ module.exports = async (interaction) => {
       //
       // Sama kontrola fazy nie wystarczyłaby, bo oba
       // eventy mają tę samą fazę.
-      // ================================================
 
       const panelGate = await assertActivePredictionPanel({
         pool,
@@ -100,9 +82,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ================================================
       // PHASE GUARD
-      // ================================================
 
       const gate = await assertPredictionsAllowed({
         guildId,
@@ -119,9 +99,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ================================================
       // CURRENT EVENT
-      // ================================================
 
       const eventId = await getOpenEventId(pool, guildId);
 
@@ -133,9 +111,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ================================================
       // EVENT-BOUND DRAFT
-      // ================================================
       //
       // Formularz zostaje przypisany do konkretnego
       // eventu.
@@ -145,7 +121,6 @@ module.exports = async (interaction) => {
       //
       // Jeśli rozpoczął się nowy event, tworzymy
       // nowy pusty draft z nowym eventId.
-      // ================================================
 
       const cacheKey = `${guildId}:${interaction.user.id}`;
 
@@ -156,10 +131,6 @@ module.exports = async (interaction) => {
           eventId,
         });
       }
-
-      // ================================================
-      // TEAMS
-      // ================================================
 
       const teams = await loadEventTeamNames(pool, {
         eventId,
@@ -187,18 +158,12 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ================================================
-      // OPTIONS
-      // ================================================
-
       const options = teams.map((team) => ({
         label: team,
         value: team,
       }));
 
-      // ================================================
       // EMBED
-      // ================================================
 
       // Liczby drużyn z konfiguracji tego eventu, nie wpisane na sztywno.
       const limity = await getPhaseLimits(
@@ -224,9 +189,7 @@ module.exports = async (interaction) => {
           ].join("\n"),
         );
 
-      // ================================================
       // UPPER FINAL A
-      // ================================================
 
       const row1 = new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
@@ -237,9 +200,7 @@ module.exports = async (interaction) => {
           .addOptions(options),
       );
 
-      // ================================================
       // LOWER FINAL A
-      // ================================================
 
       const row2 = new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
@@ -250,9 +211,7 @@ module.exports = async (interaction) => {
           .addOptions(options),
       );
 
-      // ================================================
       // UPPER FINAL B
-      // ================================================
 
       const row3 = new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
@@ -263,9 +222,7 @@ module.exports = async (interaction) => {
           .addOptions(options),
       );
 
-      // ================================================
       // LOWER FINAL B
-      // ================================================
 
       const row4 = new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
@@ -276,9 +233,7 @@ module.exports = async (interaction) => {
           .addOptions(options),
       );
 
-      // ================================================
       // CONFIRM
-      // ================================================
 
       const row5 = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
@@ -287,9 +242,7 @@ module.exports = async (interaction) => {
           .setStyle(ButtonStyle.Success),
       );
 
-      // ================================================
       // RESPONSE
-      // ================================================
 
       return interaction.editReply({
         embeds: [embed],

@@ -23,17 +23,11 @@ const {
   replyGuildOnly,
 } = require("../../utils/interactionGuards");
 
-// ======================================================
 // CONSTANTS
-// ======================================================
 
 const NAMESPACE = "swiss";
 
 const VALID_STAGES = new Set(["stage1", "stage2", "stage3"]);
-
-// ======================================================
-// TEAMS
-// ======================================================
 
 async function loadTeams(pool, guildId) {
   const [rows] = await pool.query(
@@ -56,29 +50,18 @@ async function loadTeams(pool, guildId) {
     }));
 }
 
-// ======================================================
 // HANDLER
-// ======================================================
 
 module.exports = async (interaction) => {
   try {
-    // ==================================================
-    // INTERACTION
-    // ==================================================
 
     if (!interaction.isButton()) return;
-
-    // ==================================================
-    // GUILD
-    // ==================================================
 
     if (!interaction.guildId) {
       return replyGuildOnly(interaction);
     }
 
-    // ==================================================
     // STAGE
-    // ==================================================
 
     const match = String(interaction.customId || "").match(
       /^start_swiss_(.+)$/,
@@ -93,9 +76,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
     // DEFER
-    // ==================================================
 
     if (!interaction.deferred && !interaction.replied) {
       await interaction.deferReply({
@@ -103,14 +84,10 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
     // GUILD CONTEXT
-    // ==================================================
 
     return withGuild(interaction, async ({ pool, guildId }) => {
-      // ==============================================
       // ACTIVE PUBLIC PANEL GUARD
-      // ==============================================
 
       const panelGate = await assertActivePredictionPanel({
         pool,
@@ -129,9 +106,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==============================================
       // PHASE / DEADLINE GUARD
-      // ==============================================
 
       const gate = await assertPredictionsAllowed({
         guildId,
@@ -148,9 +123,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==============================================
       // CURRENT EVENT
-      // ==============================================
 
       const eventId = await getOpenEventId(pool, guildId);
 
@@ -162,9 +135,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==============================================
       // EVENT + STAGE BOUND DRAFT
-      // ==============================================
 
       const cacheKey = `${guildId}:${interaction.user.id}:${stage}`;
 
@@ -182,9 +153,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==============================================
       // TEAMS
-      // ==============================================
 
       // Ile drużyn w której kategorii - z konfiguracji tego eventu, nie
       // z liczb wpisanych na sztywno. Event bez własnej konfiguracji dostaje
@@ -211,9 +180,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==============================================
       // EMBED
-      // ==============================================
 
       const teamList = teams.map((team) => team.label).join("\n");
 
@@ -226,18 +193,12 @@ module.exports = async (interaction) => {
         })
         .setColor("#0099ff");
 
-      // ==============================================
-      // OPTIONS
-      // ==============================================
-
       const options = teams.map((team) => ({
         label: team.label,
         value: team.name,
       }));
 
-      // ==============================================
       // COMPONENTS
-      // ==============================================
 
       const rows = [
         new ActionRowBuilder().addComponents(
@@ -281,9 +242,7 @@ module.exports = async (interaction) => {
         ),
       ];
 
-      // ==============================================
       // RESPONSE
-      // ==============================================
 
       return interaction.editReply({
         embeds: [embed],

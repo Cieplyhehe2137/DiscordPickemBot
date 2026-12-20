@@ -20,13 +20,9 @@ const state = new Map(); // `${guildId}:${userId}`
 const stateKey = (interaction) =>
   `${interaction.guildId}:${interaction.user.id}`;
 
-/* ======================
-   GUARDS
-====================== */
+// GUARDS
 
-/* ======================
-   DB
-====================== */
+// DB
 
 // Drużyny do wyboru przy dodawaniu meczu.
 //
@@ -48,9 +44,7 @@ async function loadTeamsFromDb(pool, guildId) {
   });
 }
 
-/* ======================
-   UI HELPERS
-====================== */
+// UI HELPERS
 
 function safeLabel(str) {
   const s = String(str || "");
@@ -124,9 +118,7 @@ const buildBoStep = (phase) => ({
   ],
 });
 
-/* ======================
-   HANDLERS
-====================== */
+// HANDLERS
 
 async function onPhaseSelect(interaction) {
   if (!requireGuild(interaction) || !hasAdminPerms(interaction)) return;
