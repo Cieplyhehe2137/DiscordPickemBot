@@ -101,12 +101,31 @@ function AdminMatchResultPage() {
   }
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadMatch() {
       try {
         const [matchData, resultData] = await Promise.all([
           getMatch(matchId),
           getMatchExactResult(matchId),
         ]);
+
+        // Ten efekt pisze do PÓL WYNIKU, które admin wypełnia: scoreA,
+        // scoreB i mapScores. Chodzi na `matchId` z adresu, a przeskakiwanie
+        // miedzy meczami to na tej stronie zwykly tryb pracy.
+        //
+        // Bez tej flagi spozniona odpowiedz poprzedniego meczu wpisuje jego
+        // zapisany wynik w pola, a handleSubmit wysyla na
+        // /matches/${matchId}/exact - czyli na mecz Z ADRESU. Zadna kontrola
+        // w handleSubmit tego nie zatrzyma: wszystkie sprawdzaja KSZTALT
+        // wyniku (liczby, brak remisu, poprawny wynik CS2, zgodnosc
+        // z best_of), zadna nie pyta, ktorego meczu wynik to jest.
+        //
+        // Strona zmienia sie wtedy widocznie, bo `match` tez przychodzi ze
+        // spoznionej odpowiedzi - ale to wlasnie adres, nie tresc strony,
+        // decyduje, gdzie poleci zapis. A zly wynik meczu przelicza punkty
+        // wszystkim, ktorzy go typowali.
+        if (anulowane) return;
 
         const loadedMatch = matchData.match ?? matchData;
 
@@ -149,7 +168,8 @@ function AdminMatchResultPage() {
         }
       } catch (err) {
         console.error("MATCH LOAD ERROR:", err);
-        setDostep("brak");
+
+        if (!anulowane) setDostep("brak");
       }
     }
 
@@ -157,9 +177,13 @@ function AdminMatchResultPage() {
     // Ten przypadek wyliczamy przy renderze (mozeBycAdmin), a nie ustawiamy
     // stanu w efekcie - synchroniczne setState w efekcie wywołuje kaskadę
     // renderów i jest łapane przez react-hooks/set-state-in-effect.
-    if (!mozeBycAdmin) return;
+    if (!mozeBycAdmin) return undefined;
 
     loadMatch();
+
+    return () => {
+      anulowane = true;
+    };
   }, [matchId, mozeBycAdmin]);
 
   async function handleSubmit(event) {
