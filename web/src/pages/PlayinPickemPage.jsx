@@ -36,12 +36,18 @@ function PlayinPickemPage() {
   const isDirty = JSON.stringify(selectedTeams) !== JSON.stringify(savedTeams);
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadPlayinPickem() {
       try {
         setLoading(true);
         setError("");
 
         const response = await getPlayinPickem(slug);
+
+        // Ten efekt pisze do FORMULARZA, nie do widoku - spozniona
+        // odpowiedz podmienia wpisane typy zamiast tylko mrugnac.
+        if (anulowane) return;
 
         setData(response);
         if (response.prediction) {
@@ -51,13 +57,20 @@ function PlayinPickemPage() {
         }
       } catch (err) {
         console.error("PLAY-IN PICKEM ERROR:", err);
-        setError(err.message || t("pickem.playin.loadError"));
+
+        if (!anulowane) setError(err.message || t("pickem.playin.loadError"));
       } finally {
-        setLoading(false);
+        // `return` z bloku `try` nie omija `finally`, a nowszy przebieg
+        // zdazyl juz zapalic ladowanie.
+        if (!anulowane) setLoading(false);
       }
     }
 
     loadPlayinPickem();
+
+    return () => {
+      anulowane = true;
+    };
   }, [slug, t]);
 
   if (loading) {

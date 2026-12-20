@@ -72,6 +72,19 @@ const STRONY = [
   "LeaderboardPage.jsx",
   "HomePage.jsx",
   "MatchPage.jsx",
+  "SwissPickemPage.jsx",
+  "PlayoffsPickemPage.jsx",
+  "DoubleElimPickemPage.jsx",
+  "PlayinPickemPage.jsx",
+];
+
+// Strony typowania: jeden efekt kazda, ale pisze do FORMULARZA, a nie do
+// widoku. Spozniona odpowiedz nie miga - ona podmienia wpisane typy.
+const TYPOWANIE = [
+  "SwissPickemPage.jsx",
+  "PlayoffsPickemPage.jsx",
+  "DoubleElimPickemPage.jsx",
+  "PlayinPickemPage.jsx",
 ];
 
 // set* , ktore NIE sa stanem Reacta. Bez tego setTimeout w efekcie liczylby
@@ -531,6 +544,71 @@ test("MatchPage: pobranie typu nie nadpisuje tego, co gracz wlasnie wpisuje", ()
       `${zapis} stoi PRZED sprawdzeniem flagi - nadpisze wpisany typ`,
     );
   }
+});
+
+test("strony typowania: przerwanie stoi PRZED zapisem do formularza", () => {
+  // Wszystkie cztery maja ten sam ksztalt: jeden efekt, ktory po odpowiedzi
+  // podstawia `data`, a potem wypelnia albo CZYSCI pola formularza. Oba
+  // warianty niszcza to, co gracz wpisal - galaz `else` czysci pola nawet
+  // wtedy, gdy odpowiedz dotyczy czegos innego niz to, co gracz ma przed
+  // soba. Dlatego sprawdzenie flagi musi stac przed setData, a nie gdzies
+  // dalej w srodku.
+  const winni = [];
+
+  for (const plik of TYPOWANIE) {
+    const kod = czytaj(plik);
+    const efekt = efektyPobierajace(kod)[0];
+
+    if (!efekt) {
+      winni.push(`${plik}: nie znalazlem efektu pobierajacego`);
+      continue;
+    }
+
+    const przerwanie = efekt.indexOf("if (anulowane) return;");
+    const pierwszyZapis = efekt.indexOf("setData(");
+
+    if (przerwanie === -1) {
+      winni.push(`${plik}: brak przerwania na fladze`);
+      continue;
+    }
+
+    if (pierwszyZapis === -1 || przerwanie > pierwszyZapis) {
+      winni.push(`${plik}: przerwanie stoi PO setData`);
+    }
+  }
+
+  assert.deepEqual(winni, [], winni.join("\n  "));
+});
+
+test("SwissPickemPage: etap z adresu nadal tworzy wyscig, ktory flaga zamyka", () => {
+  const kod = czytaj("SwissPickemPage.jsx");
+
+  // Ten jeden rozni sie od pozostalych trzech: ma w zaleznosciach `stage`
+  // z adresu, a etap przelacza sie jednym klknieciem w nawigacji strony.
+  // To zamienia rzadki przypadek (zmiana turnieju albo jezyka w locie)
+  // w cos, co zdarza sie przy zwyklym korzystaniu. Z `data` biora sie przy
+  // tym limity, blokada i termin, wiec cudza odpowiedz zmienia nie tylko
+  // typy, ale i reguly, wedlug ktorych formularz liczy.
+  assert.match(
+    kod,
+    /\}, \[slug, stage, t\]\);/,
+    "zaleznosci efektu Swissa sie zmienily - sprawdz, czy wyscig etapow " +
+      "nadal wyglada tak samo",
+  );
+
+  assert.match(
+    kod,
+    /const response = await getSwissPickem\(slug, stage\);/,
+    "pobranie nie bierze juz etapu - przeczytaj ten efekt na nowo",
+  );
+
+  const efekt = efektyPobierajace(kod)[0];
+
+  assert.ok(
+    efekt.indexOf("if (anulowane) return;") < efekt.indexOf("setData("),
+    "przerwanie na fladze stoi PO podstawieniu data - limity i blokada " +
+      "moga przyjsc z innego etapu",
+  );
 });
 
 test("objete strony uzywaja JEDNEJ nazwy flagi", () => {

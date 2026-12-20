@@ -39,12 +39,23 @@ function SwissPickemPage() {
   const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadSwissPickem() {
       try {
         setLoading(true);
         setError("");
 
         const response = await getSwissPickem(slug, stage);
+
+        // `stage` idzie z adresu, a etap przelacza sie jednym klknieciem
+        // w nawigacji wyzej, wiec dwa pobrania potrafia leciec naraz.
+        // Bez tej flagi spozniona odpowiedz poprzedniego etapu robi dwie
+        // rzeczy naraz: podmienia WPISANE typy na zapisane z tamtego etapu
+        // i podstawia cudze `data`, z ktorych biora sie limity, blokada
+        // i termin. Formularz stoi wtedy pod naglowkiem jednego etapu,
+        // a liczy sie wedlug regul drugiego.
+        if (anulowane) return;
 
         setData(response);
         if (response.prediction) {
@@ -58,13 +69,20 @@ function SwissPickemPage() {
         }
       } catch (err) {
         console.error(err);
-        setError(err.message || t("pickem.swiss.loadError"));
+
+        if (!anulowane) setError(err.message || t("pickem.swiss.loadError"));
       } finally {
-        setLoading(false);
+        // `return` z bloku `try` nie omija `finally`, a nowszy przebieg
+        // zdazyl juz zapalic ladowanie.
+        if (!anulowane) setLoading(false);
       }
     }
 
     loadSwissPickem();
+
+    return () => {
+      anulowane = true;
+    };
   }, [slug, stage, t]);
 
   if (loading) {
