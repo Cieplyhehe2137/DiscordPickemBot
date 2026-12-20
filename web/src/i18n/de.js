@@ -382,6 +382,38 @@ const de = {
   "scoring.mvp.title": "MVP",
   "scoring.mvp.lead": "Ein Tipp für das gesamte Turnier.",
   "scoring.mvpCorrect.label": "Richtiger Turnier-MVP",
+  "scoring.booster.title": "Pick'Em Booster",
+  "scoring.booster.lead":
+    "Ein Booster pro Tag, der vor Spielbeginn einem einzelnen Match zugewiesen wird. Nach der Aktivierung lässt er sich nicht mehr auf ein anderes Match verschieben, und ein ungenutzter Booster verfällt am Ende des Tages.",
+  "scoring.boosterMultiplier.label":
+    "Multiplikator für ein richtig getipptes Match mit Booster",
+  "scoring.boosterMultiplier.hint":
+    "Ausgelöst durch den richtigen Seriensieger. Dann verdoppeln sich ALLE Punkte für dieses Match - die für die Serie und die für die Maps. Bei einem Fehltipp werden die Punkte normal vergeben: der Booster nimmt nie etwas weg.",
+  "scoring.boosterMultiplier.note":
+    "Neu ab 19. Dezember 2026. Turniere, die an diesem Tag bereits liefen oder beendet waren, wurden ohne Booster abgerechnet.",
+
+  // --- Pick'Em Booster: karta na stronie meczu i odmowy serwera ---------
+  "booster.lead":
+    "Triffst du den Sieger dieses Matches, zählen die dafür erzielten Punkte doppelt. Triffst du nicht, werden sie normal vergeben.",
+  "booster.activate": "Booster auf dieses Match setzen",
+  "booster.activated": "Booster auf dieses Match gesetzt.",
+  "booster.confirm":
+    "Wirklich dieses Match? Der heutige Booster lässt sich später weder verschieben noch zurücknehmen.",
+  "booster.confirmYes": "Ja, hier setzen",
+  "booster.onThisMatch":
+    "Dein Booster steht auf diesem Match — seine Punkte zählen doppelt.",
+  "booster.onOtherMatch":
+    "Der heutige Booster steht bereits auf einem anderen Match. Den nächsten gibt es morgen.",
+  "server.boosterMatchStarted":
+    "Das Match hat bereits begonnen — ein Booster muss früher gesetzt werden.",
+  "server.boosterNoStartTime":
+    "Für dieses Match ist keine Startzeit gesetzt, daher lässt sich kein Booster darauf setzen.",
+  "server.boosterOtherDay":
+    "Ein Booster lässt sich nur auf ein Match von heute setzen.",
+  "server.boosterAlreadyOnMatch":
+    "Auf diesem Match steht bereits dein Booster.",
+  "server.boosterAlreadyUsedToday":
+    "Der heutige Booster ist bereits verbraucht — er lässt sich nicht verschieben.",
 
   // --- Format fazy ---------------------------------------------------------
   "phaseFormat.title": "Format dieser Phase",

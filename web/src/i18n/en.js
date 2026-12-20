@@ -382,6 +382,36 @@ const en = {
   "scoring.mvp.title": "MVP",
   "scoring.mvp.lead": "One pick for the whole tournament.",
   "scoring.mvpCorrect.label": "Correct tournament MVP",
+  "scoring.booster.title": "Pick'Em Booster",
+  "scoring.booster.lead":
+    "One Booster per day, attached to a single match before it starts. Once activated it cannot be moved to another match, and an unused Booster expires at the end of the day.",
+  "scoring.boosterMultiplier.label": "Multiplier on a correct boosted match",
+  "scoring.boosterMultiplier.hint":
+    "Triggered by a correct series winner. ALL points for that match then double - both the series and the maps. On a miss, points are awarded as normal: the Booster never takes anything away.",
+  "scoring.boosterMultiplier.note":
+    "New from 19 December 2026. Tournaments already running or finished that day were settled without Boosters.",
+
+  // --- Pick'Em Booster: karta na stronie meczu i odmowy serwera ---------
+  "booster.lead":
+    "Call the winner of this match and the points it earns count double. Miss, and they are awarded as normal.",
+  "booster.activate": "Put your Booster on this match",
+  "booster.activated": "Booster placed on this match.",
+  "booster.confirm":
+    "This match, for certain? Today's Booster cannot be moved or taken back later.",
+  "booster.confirmYes": "Yes, place it here",
+  "booster.onThisMatch":
+    "Your Booster is on this match — its points count double.",
+  "booster.onOtherMatch":
+    "Today's Booster is already on another match. You will get the next one tomorrow.",
+  "server.boosterMatchStarted":
+    "The match has already started — a Booster has to be placed earlier.",
+  "server.boosterNoStartTime":
+    "This match has no start time set, so a Booster cannot be placed on it.",
+  "server.boosterOtherDay":
+    "A Booster can only be placed on a match from today.",
+  "server.boosterAlreadyOnMatch": "This match already carries your Booster.",
+  "server.boosterAlreadyUsedToday":
+    "Today's Booster is already used — it cannot be moved.",
 
   // --- Format fazy ---------------------------------------------------------
   "phaseFormat.title": "This stage's format",

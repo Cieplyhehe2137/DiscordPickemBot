@@ -19,13 +19,20 @@ import { useT } from "../i18n/useLanguage.js";
 // Strona nie trzyma żadnej stawki. Wszystkie przychodzą z serwera, z tego
 // samego modułu, którym liczony jest ranking - patrz web/src/lib/scoring.js.
 
-function Stawka({ punkty }) {
+function Stawka({ punkty, jednostka }) {
   const t = useT();
 
   // Kreska, a nie zero. Brak stawki znaczy, że ścieżka nie trafiła w nic
   // w rules/scoring.js, a zero jest tu prawdziwą wartością regulaminu.
   if (punkty === null) {
     return <span className="ui-badge">—</span>;
+  }
+
+  // Pick'Em Booster nie DAJE punktów, tylko mnoży te, które i tak padły za
+  // ten mecz. "2 pkt" byłoby więc po prostu nieprawdą - gracz czytałby, że
+  // za sam Booster dostaje dwa punkty.
+  if (jednostka === "mnoznik") {
+    return <span className="ui-badge ui-badge--accent">×{punkty}</span>;
   }
 
   // Wyróżnienie tylko dla stawek, które coś dają. Zero na akcencie czytałoby
@@ -150,7 +157,10 @@ function ScoringPage() {
                   )}
                 </div>
 
-                <Stawka punkty={pointsAt(scoring, zasada.path)} />
+                <Stawka
+                  punkty={pointsAt(scoring, zasada.path)}
+                  jednostka={zasada.jednostka}
+                />
               </div>
             ))}
           </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 
-import { getMyEventPredictions } from "../lib/api.js";
+import { getMyEventPredictions, getMyBoosters } from "../lib/api.js";
 import BackLink from "../components/BackLink.jsx";
 import { mapNameFor } from "../lib/mapLabels.js";
 import LoginRequired from "../components/LoginRequired.jsx";
@@ -37,6 +37,13 @@ function MyPicksPage() {
   const [page, setPage] = useState(0);
 
   const [data, setData] = useState(null);
+
+  // Mecze, na ktorych stoi Booster gracza - do znaczka w naglowku karty.
+  // Osobne zapytanie, a nie LEFT JOIN w trasie typow: gdyby tabela
+  // match_boosters jeszcze nie istniala (migracja 0016 nieuruchomiona),
+  // zlaczenie wywrocilo by CALA strone typow, a tak nie dziala tylko
+  // znaczek.
+  const [boostery, setBoostery] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -63,6 +70,35 @@ function MyPicksPage() {
 
     loadPredictions();
   }, [slug, phase, page, t]);
+
+  const eventId = data?.event?.id ?? null;
+
+  useEffect(() => {
+    if (!eventId) return;
+
+    let aktualne = true;
+
+    async function loadBoosters() {
+      try {
+        const odpowiedz = await getMyBoosters(eventId);
+
+        if (aktualne) {
+          setBoostery(
+            Array.isArray(odpowiedz?.boosters) ? odpowiedz.boosters : [],
+          );
+        }
+      } catch (err) {
+        // Brak tabeli albo awaria: znaczek po prostu sie nie pokaze.
+        console.error("MY PICKS BOOSTERS ERROR:", err);
+      }
+    }
+
+    loadBoosters();
+
+    return () => {
+      aktualne = false;
+    };
+  }, [eventId]);
 
   useEffect(() => {
     if (!realtimeRefresh?.version) {
@@ -180,13 +216,32 @@ function MyPicksPage() {
                     BO{match.best_of}
                   </span>
 
-                  {match.result ? (
-                    <span className="ui-badge">{t("myPicks.finished")}</span>
-                  ) : (
-                    <span className="ui-badge ui-badge--live">
-                      {t("myPicks.pending")}
-                    </span>
-                  )}
+                  <span className="ui-row">
+                    {/*
+                      Znaczek zostaje takze przy meczu ROZLICZONYM: to on
+                      tlumaczy, skad wzielo sie podwojenie punktow. Gdyby
+                      znikal razem z doba, gracz widzialby w historii wynik,
+                      ktorego nie da sie odtworzyc ze stawek.
+                    */}
+                    {boostery.some(
+                      (b) => Number(b.matchId) === Number(match.id),
+                    ) && (
+                      <span
+                        className="ui-badge ui-badge--accent"
+                        title={t("booster.onThisMatch")}
+                      >
+                        ⚡
+                      </span>
+                    )}
+
+                    {match.result ? (
+                      <span className="ui-badge">{t("myPicks.finished")}</span>
+                    ) : (
+                      <span className="ui-badge ui-badge--live">
+                        {t("myPicks.pending")}
+                      </span>
+                    )}
+                  </span>
                 </div>
 
                 <div className="ui-match">

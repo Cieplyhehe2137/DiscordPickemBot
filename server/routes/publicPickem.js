@@ -25,6 +25,7 @@
 // w miejscu, w ktorym byly trasy, bo kolejnosc jest zachowaniem.
 
 import { registerPublicArchiveDownloadRoutes } from "./publicArchiveDownload.js";
+import { registerPublicBoosterRoutes } from "./publicBooster.js";
 import { registerPublicMyStatsRoutes } from "./publicMyStats.js";
 import { registerPublicPickemDoubleElimRoutes } from "./publicPickemDoubleElim.js";
 import { registerPublicPickemPlayinRoutes } from "./publicPickemPlayin.js";
@@ -81,6 +82,18 @@ export function registerPublicPickemRoutes(
     toWebMessage,
     validateCs2Score,
     validateSeriesMapOrder,
+  });
+
+  // POST /api/public/matches/:matchId/booster
+  // GET  /api/public/events/:eventId/my-boosters
+  registerPublicBoosterRoutes(app, {
+    assertPredictionsAllowed,
+    isGuildMember,
+    isMatchDeadlinePassed,
+    isMatchLocked,
+    matchPanelPhaseFor,
+    pool,
+    toWebMessage,
   });
 
   // POST /api/public/events/:slug/swiss-pickem/:stage

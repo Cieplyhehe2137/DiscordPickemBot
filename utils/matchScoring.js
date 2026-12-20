@@ -66,6 +66,37 @@ function computeSeriesPoints(
 }
 
 /**
+ * Czy gracz trafił ZWYCIĘZCĘ serii.
+ *
+ * Istnieje osobno od computeSeriesPoints, choć tamta funkcja sprawdza
+ * dokładnie to samo po drodze. Powód: Pick'Em Booster mnoży punkty wtedy,
+ * gdy "typ okazał się poprawny", a jedynym sposobem odczytania tego
+ * z punktów byłoby `seriesPts > 0`. To działa tylko dopóki MATCH.WINNER
+ * jest większe od zera - a to stawka jak każda inna, którą kiedyś można
+ * przestawić (w regulaminie sprzed IEM Cologne 2026 wynosiła 4, dziś 2).
+ * Zerowa stawka za zwycięzcę cicho wyłączyłaby wszystkie Boostery, nie
+ * dając ani błędu, ani wpisu w logach.
+ *
+ * Zwraca false przy brakujących danych - tak samo jak computeSeriesPoints,
+ * żeby mecz bez wyniku nigdy nie liczył się jako trafiony.
+ */
+function isSeriesHit({ predA, predB, resA, resB }) {
+  const pa = toFiniteNumber(predA);
+  const pb = toFiniteNumber(predB);
+  const ra = toFiniteNumber(resA);
+  const rb = toFiniteNumber(resB);
+
+  if ([pa, pb, ra, rb].some((v) => v === null)) {
+    return false;
+  }
+
+  const wytypowany = getWinner(pa, pb);
+  const prawdziwy = getWinner(ra, rb);
+
+  return Boolean(wytypowany && prawdziwy && wytypowany === prawdziwy);
+}
+
+/**
  * Punkty za dokładny wynik MAPY — wariant B
  * Warunek wstępny: trzeba trafić ZWYCIĘZCĘ mapy. Bez tego sama bliskość
  * wyniku dawała punkty za mapę wytypowaną na złą drużynę - typ 13:12 przy
@@ -223,5 +254,6 @@ module.exports = {
   computeMapPoints,
   computeMapOrderBonus,
   computeTotalPoints,
+  isSeriesHit,
   validateScore,
 };

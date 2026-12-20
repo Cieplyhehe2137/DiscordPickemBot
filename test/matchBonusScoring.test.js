@@ -436,14 +436,18 @@ test("przypis stoi TYLKO przy stawkach wprowadzonych pozniej", async () => {
   // osiem dni nie zalozono zadnego turnieju. Dlatego kazda z tych stawek ma
   // WLASNY przypis z wlasna data, a nie jeden wspolny: wspolny musialby
   // podac jedna date i dla drugiej stawki byłby nieprawdziwy.
+  // TRZECIA DATA: Pick'Em Booster, 19 grudnia 2026. Znowu wlasny przypis
+  // z wlasna data i znowu ten sam prog turniejowy - przez te cztery dni od
+  // podwyzki za dolny final tez nie zalozono nowego turnieju.
   assert.deepEqual(
     zPrzypisem,
     [
+      "BOOSTER.MULTIPLIER",
       "DOUBLE_ELIM.LOWER_FINAL",
       "MAP.ORDER",
       "MAP.WINNER",
       "MATCH.EXACT_SERIES",
     ],
-    "przypis o dacie stoi przy innej stawce niz te cztery",
+    "przypis o dacie stoi przy innej stawce niz te piec",
   );
 });

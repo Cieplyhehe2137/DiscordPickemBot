@@ -83,6 +83,7 @@ module.exports = {
   "match_admin_lock_toggle:": "matchAdminLockToggle",
   match_admin_exact_open: "matchAdminExactOpen",
   match_user_exact_open: "matchUserExactOpen",
+  match_booster_activate: "matchBoosterActivate",
   match_admin_exact_open_next: "matchAdminExactOpenNext",
   match_user_exact_open_next: "matchUserExactOpenNext",
   match_exact_open: "matchUserExactOpen",

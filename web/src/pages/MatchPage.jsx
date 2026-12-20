@@ -10,6 +10,8 @@ import {
   saveMatchPrediction,
   getMatchPickStats,
   getMyMatchPoints,
+  activateMatchBooster,
+  getMyBoosters,
 } from "../lib/api.js";
 import {
   mapNameFor,
@@ -759,6 +761,76 @@ function CommunitySplit({ teamA, teamB, sideA, sideB }) {
   );
 }
 
+// Pick'Em Booster: mnoznik x2 na JEDEN mecz dziennie.
+//
+// TRZY STANY, bo gracz musi widziec nie tylko "czy moge", ale i "gdzie
+// poszedl dzisiejszy Booster" - inaczej po wejsciu na inny mecz zobaczylby
+// wylacznie wyszarzony przycisk bez wyjasnienia.
+//
+// DWA KLIKNIECIA, CELOWO. Boostera nie da sie przeniesc ani cofnac, a to
+// jedyna taka akcja gracza na tej stronie - typ wolno poprawiac do blokady.
+// Pojedynczy przycisk obok "Zapisz typ" zuzywalby cala dobe przypadkiem.
+function BoosterPick({ match, booster, aktywujacy, onActivate }) {
+  const t = useT();
+  const [pyta, setPyta] = useState(false);
+
+  const naTymMeczu = booster && Number(booster.matchId) === Number(match.id);
+  const naInnym = booster && !naTymMeczu;
+
+  return (
+    <section className="ui-card">
+      <h2 className="ui-card__title">⚡ {t("scoring.booster.title")}</h2>
+
+      {naTymMeczu && (
+        <p className="ui-note ui-note--ok">{t("booster.onThisMatch")}</p>
+      )}
+
+      {naInnym && <p className="ui-note">{t("booster.onOtherMatch")}</p>}
+
+      {!booster && (
+        <>
+          <p className="ui-note">{t("booster.lead")}</p>
+
+          {pyta ? (
+            <>
+              <p className="ui-note ui-note--warn">{t("booster.confirm")}</p>
+
+              <div className="ui-row">
+                <button
+                  className="ui-btn ui-btn--primary"
+                  type="button"
+                  disabled={aktywujacy}
+                  onClick={onActivate}
+                >
+                  {aktywujacy ? t("pickem.saving") : t("booster.confirmYes")}
+                </button>
+
+                <button
+                  className="ui-btn"
+                  type="button"
+                  disabled={aktywujacy}
+                  onClick={() => setPyta(false)}
+                >
+                  {t("common.cancel")}
+                </button>
+              </div>
+            </>
+          ) : (
+            <button
+              className="ui-btn ui-btn--primary"
+              type="button"
+              disabled={match.predictions_allowed === false}
+              onClick={() => setPyta(true)}
+            >
+              ⚡ {t("booster.activate")}
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 function MatchPage() {
   const t = useT();
 
@@ -786,6 +858,15 @@ function MatchPage() {
   const [myPointsStan, setMyPoints] = useState(null);
   const [pickStats, setPickStats] = useState(null);
 
+  // Boostery gracza w tym turnieju. null znaczy "jeszcze nie wiemy" i jest
+  // czyms innym niz pusta tablica ("wiemy, ze nie ma zadnego") - przycisk
+  // pokazany w pierwszym z tych stanow zuzylby cala dobe jednym kliknieciem.
+  // JEDEN stan, a nie osobne "czy gotowe": tamto trzeba by zerowac w ciele
+  // efektu, czego ten plik unika takze przy punktach gracza.
+  const [boostery, setBoostery] = useState(null);
+  const [dzisiaj, setDzisiaj] = useState(null);
+  const [aktywujacy, setAktywujacy] = useState(false);
+
   // Mapy po veto. Pusta tablica znaczy "jeszcze nie wiadomo" - veto
   // odbywa sie tuz przed seria, wiec przez wiekszosc zycia strony tych
   // danych po prostu nie ma.
@@ -801,6 +882,24 @@ function MatchPage() {
 
   // Wynik do pokazania w karcie "Rezultat". Dwie liczby, bo BO1 pokazuje
   // wynik jedynej mapy (13:10), a dłuższa seria liczbę wygranych map (2:1).
+  // Booster TEGO meczu albo dzisiejszy z innego - wyliczane przy renderze,
+  // tak jak punkty i wynik wyzej.
+  //
+  // DZISIEJSZA DATA POCHODZI Z SERWERA. Doba Boostera biegnie wedlug
+  // Europe/Warsaw, a przegladarka stoi w strefie uzytkownika - liczone
+  // tutaj dawaloby graczowi spoza Polski inny dzien niz ten, ktorym mierzy
+  // go serwer, i to akurat o polnocy, gdy Booster sie odnawia.
+  const boosterTegoMeczu = (boostery || []).find(
+    (b) => Number(b.matchId) === Number(match?.id),
+  );
+
+  const boosterDnia =
+    boosterTegoMeczu || !dzisiaj
+      ? null
+      : (boostery || []).find((b) => b.dzien === dzisiaj);
+
+  const booster = boosterTegoMeczu || boosterDnia || null;
+
   const wynikSerii = matchResult ? resolveSeriesScore(matchResult) : null;
   const wynikMapy = matchResult ? resolveSingleMapScore(matchResult) : null;
 
@@ -882,6 +981,37 @@ function MatchPage() {
 
     loadMyPoints();
   }, [finalowy, match, currentUser]);
+
+  // Boostery gracza w tym turnieju. Trasa oddaje TAKZE te z minionych dni -
+  // znaczek przy rozliczonym meczu tlumaczy, skad wzielo sie podwojenie.
+  const eventId = match?.event_id ?? null;
+
+  useEffect(() => {
+    if (!currentUser || !eventId) return;
+
+    let aktualne = true;
+
+    async function loadBoosters() {
+      try {
+        const data = await getMyBoosters(eventId);
+
+        if (aktualne) {
+          setBoostery(Array.isArray(data?.boosters) ? data.boosters : []);
+          setDzisiaj(data?.dzisiaj ?? null);
+        }
+      } catch (err) {
+        // Brak tabeli (migracja 0016 jeszcze nieuruchomiona) albo awaria.
+        // Zostajemy przy null, czyli "nie wiemy" - karta sie nie pokaze.
+        console.error("BOOSTERS LOAD ERROR:", err);
+      }
+    }
+
+    loadBoosters();
+
+    return () => {
+      aktualne = false;
+    };
+  }, [currentUser, eventId]);
 
   useEffect(() => {
     async function loadMatch() {
@@ -998,6 +1128,27 @@ function MatchPage() {
     if (!currentUser) {
       resetPredictionForm();
       setValidationError(null);
+    }
+  }
+
+  async function handleBoosterActivate() {
+    try {
+      setAktywujacy(true);
+
+      const odpowiedz = await activateMatchBooster(match.id);
+
+      setBoostery((lista) => [
+        ...(lista || []),
+        { matchId: match.id, dzien: odpowiedz?.dzien ?? null },
+      ]);
+      toast.success(t("booster.activated"));
+    } catch (err) {
+      // Odmowy serwera (zuzyty, nie ten dzien, mecz juz trwa) sa juz tutaj
+      // przetlumaczone: apiRequest przepuszcza `code` przez
+      // translateApiMessage, zanim rzuci bledem.
+      toast.error(err.message);
+    } finally {
+      setAktywujacy(false);
     }
   }
 
@@ -1357,6 +1508,22 @@ function MatchPage() {
                 )}
               </section>
             )}
+
+          {/*
+            Booster STOI NAD formularzem typu, bo decyzja "na ktory mecz"
+            zapada przed decyzja "jakim wynikiem", a nie po niej. Warunek
+            `boostery !== null` trzyma karte schowana, dopoki nie wiemy, czy
+            gracz ma juz dzisiejszego Boostera - przycisk pokazany na slepo
+            zuzylby cala dobe jednym kliknieciem.
+          */}
+          {match.ui_status !== "FINAL" && currentUser && boostery !== null && (
+            <BoosterPick
+              match={match}
+              booster={booster}
+              aktywujacy={aktywujacy}
+              onActivate={handleBoosterActivate}
+            />
+          )}
 
           {match.ui_status !== "FINAL" && Number(match.best_of) === 1 && (
             <Bo1Pick
