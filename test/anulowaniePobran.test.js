@@ -76,6 +76,7 @@ const STRONY = [
   "PlayoffsPickemPage.jsx",
   "DoubleElimPickemPage.jsx",
   "PlayinPickemPage.jsx",
+  "EventPage.jsx",
 ];
 
 // Strony typowania: jeden efekt kazda, ale pisze do FORMULARZA, a nie do
@@ -608,6 +609,49 @@ test("SwissPickemPage: etap z adresu nadal tworzy wyscig, ktory flaga zamyka", (
     efekt.indexOf("if (anulowane) return;") < efekt.indexOf("setData("),
     "przerwanie na fladze stoi PO podstawieniu data - limity i blokada " +
       "moga przyjsc z innego etapu",
+  );
+});
+
+test("EventPage: oba zrodla profilu zapisuja TEN SAM ksztalt", () => {
+  const kod = czytaj("EventPage.jsx");
+
+  // To nie jest o wyscigu - to osobny blad, znaleziony przy okazji
+  // 2026-12-20. Widok czyta profil przez `profilEventu`, ktore wpuszcza
+  // dane tylko wtedy, gdy `myEventProfile.klucz === kluczProfilu`. Sam
+  // profil, bez klucza, nie przechodzi tego warunku NIGDY.
+  //
+  // refreshEventPage zapisywal goly `profileData.profile`, wiec po kazdym
+  // odswiezeniu z gniazda cala sekcja z wlasnymi punktami gracza gasla -
+  // i nie wracala, bo loadMyEventProfile chodzi na kluczu, slugu i id,
+  // a zadne z nich nie zmienia sie przy odswiezeniu. Gniazdo odzywa sie,
+  // gdy ktos wpisze wynik, czyli karta znikala dokladnie w chwili,
+  // w ktorej gracz chcialby na nia spojrzec.
+  const zapisy = [...kod.matchAll(/setMyEventProfile\(([\s\S]{0,120})/g)];
+
+  assert.equal(
+    zapisy.length,
+    3,
+    `setMyEventProfile wolane ${zapisy.length} razy zamiast trzech - ` +
+      "doszlo zrodlo, ktore trzeba sprawdzic pod tym samym katem",
+  );
+
+  const bezKlucza = zapisy
+    .filter((m) => !/klucz:/.test(m[1]))
+    .map((m) => m[1].split("\n")[0].trim());
+
+  assert.deepEqual(
+    bezKlucza,
+    [],
+    "zapis profilu bez pola `klucz` - widok go nie wpusci i sekcja " +
+      `zniknie:\n  ${bezKlucza.join("\n  ")}`,
+  );
+
+  // Warunek w widoku musi zostac taki, jak go tu opisano - inaczej test
+  // wyzej pilnuje ksztaltu, ktorego nikt juz nie sprawdza.
+  assert.match(
+    kod,
+    /myEventProfile\?\.klucz === kluczProfilu/,
+    "widok nie porownuje juz klucza profilu - przeczytaj ten test na nowo",
   );
 });
 
