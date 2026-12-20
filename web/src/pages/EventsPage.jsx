@@ -85,6 +85,8 @@ function EventsPage() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadEvents() {
       try {
         // getAllEvents zamiast getActiveEvents: /events/active odfiltrowuje
@@ -92,17 +94,25 @@ function EventsPage() {
         // miały z UI żadnego wejścia, mimo że ich podstrony działają.
         const data = await getAllEvents();
 
+        if (anulowane) return;
+
         setEvents(data.events ?? []);
       } catch (err) {
         console.error("EVENTS ERROR:", err);
 
-        setError(err.message);
+        if (!anulowane) setError(err.message);
       } finally {
-        setLoading(false);
+        // `return` z bloku `try` nie omija `finally`, a po wyjsciu ze strony
+        // nie ma juz czego gasic.
+        if (!anulowane) setLoading(false);
       }
     }
 
     loadEvents();
+
+    return () => {
+      anulowane = true;
+    };
   }, []);
 
   // Trzy kubełki zamiast dwóch. Wcześniej wszystko, co nie było live,

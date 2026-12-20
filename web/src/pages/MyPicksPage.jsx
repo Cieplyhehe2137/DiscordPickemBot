@@ -48,6 +48,8 @@ function MyPicksPage() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadPredictions() {
       try {
         setLoading(true);
@@ -55,20 +57,32 @@ function MyPicksPage() {
 
         const response = await getMyEventPredictions(slug, phase, page);
 
+        // Efekt chodzi na fazie i stronie, czyli na zakladce i paginacji -
+        // obu klika uzytkownik. A `data` ciagnie za soba wiecej, niz widac:
+        // nizej wylicza sie z niego `eventId`, od ktorego zalezy pobranie
+        // boosterow. Cudze `data` to wiec takze boostery z cudzego turnieju.
+        if (anulowane) return;
+
         setData(response);
       } catch (err) {
         console.error("MY PICKS LOAD ERROR:", err);
 
-        setError({
-          message: err.message || t("myPicks.errorText"),
-          status: err.status,
-        });
+        if (!anulowane) {
+          setError({
+            message: err.message || t("myPicks.errorText"),
+            status: err.status,
+          });
+        }
       } finally {
-        setLoading(false);
+        if (!anulowane) setLoading(false);
       }
     }
 
     loadPredictions();
+
+    return () => {
+      anulowane = true;
+    };
   }, [slug, phase, page, t]);
 
   const eventId = data?.event?.id ?? null;
@@ -76,13 +90,13 @@ function MyPicksPage() {
   useEffect(() => {
     if (!eventId) return;
 
-    let aktualne = true;
+    let anulowane = false;
 
     async function loadBoosters() {
       try {
         const odpowiedz = await getMyBoosters(eventId);
 
-        if (aktualne) {
+        if (!anulowane) {
           setBoostery(
             Array.isArray(odpowiedz?.boosters) ? odpowiedz.boosters : [],
           );
@@ -96,7 +110,7 @@ function MyPicksPage() {
     loadBoosters();
 
     return () => {
-      aktualne = false;
+      anulowane = true;
     };
   }, [eventId]);
 
@@ -111,9 +125,13 @@ function MyPicksPage() {
       return;
     }
 
+    let anulowane = false;
+
     async function refreshPredictions() {
       try {
         const response = await getMyEventPredictions(slug, phase, page);
+
+        if (anulowane) return;
 
         setData(response);
         setError(null);
@@ -123,6 +141,10 @@ function MyPicksPage() {
     }
 
     refreshPredictions();
+
+    return () => {
+      anulowane = true;
+    };
   }, [realtimeRefresh, slug, phase, page]);
 
   function changePhase(nextPhase) {

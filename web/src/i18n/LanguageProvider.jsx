@@ -54,14 +54,14 @@ export function LanguageProvider({ children }) {
     // mimo lang="de".
     if (slowniki[jezyk]) return undefined;
 
-    let aktualne = true;
+    let anulowane = false;
 
     wczytajSlownik(jezyk).then(() => {
-      if (aktualne) setSlowniki(dostepneSlowniki());
+      if (!anulowane) setSlowniki(dostepneSlowniki());
     });
 
     return () => {
-      aktualne = false;
+      anulowane = true;
     };
   }, [jezyk, slowniki]);
 
