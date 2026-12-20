@@ -8,6 +8,16 @@
 -- uniq_playin_results_event(guild_id, event_id). Tak samo: SHOW CREATE TABLE.
 -- Wszystkie 3 gildie (hyperland, luffastream, testserwer) dziela te sama baze.
 -- To jest DOKUMENTACJA, nie plik do wykonania - nie ma tu zadnych zmian wzgledem stanu produkcji.
+-- Odswiezone w calosci 2026-12-20 przez SHOW CREATE TABLE, po migracji 0016.
+-- Dopisane: match_boosters (0016) i team_logos (0009, brakowalo od dawna).
+-- Zaktualizowane: events (kolumny autostartu + idx_events_auto_start),
+-- matches (lock_override), match_maps (picked_by dopuszcza NULL, doszedl
+-- source + idx_match_maps_source, migracja 0012), sessions i
+-- pending_match_edits (roznice kosmetyczne w zapisie SHOW CREATE TABLE).
+-- Zdjety AUTO_INCREMENT: to licznik WIERSZY, nie schemat - jego wartosc
+-- dezaktualizuje sie przy kazdym zapisie, wiec w pliku, ktory jest
+-- dokumentacja, klamal w 39 tabelach na 46. Bez niego kazdy przyszly diff
+-- tego pliku znaczy prawdziwa zmiane schematu.
 -- Konwencja dla przyszlych zmian: migrations/NNNN_opis.sql (patrz migrations/README.md).
 
 -- ============================================================
@@ -32,7 +42,7 @@ CREATE TABLE `active_panels` (
   UNIQUE KEY `uniq_panel_event_phase_stage_channel` (`event_id`,`phase`,`stage_key`,`channel_id`),
   KEY `idx_active_panels_lookup` (`guild_id`,`phase`,`stage`,`active`,`closed`,`deadline`),
   CONSTRAINT `fk_active_panels_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=620 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- admin_logs
@@ -60,7 +70,7 @@ CREATE TABLE `admin_users` (
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `discord_id` (`discord_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- archive_files
@@ -73,7 +83,7 @@ CREATE TABLE `archive_files` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_guild` (`guild_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ============================================================
 -- community_stats_posts
@@ -111,7 +121,7 @@ CREATE TABLE `doubleelim_predictions` (
   KEY `idx_doubleelim_predictions_user_time` (`user_id`,`submitted_at`),
   KEY `fk_doubleelim_predictions_event` (`event_id`),
   CONSTRAINT `fk_doubleelim_predictions_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=150 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- doubleelim_results
@@ -132,7 +142,7 @@ CREATE TABLE `doubleelim_results` (
   KEY `idx_doubleelim_results_event_active` (`guild_id`,`event_id`,`active`),
   KEY `fk_doubleelim_results_event` (`event_id`),
   CONSTRAINT `fk_doubleelim_results_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- doubleelim_scores
@@ -150,7 +160,7 @@ CREATE TABLE `doubleelim_scores` (
   UNIQUE KEY `uniq_doubleelim_scores_scope` (`guild_id`,`event_id`,`user_id`),
   KEY `fk_doubleelim_scores_event` (`event_id`),
   CONSTRAINT `fk_doubleelim_scores_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=1542 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- events
@@ -168,7 +178,7 @@ CREATE TABLE `event_pickem_phases` (
   UNIQUE KEY `uq_event_phase` (`event_id`,`phase`),
   KEY `idx_epp_guild_event` (`guild_id`,`event_id`),
   CONSTRAINT `fk_event_pickem_phases_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `events` (
   `id` int NOT NULL AUTO_INCREMENT,
@@ -178,14 +188,19 @@ CREATE TABLE `events` (
   `status` enum('UPCOMING','OPEN','CLOSED','FINISHED') DEFAULT 'UPCOMING',
   `is_archived` tinyint(1) DEFAULT '0',
   `deadline` datetime DEFAULT NULL,
+  `auto_start_at` datetime DEFAULT NULL,
+  `auto_start_phase` varchar(50) DEFAULT NULL,
+  `auto_start_channel_id` varchar(32) DEFAULT NULL,
+  `auto_started_at` datetime DEFAULT NULL,
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   `phase` varchar(50) DEFAULT 'SWISS_STAGE_1',
   `is_open` tinyint(1) DEFAULT '0',
   `is_active` tinyint(1) NOT NULL DEFAULT '1',
   `external_tournament_id` varchar(64) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uniq_guild_slug` (`guild_id`,`slug`)
-) ENGINE=InnoDB AUTO_INCREMENT=44 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+  UNIQUE KEY `uniq_guild_slug` (`guild_id`,`slug`),
+  KEY `idx_events_auto_start` (`guild_id`,`auto_started_at`,`auto_start_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ============================================================
 -- event_teams
@@ -218,7 +233,7 @@ CREATE TABLE `leaderboard` (
   KEY `idx_event` (`event_id`),
   KEY `idx_guild` (`guild_id`),
   CONSTRAINT `fk_leaderboard_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=55038 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ============================================================
 -- live_match_scores
@@ -252,7 +267,7 @@ CREATE TABLE `match_map_predictions` (
   KEY `fk_match_map_predictions_event` (`event_id`),
   CONSTRAINT `fk_match_map_predictions_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_match_map_predictions_match` FOREIGN KEY (`match_id`) REFERENCES `matches` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=58752 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- match_map_results
@@ -272,7 +287,7 @@ CREATE TABLE `match_map_results` (
   KEY `fk_match_map_results_event` (`event_id`),
   CONSTRAINT `fk_match_map_results_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_match_map_results_match` FOREIGN KEY (`match_id`) REFERENCES `matches` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=940 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- match_points
@@ -284,13 +299,15 @@ CREATE TABLE `match_maps` (
   `match_id` int NOT NULL,
   `map_no` int NOT NULL,
   `map_name` varchar(64) NOT NULL,
-  `picked_by` enum('TEAM_A','TEAM_B','DECIDER') NOT NULL,
+  `picked_by` enum('TEAM_A','TEAM_B','DECIDER') DEFAULT NULL COMMENT 'Kto wybral mape. NULL = nie wiemy (wpis reczny).',
+  `source` varchar(32) NOT NULL DEFAULT 'manual' COMMENT 'manual | liquipedia',
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uniq_match_map` (`guild_id`,`event_id`,`match_id`,`map_no`),
   KEY `idx_match_maps_match` (`match_id`),
   KEY `idx_match_maps_event` (`event_id`),
+  KEY `idx_match_maps_source` (`source`),
   CONSTRAINT `fk_match_maps_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_match_maps_match` FOREIGN KEY (`match_id`) REFERENCES `matches` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -363,6 +380,7 @@ CREATE TABLE `matches` (
   `best_of` tinyint NOT NULL DEFAULT '3',
   `start_time_utc` datetime DEFAULT NULL,
   `is_locked` tinyint(1) NOT NULL DEFAULT '0',
+  `lock_override` tinyint DEFAULT NULL,
   `panel_channel_id` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `panel_message_id` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
@@ -373,7 +391,7 @@ CREATE TABLE `matches` (
   KEY `idx_matches_panel` (`panel_channel_id`,`panel_message_id`),
   KEY `fk_matches_event` (`event_id`),
   CONSTRAINT `fk_matches_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=446 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- mvp_candidates
@@ -392,7 +410,7 @@ CREATE TABLE `mvp_candidates` (
   KEY `idx_mvp_candidates_event` (`guild_id`,`event_id`),
   KEY `fk_mvp_candidates_event` (`event_id`),
   CONSTRAINT `fk_mvp_candidates_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=117 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ============================================================
 -- mvp_predictions
@@ -410,7 +428,7 @@ CREATE TABLE `mvp_predictions` (
   UNIQUE KEY `uniq_mvp_prediction_event` (`guild_id`,`event_id`,`user_id`),
   KEY `fk_mvp_predictions_event` (`event_id`),
   CONSTRAINT `fk_mvp_predictions_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=326 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ============================================================
 -- mvp_results
@@ -429,7 +447,7 @@ CREATE TABLE `mvp_results` (
   KEY `idx_mvp_results_active` (`guild_id`,`event_id`,`active`),
   KEY `fk_mvp_results_event` (`event_id`),
   CONSTRAINT `fk_mvp_results_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ============================================================
 -- mvp_scores
@@ -448,7 +466,7 @@ CREATE TABLE `mvp_scores` (
   KEY `idx_mvp_scores_event` (`guild_id`,`event_id`),
   KEY `fk_mvp_scores_event` (`event_id`),
   CONSTRAINT `fk_mvp_scores_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=403 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ============================================================
 -- phase_schedule_state
@@ -528,7 +546,7 @@ CREATE TABLE `player_event_history` (
   KEY `idx_event_history` (`guild_id`,`event_id`),
   KEY `fk_player_event_history_event` (`event_id`),
   CONSTRAINT `fk_player_event_history_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `playin_predictions` (
   `id` int NOT NULL AUTO_INCREMENT,
@@ -545,7 +563,7 @@ CREATE TABLE `playin_predictions` (
   KEY `idx_playin_predictions_active` (`active`),
   KEY `fk_playin_predictions_event` (`event_id`),
   CONSTRAINT `fk_playin_predictions_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=888 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- playin_results
@@ -561,7 +579,7 @@ CREATE TABLE `playin_results` (
   KEY `idx_playin_results_active` (`active`),
   KEY `fk_playin_results_event` (`event_id`),
   CONSTRAINT `fk_playin_results_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- playin_scores
@@ -579,7 +597,7 @@ CREATE TABLE `playin_scores` (
   UNIQUE KEY `uniq_playin_scores_scope` (`guild_id`,`event_id`,`user_id`),
   KEY `fk_playin_scores_event` (`event_id`),
   CONSTRAINT `fk_playin_scores_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=13924 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- playoffs_predictions
@@ -602,7 +620,7 @@ CREATE TABLE `playoffs_predictions` (
   KEY `idx_playoffs_predictions_active` (`active`),
   KEY `fk_playoffs_predictions_event` (`event_id`),
   CONSTRAINT `fk_playoffs_predictions_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=2363 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- ============================================================
 -- playoffs_results
@@ -622,7 +640,7 @@ CREATE TABLE `playoffs_results` (
   KEY `idx_playoffs_results_active_id` (`active`,`id`),
   KEY `fk_playoffs_results_event` (`event_id`),
   CONSTRAINT `fk_playoffs_results_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=44 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- playoffs_scores
@@ -641,7 +659,7 @@ CREATE TABLE `playoffs_scores` (
   UNIQUE KEY `uniq_playoffs_scores_scope` (`guild_id`,`event_id`,`user_id`),
   KEY `fk_playoffs_scores_event` (`event_id`),
   CONSTRAINT `fk_playoffs_scores_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=5201 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- swiss_predictions
@@ -664,7 +682,7 @@ CREATE TABLE `swiss_predictions` (
   KEY `idx_swiss_predictions_stage` (`stage`),
   KEY `idx_swiss_event` (`event_id`),
   CONSTRAINT `fk_swiss_predictions_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=9125 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- swiss_results
@@ -684,7 +702,7 @@ CREATE TABLE `swiss_results` (
   KEY `idx_swiss_results_active` (`active`),
   KEY `fk_swiss_results_event` (`event_id`),
   CONSTRAINT `fk_swiss_results_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=114 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- swiss_scores
@@ -704,7 +722,7 @@ CREATE TABLE `swiss_scores` (
   UNIQUE KEY `uniq_swiss_scores_scope` (`guild_id`,`event_id`,`user_id`,`stage`),
   KEY `fk_swiss_scores_event` (`event_id`),
   CONSTRAINT `fk_swiss_scores_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=66014 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- teams
@@ -724,7 +742,7 @@ CREATE TABLE `teams` (
   UNIQUE KEY `uniq_guild_name` (`guild_id`,`name`),
   KEY `idx_guild_active` (`guild_id`,`active`),
   KEY `idx_guild_sort` (`guild_id`,`sort_order`)
-) ENGINE=InnoDB AUTO_INCREMENT=191 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- tournament_audit_log
@@ -738,7 +756,7 @@ CREATE TABLE `tournament_audit_log` (
   `new_value` varchar(64) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ============================================================
 -- tournament_settings
@@ -795,9 +813,9 @@ CREATE TABLE `user_total_scores` (
 -- sessions (migrations/0001_add_sessions_table.sql)
 -- ============================================================
 CREATE TABLE `sessions` (
-  `session_id` varchar(128) COLLATE utf8mb4_bin NOT NULL,
+  `session_id` varchar(128) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   `expires` int unsigned NOT NULL,
-  `data` mediumtext COLLATE utf8mb4_bin,
+  `data` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
   PRIMARY KEY (`session_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -827,7 +845,7 @@ CREATE TABLE `match_result_proposals` (
   KEY `fk_match_result_proposals_match` (`match_id`),
   CONSTRAINT `fk_match_result_proposals_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_match_result_proposals_match` FOREIGN KEY (`match_id`) REFERENCES `matches` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- site_visits (migrations/0007_add_site_visits.sql)
@@ -841,4 +859,50 @@ CREATE TABLE `site_visits` (
   `first_seen_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`day`,`visitor_hash`),
   KEY `idx_site_visits_day` (`day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- team_logos (migrations/0009_add_team_logos.sql)
+-- Loga druzyn pobrane ze zrodel zewnetrznych. Tabela pomocnicza:
+-- teams.logo_url zostaje zrodlem prawdy dla strony, a tu laduja
+-- kandydaci do recznego zatwierdzenia.
+-- ============================================================
+CREATE TABLE `team_logos` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name_key` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `canonical_name` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `logo_url` text COLLATE utf8mb4_unicode_ci,
+  `source` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pandascore',
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_team_logos_name_key` (`name_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- match_boosters (migrations/0016_pickem_booster.sql)
+-- Pick'Em Booster: jeden na dobe, przypiety do jednego meczu.
+-- Brak wiersza JEST wygasnieciem - nie ma zadnego sprzatania.
+-- Oba klucze unikalne sa nosne: uniq_booster_dzien pilnuje jednego
+-- na dobe, uniq_booster_mecz - jednego na mecz. Kolumna `dzien`
+-- trzymana wprost, bo MySQL nie zrobi UNIQUE na wyrazeniu z innej
+-- tabeli; dzien liczony jest wedlug Europe/Warsaw (server/lib/
+-- boosterDay.js), tak jak blokada typowania.
+-- ============================================================
+CREATE TABLE `match_boosters` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `guild_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `event_id` int NOT NULL,
+  `user_id` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `match_id` int NOT NULL,
+  `dzien` date NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_booster_dzien` (`guild_id`,`event_id`,`user_id`,`dzien`),
+  UNIQUE KEY `uniq_booster_mecz` (`guild_id`,`event_id`,`user_id`,`match_id`),
+  KEY `idx_booster_mecz` (`match_id`),
+  KEY `fk_booster_event` (`event_id`),
+  CONSTRAINT `fk_booster_event` FOREIGN KEY (`event_id`) REFERENCES `events` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_booster_match` FOREIGN KEY (`match_id`) REFERENCES `matches` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
