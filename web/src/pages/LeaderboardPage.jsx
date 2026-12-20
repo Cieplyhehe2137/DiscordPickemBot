@@ -243,6 +243,8 @@ function LeaderboardPage() {
   }, [wpisane, slug]);
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadLeaderboard() {
       try {
         setLoading(true);
@@ -258,6 +260,15 @@ function LeaderboardPage() {
           // niczego nie zmienia.
           porzadek: porzadek === PO_PUNKTACH ? undefined : porzadek,
         });
+
+        // Efekt chodzi na pięciu rzeczach, z których trzy zmienia sam
+        // użytkownik: wpisywanie w wyszukiwarkę (przez `szukaj`, z odczekaniem
+        // 350 ms), klikanie stron i zmiana porządku. Bez tej flagi spóźniona
+        // odpowiedź poprzedniego zapytania podmienia KOMPLET stanu niżej -
+        // łącznie z `strony`, czyli paskiem stron - więc tabela pokazuje inną
+        // stronę niż ta, na której stoi licznik. Gorzej: gałąź skoku niżej
+        // przestawiłaby wtedy wybraną stronę na numer z cudzej odpowiedzi.
+        if (anulowane) return;
 
         setLeaderboard(data.leaderboard ?? []);
         setUczestnicy(Number(data.uczestnicy) || 0);
@@ -275,13 +286,20 @@ function LeaderboardPage() {
         }
       } catch (err) {
         console.error("LEADERBOARD ERROR:", err);
-        setError(err.message);
+
+        if (!anulowane) setError(err.message);
       } finally {
-        setLoading(false);
+        // `return` z bloku `try` nie omija `finally`, a nowszy przebieg
+        // zdążył już zapalić ładowanie.
+        if (!anulowane) setLoading(false);
       }
     }
 
     loadLeaderboard();
+
+    return () => {
+      anulowane = true;
+    };
   }, [slug, strona, szukaj, znajdz, porzadek]);
 
   // Spis dni: raz na turniej. Nie przerywa wejścia na stronę - gdy to
@@ -360,6 +378,8 @@ function LeaderboardPage() {
       return;
     }
 
+    let anulowane = false;
+
     async function refreshLeaderboard() {
       try {
         const data = await getEventLeaderboard(slug, {
@@ -367,6 +387,13 @@ function LeaderboardPage() {
           szukaj,
           porzadek: porzadek === PO_PUNKTACH ? undefined : porzadek,
         });
+
+        // To odświeżenie startuje z gniazda, a nie z kliknięcia, więc nikt go
+        // nie widzi: nie ma spinnera, który by się rozjechał. Gdy w trakcie
+        // lotu użytkownik zmieni stronę, spóźniona odpowiedź po prostu
+        // wstawia wiersze poprzedniej strony pod nowym numerem. Flaga jest
+        // tu jedynym, co odróżnia odświeżenie od podmiany.
+        if (anulowane) return;
 
         setLeaderboard(data.leaderboard ?? []);
         setUczestnicy(Number(data.uczestnicy) || 0);
@@ -382,6 +409,10 @@ function LeaderboardPage() {
     }
 
     refreshLeaderboard();
+
+    return () => {
+      anulowane = true;
+    };
   }, [realtimeRefresh, slug, strona, szukaj, porzadek]);
 
   /* WIDOK HISTORYCZNY LICZY SIĘ U NAS, a bieżący na serwerze.
