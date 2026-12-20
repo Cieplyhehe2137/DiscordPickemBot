@@ -36,13 +36,13 @@ function TournamentOutcome({ slug }) {
   const [dane, setDane] = useState(null);
 
   useEffect(() => {
-    let aktualne = true;
+    let anulowane = false;
 
     async function wczytaj() {
       try {
         const odpowiedz = await getEventOutcome(slug);
 
-        if (aktualne) setDane(odpowiedz);
+        if (!anulowane) setDane(odpowiedz);
       } catch (err) {
         // Turniej bez rozstrzygnięcia to stan normalny, nie awaria - błąd
         // idzie do konsoli, a sekcja po prostu się nie pokazuje.
@@ -53,7 +53,7 @@ function TournamentOutcome({ slug }) {
     wczytaj();
 
     return () => {
-      aktualne = false;
+      anulowane = true;
     };
   }, [slug]);
 

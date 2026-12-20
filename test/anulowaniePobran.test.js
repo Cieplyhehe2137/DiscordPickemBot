@@ -52,11 +52,15 @@
 //
 // CZEGO TU NIE MA
 //
-// Pozostalych stron (MatchPage, EventPage, MyStatsPage...) i paneli
-// administracyjnych. Nie dlatego, ze sa w porzadku - tego ten plik nie
-// twierdzi - tylko dlatego, ze nikt ich jeszcze nie przeczytal pod tym
-// katem. Dopisanie nazwy do STRONY jest cala robota potrzebna, zeby je
-// objac, gdy juz ktos je sprawdzi.
+// Komponentow (Rivals, TournamentOutcome, AdminPhasePickForm) i panelu
+// administracyjnego poza AdminPage i AdminMatchResultPage. Te trzy
+// komponenty sa osloniete poprawnie - sprawdzone recznie - ale nie
+// podlegaja testom per-plik ponizej, tylko regule nazwy flagi, ktora
+// jako jedyna obejmuje caly web/src.
+//
+// Nie znaczy to, ze reszta jest w porzadku: tego ten plik nie twierdzi.
+// Dopisanie nazwy do STRONY jest cala robota potrzebna, zeby objac
+// kolejna strone, gdy juz ktos ja przeczyta pod tym katem.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -78,6 +82,11 @@ const STRONY = [
   "PlayinPickemPage.jsx",
   "EventPage.jsx",
   "AdminMatchResultPage.jsx",
+  "EventsPage.jsx",
+  "MatchesPage.jsx",
+  "MyPicksPage.jsx",
+  "MyStatsPage.jsx",
+  "PlayerProfilePage.jsx",
 ];
 
 // Strony typowania: jeden efekt kazda, ale pisze do FORMULARZA, a nie do
@@ -220,21 +229,54 @@ function nazwaLoadera(efekt) {
 function bezOslonietych(kod) {
   let wynik = kod;
 
+  /*
+   * Oslona ma kilka ksztaltow i wszystkie sa poprawne:
+   *
+   *   if (!anulowane) setCos(...);              jedna linia,
+   *   if (!anulowane) { ... }                   blok,
+   *   if (!anulowane && !silent) { ... }        warunek ZLOZONY - tak pisze
+   *       MyStatsPage, gdzie `silent` odroznia odswiezenie z gniazda od
+   *       wejscia na strone. Pierwsza wersja tego testu wymagala dokladnie
+   *       `if (!anulowane)` i oskarzala ten plik, chociaz byl poprawny.
+   *
+   * Dlatego szukamy POCZATKU warunku, a nie calego napisu, i decydujemy po
+   * tym, czy linia konczy sie klamra.
+   */
   for (;;) {
-    const i = wynik.indexOf("if (!anulowane) {");
+    const m = /if \(!anulowane[)\s]/.exec(wynik);
 
-    if (i === -1) break;
+    if (!m) break;
 
-    const odKlamry = wynik.indexOf("{", i);
+    const koniecLinii = wynik.indexOf("\n", m.index);
+    const linia = wynik.slice(m.index, koniecLinii === -1 ? undefined : koniecLinii);
 
-    wynik =
-      wynik.slice(0, i) + wynik.slice(odKlamry + blok(wynik, odKlamry).length);
+    if (linia.trimEnd().endsWith("{")) {
+      const odKlamry = wynik.indexOf("{", m.index);
+
+      wynik =
+        wynik.slice(0, m.index) +
+        wynik.slice(odKlamry + blok(wynik, odKlamry).length);
+    } else {
+      wynik =
+        wynik.slice(0, m.index) +
+        (koniecLinii === -1 ? "" : wynik.slice(koniecLinii));
+    }
   }
 
-  return wynik
-    .split("\n")
-    .filter((linia) => !/^\s*if \(!anulowane\) set/.test(linia))
-    .join("\n");
+  return wynik;
+}
+
+/*
+ * Sprzatanie moze robic WIECEJ niz podniesienie flagi: MyStatsPage odpina
+ * przy okazji nasluch gniazda. Liczy sie, czy flaga w ogole zostaje
+ * podniesiona, a nie czy stoi w bloku sama.
+ */
+function sprzataFlage(efekt) {
+  const i = efekt.indexOf("return () => {");
+
+  if (i === -1) return false;
+
+  return /\banulowane = true;/.test(blok(efekt, efekt.indexOf("{", i)));
 }
 
 /*
@@ -309,7 +351,7 @@ for (const plik of STRONY) {
     const kod = czytaj(plik);
 
     const bezSprzatania = efektyPobierajace(kod)
-      .filter((e) => !/return \(\) => \{\s*anulowane = true;\s*\};/.test(e))
+      .filter((e) => !sprzataFlage(e))
       .map(nazwaLoadera);
 
     assert.deepEqual(
@@ -705,20 +747,52 @@ test("AdminMatchResultPage: cel zapisu idzie z ADRESU, wiec pola musza byc pod f
   );
 });
 
-test("objete strony uzywaja JEDNEJ nazwy flagi", () => {
-  // W projekcie sa dwie odwrotne konwencje: `anulowane` (false na starcie)
-  // i `aktualne` (true na starcie). Obie dzialaja, ale dwie naraz w jednym
-  // pliku to proszenie sie o pomylke znaku przy nastepnej zmianie. Na
-  // objetych stronach obowiazuje `anulowane` - inaczej testy wyzej, ktore
-  // szukaja tej nazwy, po cichu przestalyby cokolwiek sprawdzac.
-  const zOdwrotna = STRONY.filter((plik) =>
-    /let aktualne = true;/.test(czytaj(plik)),
-  );
+test("caly front uzywa JEDNEJ nazwy flagi", () => {
+  // ZASTANE: trzy konwencje naraz, w jednym projekcie.
+  //
+  //   `anulowane` (false na starcie) - 20 plikow,
+  //   `aktualne`  (true na starcie, warunki odwrotne) - 5 plikow,
+  //   `cancelled` (false na starcie, po angielsku) - 1 plik.
+  //
+  // Kazda z nich dziala. Problem jest dwojaki. Po pierwsze dwie odwrotne
+  // konwencje obok siebie to proszenie sie o pomylke znaku przy nastepnej
+  // zmianie - `if (aktualne)` i `if (!anulowane)` znacza TO SAMO, a wygladaja
+  // na przeciwienstwa. Po drugie, i grozniej: testy w tym pliku szukaja
+  // nazwy `anulowane`, wiec plik pisany inna nazwa po cichu wypada spod
+  // kazdego sprawdzenia. Wlasnie tak `MyStatsPage` trafila w moim przegladzie
+  // na liste "bez oslony", chociaz byla osloniona od poczatku - tylko po
+  // angielsku. Dwie slepe plamki naraz, po obu stronach.
+  //
+  // Dlatego ta regula obejmuje CALY web/src, nie tylko objete strony.
+  const KATALOGI = ["pages", "components", "components/admin", "i18n", "lib", "auth"];
+
+  const winni = [];
+
+  for (const katalog of KATALOGI) {
+    const sciezka = path.join(KORZEN, "web", "src", katalog);
+
+    for (const nazwa of fs.readdirSync(sciezka)) {
+      if (!/\.jsx?$/.test(nazwa)) continue;
+
+      const pelna = path.join(sciezka, nazwa);
+
+      if (!fs.statSync(pelna).isFile()) continue;
+
+      const kod = bezKomentarzy(
+        fs.readFileSync(pelna, "utf8").replace(/\r\n/g, "\n"),
+      );
+
+      if (/let aktualne\s*=|let cancelled\s*=/.test(kod)) {
+        winni.push(`${katalog}/${nazwa}`);
+      }
+    }
+  }
 
   assert.deepEqual(
-    zOdwrotna,
+    winni,
     [],
-    `odwrotna flaga 'aktualne' na objetej stronie: ${zOdwrotna.join(", ")} - ` +
-      "testy w tym pliku szukaja nazwy 'anulowane' i ja przeocza",
+    "inna nazwa flagi niz `anulowane`:\n  " +
+      winni.join("\n  ") +
+      "\n  Testy w tym pliku szukaja nazwy `anulowane` i te pliki przeocza.",
   );
 });

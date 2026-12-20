@@ -57,6 +57,8 @@ function MatchesPage() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadMatches() {
       try {
         setLoading(true);
@@ -64,16 +66,25 @@ function MatchesPage() {
 
         const data = await getEventMatches(slug);
 
+        if (anulowane) return;
+
         setMatches(data);
       } catch (err) {
         console.error("EVENT MATCHES ERROR:", err);
-        setError(err.message);
+
+        if (!anulowane) setError(err.message);
       } finally {
-        setLoading(false);
+        // `return` z bloku `try` nie omija `finally`, a nowszy przebieg
+        // zdazyl juz zapalic ladowanie.
+        if (!anulowane) setLoading(false);
       }
     }
 
     loadMatches();
+
+    return () => {
+      anulowane = true;
+    };
   }, [slug]);
 
   useEffect(() => {
@@ -87,9 +98,17 @@ function MatchesPage() {
       return;
     }
 
+    let anulowane = false;
+
     async function refreshMatches() {
       try {
         const data = await getEventMatches(slug);
+
+        // To odswiezenie i loadMatches wyzej pisza do tego samego `matches`,
+        // a startuje z gniazda, nie z klikniecia - wiec nie ma spinnera,
+        // ktory by sie rozjechal. Bez flagi oba zrodla nadpisuja sie
+        // nawzajem w kolejnosci przyjscia, po cichu.
+        if (anulowane) return;
 
         setMatches(data);
         setError(null);
@@ -99,6 +118,10 @@ function MatchesPage() {
     }
 
     refreshMatches();
+
+    return () => {
+      anulowane = true;
+    };
   }, [realtimeRefresh, slug]);
 
   const wszystkieMecze = matches?.matches ?? [];

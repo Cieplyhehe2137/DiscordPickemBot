@@ -44,7 +44,7 @@ function Rivals({ slug, userId }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    let aktualne = true;
+    let anulowane = false;
 
     async function wczytaj() {
       try {
@@ -55,18 +55,18 @@ function Rivals({ slug, userId }) {
 
         // Gracz mógł już przejść na inny profil - wtedy ta odpowiedź dotyczy
         // kogoś, kogo nikt już nie ogląda.
-        if (aktualne) setDane(odpowiedz);
+        if (!anulowane) setDane(odpowiedz);
       } catch (err) {
-        if (aktualne) setError(err.message || t("rivals.error"));
+        if (!anulowane) setError(err.message || t("rivals.error"));
       } finally {
-        if (aktualne) setLoading(false);
+        if (!anulowane) setLoading(false);
       }
     }
 
     wczytaj();
 
     return () => {
-      aktualne = false;
+      anulowane = true;
     };
   }, [slug, userId, t]);
 

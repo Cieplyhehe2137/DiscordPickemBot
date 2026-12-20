@@ -91,22 +91,22 @@ function AdminPhasePickForm({ slug, userId, faza, onZapisano }) {
   useEffect(() => {
     if (!otwarte || !toMvp || kandydaci !== null) return;
 
-    let aktualne = true;
+    let anulowane = false;
 
     getMvp(slug)
       .then((dane) => {
-        if (!aktualne) return;
+        if (anulowane) return;
 
         const lista = dane?.candidates ?? dane?.mvp?.candidates ?? [];
 
         setKandydaci(Array.isArray(lista) ? lista : []);
       })
       .catch(() => {
-        if (aktualne) setKandydaci([]);
+        if (!anulowane) setKandydaci([]);
       });
 
     return () => {
-      aktualne = false;
+      anulowane = true;
     };
   }, [otwarte, toMvp, kandydaci, slug]);
 

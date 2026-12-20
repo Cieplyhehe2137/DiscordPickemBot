@@ -39,7 +39,7 @@ function MyStatsPage() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    let cancelled = false;
+    let anulowane = false;
 
     async function loadStats({ silent = false } = {}) {
       try {
@@ -51,20 +51,20 @@ function MyStatsPage() {
 
         const response = await getMyStats(slug);
 
-        if (!cancelled) {
+        if (!anulowane) {
           setData(response);
         }
       } catch (err) {
         console.error("MY STATS LOAD ERROR:", err);
 
-        if (!cancelled) {
+        if (!anulowane) {
           setError({
             message: err.message || t("myStats.errorText"),
             status: err.status,
           });
         }
       } finally {
-        if (!cancelled && !silent) {
+        if (!anulowane && !silent) {
           setLoading(false);
         }
       }
@@ -83,7 +83,7 @@ function MyStatsPage() {
     socket.on("dashboard:refresh", handleStatsUpdate);
 
     return () => {
-      cancelled = true;
+      anulowane = true;
       socket.off("dashboard:refresh", handleStatsUpdate);
     };
   }, [slug, t]);

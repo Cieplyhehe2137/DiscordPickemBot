@@ -118,6 +118,8 @@ function PlayerProfilePage() {
   const [expandedMatchId, setExpandedMatchId] = useState(null);
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadProfile() {
       try {
         setLoading(true);
@@ -125,15 +127,25 @@ function PlayerProfilePage() {
 
         const data = await getEventPlayerProfile(slug, userId);
 
+        // Chodzi na slugu i na userId - czyli wystarczy przejscie z profilu
+        // jednego gracza na profil drugiego, zwykly ruch z klasyfikacji.
+        if (anulowane) return;
+
         setProfile(data);
       } catch (err) {
-        setError(err.message || t("profile.errorText"));
+        if (!anulowane) setError(err.message || t("profile.errorText"));
       } finally {
-        setLoading(false);
+        // `return` z bloku `try` nie omija `finally`, a nowszy przebieg
+        // zdazyl juz zapalic ladowanie.
+        if (!anulowane) setLoading(false);
       }
     }
 
     loadProfile();
+
+    return () => {
+      anulowane = true;
+    };
   }, [slug, userId, t]);
 
   useEffect(() => {
@@ -147,9 +159,13 @@ function PlayerProfilePage() {
       return;
     }
 
+    let anulowane = false;
+
     async function refreshProfile() {
       try {
         const data = await getEventPlayerProfile(slug, userId);
+
+        if (anulowane) return;
 
         setProfile(data);
         setError("");
@@ -159,6 +175,10 @@ function PlayerProfilePage() {
     }
 
     refreshProfile();
+
+    return () => {
+      anulowane = true;
+    };
   }, [realtimeRefresh, slug, userId]);
 
   if (loading) {
