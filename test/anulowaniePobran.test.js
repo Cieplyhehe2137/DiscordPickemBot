@@ -77,6 +77,7 @@ const STRONY = [
   "DoubleElimPickemPage.jsx",
   "PlayinPickemPage.jsx",
   "EventPage.jsx",
+  "AdminMatchResultPage.jsx",
 ];
 
 // Strony typowania: jeden efekt kazda, ale pisze do FORMULARZA, a nie do
@@ -652,6 +653,55 @@ test("EventPage: oba zrodla profilu zapisuja TEN SAM ksztalt", () => {
     kod,
     /myEventProfile\?\.klucz === kluczProfilu/,
     "widok nie porownuje juz klucza profilu - przeczytaj ten test na nowo",
+  );
+});
+
+test("AdminMatchResultPage: cel zapisu idzie z ADRESU, wiec pola musza byc pod flaga", () => {
+  const kod = czytaj("AdminMatchResultPage.jsx");
+
+  // Najciezszy przypadek w calej tej serii, bo zapisuje WYNIK MECZU,
+  // a z niego licza sie punkty wszystkim, ktorzy go typowali.
+  //
+  // Efekt pisze do pol wyniku (scoreA, scoreB, mapScores), chodzi na
+  // `matchId` z adresu, a przeskakiwanie miedzy meczami to na tej stronie
+  // zwykly tryb pracy. handleSubmit wysyla na /matches/${matchId}/exact,
+  // czyli na mecz Z ADRESU - nie ten, ktorego dane pokazuje strona.
+  //
+  // Zadna kontrola w handleSubmit tego nie zatrzyma: wszystkie sprawdzaja
+  // KSZTALT wyniku. Wynik 13:7 z cudzego meczu przechodzi je co do jednej.
+  assert.match(
+    kod,
+    /apiRequest\(`\/matches\/\$\{matchId\}\/exact`/,
+    "zapis nie idzie juz pod matchId z adresu - przeczytaj ten test na nowo, " +
+      "bo na tym opiera sie caly jego sens",
+  );
+
+  const efekt = efektyPobierajace(kod)[0];
+
+  assert.ok(efekt, "nie znalazlem efektu pobierajacego");
+
+  const przerwanie = efekt.indexOf("if (anulowane) return;");
+
+  assert.ok(przerwanie !== -1, "brak przerwania na fladze po odpowiedzi");
+
+  // Kazde z pol wyniku musi byc zapisywane PO sprawdzeniu flagi.
+  for (const pole of ["setScoreA(", "setScoreB(", "setMapScores(", "setMatch("]) {
+    const gdzie = efekt.indexOf(pole);
+
+    assert.ok(gdzie !== -1, `${pole} zniknal z tego efektu`);
+
+    assert.ok(
+      przerwanie < gdzie,
+      `${pole} stoi PRZED sprawdzeniem flagi - cudzy wynik trafi w pola, ` +
+        "a zapis poleci na mecz z adresu",
+    );
+  }
+
+  // Efekt musi nadal chodzic na meczu z adresu, bo to on tworzy wyscig.
+  assert.match(
+    kod,
+    /\}, \[matchId, mozeBycAdmin\]\);/,
+    "zaleznosci efektu sie zmienily - sprawdz, czy wyscig nadal wyglada tak samo",
   );
 });
 
