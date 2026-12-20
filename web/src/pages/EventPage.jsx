@@ -130,24 +130,34 @@ function EventPage() {
   }, [kluczProfilu, slug, currentUser?.id]);
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadEvent() {
       try {
         const data = await getEventSummary(slug);
 
-        setEvent(data);
+        if (!anulowane) setEvent(data);
       } catch (err) {
         console.error("EVENT SUMMARY ERROR:", err);
 
-        setError(err.message);
+        if (!anulowane) setError(err.message);
       } finally {
-        setLoading(false);
+        // `return` z bloku `try` nie omija `finally`, a nowszy przebieg
+        // zdazyl juz zapalic ladowanie.
+        if (!anulowane) setLoading(false);
       }
     }
 
     loadEvent();
+
+    return () => {
+      anulowane = true;
+    };
   }, [slug]);
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadEventStats() {
       try {
         setLoadingEventStats(true);
@@ -155,50 +165,68 @@ function EventPage() {
 
         const data = await getEventStats(slug);
 
-        setEventStats(data.stats ?? null);
+        if (!anulowane) setEventStats(data.stats ?? null);
       } catch (err) {
         console.error("EVENT STATS ERROR:", err);
 
-        setEventStatsError(
-          err.message || t("event.statsError"),
-        );
+        if (!anulowane) {
+          setEventStatsError(
+            err.message || t("event.statsError"),
+          );
+        }
       } finally {
-        setLoadingEventStats(false);
+        if (!anulowane) setLoadingEventStats(false);
       }
     }
 
     loadEventStats();
+
+    return () => {
+      anulowane = true;
+    };
   }, [slug, t]);
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadTopPlayers() {
       try {
         const data = await getEventLeaderboard(slug);
 
-        setTopPlayers((data.leaderboard ?? []).slice(0, 3));
+        if (!anulowane) setTopPlayers((data.leaderboard ?? []).slice(0, 3));
       } catch (err) {
         console.error("TOP PLAYERS ERROR:", err);
       }
     }
 
     loadTopPlayers();
+
+    return () => {
+      anulowane = true;
+    };
   }, [slug]);
 
   // Głosowanie na MVP. Osobne pobranie, tak samo jak reszta sekcji na tej
   // stronie - i celowo BEZ zgłaszania błędu na ekran: nie każdy turniej ma
   // MVP, a brak sekcji jest tu stanem normalnym, nie awarią.
   useEffect(() => {
+    let anulowane = false;
+
     async function loadMvp() {
       try {
         const data = await getEventMvp(slug);
 
-        setMvp(data);
+        if (!anulowane) setMvp(data);
       } catch (err) {
         console.error("MVP VOTE ERROR:", err);
       }
     }
 
     loadMvp();
+
+    return () => {
+      anulowane = true;
+    };
   }, [slug]);
 
   useEffect(() => {
@@ -211,6 +239,8 @@ function EventPage() {
     if (payload?.slug && String(payload.slug) !== String(slug)) {
       return;
     }
+
+    let anulowane = false;
 
     async function refreshEventPage() {
       try {
@@ -226,6 +256,13 @@ function EventPage() {
 
         const results = await Promise.all(requests);
 
+        // Jedno oczekiwanie mimo czterech zapytan, bo Promise.all skleja je
+        // w jedno - wiec tu wystarczy jedno sprawdzenie flagi. To samo
+        // odswiezenie pisze do `event`, `eventStats` i `topPlayers`, czyli
+        // dokladnie tam, gdzie pisza cztery efekty wyzej; bez flagi oba
+        // zrodla nadpisuja sie nawzajem w kolejnosci przyjscia.
+        if (anulowane) return;
+
         const [summaryData, statsData, leaderboardData, profileData] = results;
 
         setEvent(summaryData);
@@ -233,7 +270,20 @@ function EventPage() {
         setTopPlayers((leaderboardData.leaderboard ?? []).slice(0, 3));
 
         if (profileData) {
-          setMyEventProfile(profileData.profile ?? null);
+          // KSZTALT MUSI BYC TEN SAM co w loadMyEventProfile wyzej.
+          //
+          // Widok czyta profil przez `profilEventu`, ktore wpuszcza dane
+          // tylko wtedy, gdy `myEventProfile.klucz === kluczProfilu`. Sam
+          // profil, bez klucza, nie przechodzi tego warunku NIGDY - wiec
+          // zapisanie go tutaj goly gasilo cala sekcje z wlasnymi punktami
+          // gracza. I nie wracala: loadMyEventProfile chodzi na kluczu,
+          // slugu i id, a zadne z nich nie zmienia sie przy odswiezeniu.
+          // Gniazdo odzywa sie, gdy ktos wpisze wynik, czyli karta znikala
+          // dokladnie w chwili, w ktorej gracz chcialby na nia spojrzec.
+          setMyEventProfile({
+            klucz: kluczProfilu,
+            profil: profileData.profile ?? null,
+          });
         }
 
         setError(null);
@@ -244,7 +294,11 @@ function EventPage() {
     }
 
     refreshEventPage();
-  }, [realtimeRefresh, slug, currentUser?.id, authLoading]);
+
+    return () => {
+      anulowane = true;
+    };
+  }, [realtimeRefresh, slug, currentUser?.id, authLoading, kluczProfilu]);
 
   // Czy ten turniej miał w ogóle fazę Swiss. Lista faz przychodzi
   // z /summary i zawiera stage1..3 tylko tam, gdzie Swiss był rozgrywany.
