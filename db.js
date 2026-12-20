@@ -64,6 +64,40 @@ function getPoolForGuild(guildId) {
         waitForConnections: true,
         connectionLimit: 10,
         namedPlaceholders: true,
+
+        // STREFA KOLUMN CZASOWYCH. Musi byc "Z", tak jak w server/db.js.
+        //
+        // CO ROBI TEN PARAMETR. Kolumny DATETIME to gole cyfry bez strefy -
+        // baza nie przechowuje przy nich zadnej informacji o tym, co znacza.
+        // Znaczenie nadaje im dopiero mysql2, i robi to w OBIE strony:
+        //
+        //   odczyt - zamienia cyfry na obiekt Date, zakladajac te strefe,
+        //   zapis  - zamienia obiekt Date na cyfry, uzywajac tej strefy.
+        //
+        // Bez tego parametru mysql2 bierze strefe MASZYNY, na ktorej stoi
+        // proces. Ta sama kolumna znaczyla wiec co innego dla bota i co
+        // innego dla API, ktore od dawna ustawia "Z".
+        //
+        // CZEGO TO DOTYKA. W tym repozytorium `matches.start_time_utc`
+        // trzyma UTC - mowi o tym nazwa i naglowek server/lib/startTime.js.
+        // Przy strefie maszyny innej niz UTC rozjezdzaly sie cztery rzeczy:
+        //
+        //   1. utils/matchLock.js - zamykanie typowania meczu,
+        //   2. handlers/matches/deadlineReminder.js - przypomnienia,
+        //   3. handlers/admin/autoStartCancelOpen.js - podglad autostartu,
+        //   4. handlers/matches/matchAdminStartSubmit.js - ZAPIS godziny
+        //      startu, bo jako jedyne miejsce w bocie wiaze obiekt Date
+        //      zamiast sformatowanego napisu. Drugie wejscie do tej samej
+        //      kolumny (handlers/matches/submitSetMatchTime.js) formatuje
+        //      napis jawnie, wiec te dwie sciezki zapisywaly rozne cyfry
+        //      dla tej samej chwili.
+        //
+        // Host produkcyjny bazy stoi w UTC (@@system_time_zone = UTC,
+        // zmierzone 2026-12-20), ale host APLIKACJI to inna maszyna i jej
+        // strefy nie da sie sprawdzic ani z bazy, ani przez API - nic, co
+        // bot utrwala, nie niesie jego zegara. Ten parametr sprawia, ze
+        // odpowiedz przestaje miec znaczenie.
+        timezone: "Z",
       }),
     );
   }
