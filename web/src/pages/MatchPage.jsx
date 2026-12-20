@@ -926,9 +926,18 @@ function MatchPage() {
       return;
     }
 
+    let anulowane = false;
+
     async function refreshMatchPage() {
       try {
         const data = await getPublicMatch(matchId);
+
+        // CZTERY zapytania po kolei, wiec flagi nie da sie sprawdzic RAZ.
+        // Miedzy jednym a drugim uzytkownik zdazy przejsc na inny mecz -
+        // matchId siedzi w zaleznosciach - a wtedy kazdy nastepny zapis
+        // opisuje mecz, ktorego juz nie ma na ekranie. Stad sprawdzenie
+        // po kazdym await, a nie tylko po pierwszym.
+        if (anulowane) return;
 
         const foundMatch = data.match;
 
@@ -944,15 +953,21 @@ function MatchPage() {
 
         const stats = await getMatchPickStats(slug, matchId);
 
+        if (anulowane) return;
+
         setPickStats(stats);
 
         if (foundMatch.ui_status === "FINAL") {
           const result = await getPublicMatchResult(matchId);
 
+          if (anulowane) return;
+
           setMatchResult(result);
 
           if (currentUser) {
             const points = await getMyMatchPoints(matchId);
+
+            if (anulowane) return;
 
             setMyPoints(points.points ?? null);
           }
@@ -963,23 +978,36 @@ function MatchPage() {
     }
 
     refreshMatchPage();
+
+    return () => {
+      anulowane = true;
+    };
   }, [realtimeRefresh, slug, matchId, currentUser]);
 
   useEffect(() => {
     if (!finalowy || !currentUser) return;
 
+    let anulowane = false;
+
     async function loadMyPoints() {
       try {
         const data = await getMyMatchPoints(match.id);
 
+        if (anulowane) return;
+
         setMyPoints(data.points ?? null);
       } catch (err) {
         console.error("MATCH POINTS LOAD ERROR:", err);
-        setMyPoints(null);
+
+        if (!anulowane) setMyPoints(null);
       }
     }
 
     loadMyPoints();
+
+    return () => {
+      anulowane = true;
+    };
   }, [finalowy, match, currentUser]);
 
   // Boostery gracza w tym turnieju. Trasa oddaje TAKZE te z minionych dni -
@@ -989,13 +1017,13 @@ function MatchPage() {
   useEffect(() => {
     if (!currentUser || !eventId) return;
 
-    let aktualne = true;
+    let anulowane = false;
 
     async function loadBoosters() {
       try {
         const data = await getMyBoosters(eventId);
 
-        if (aktualne) {
+        if (!anulowane) {
           setBoostery(Array.isArray(data?.boosters) ? data.boosters : []);
           setDzisiaj(data?.dzisiaj ?? null);
         }
@@ -1009,15 +1037,19 @@ function MatchPage() {
     loadBoosters();
 
     return () => {
-      aktualne = false;
+      anulowane = true;
     };
   }, [currentUser, eventId]);
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadMatch() {
       try {
         // Jeden mecz zamiast calej listy turnieju.
         const data = await getPublicMatch(matchId);
+
+        if (anulowane) return;
 
         const foundMatch = data.match;
 
@@ -1031,43 +1063,61 @@ function MatchPage() {
         setMatch(foundMatch);
         setMapyMeczu(Array.isArray(data.maps) ? data.maps : []);
       } catch (err) {
-        setError(err.message);
+        if (!anulowane) setError(err.message);
       } finally {
-        setLoading(false);
+        // `return` z bloku `try` nie omija `finally`, a nowszy przebieg
+        // zdazyl juz zapalic ladowanie.
+        if (!anulowane) setLoading(false);
       }
     }
 
     loadMatch();
+
+    return () => {
+      anulowane = true;
+    };
   }, [slug, matchId, t]);
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadPickStats() {
       try {
         const data = await getMatchPickStats(slug, matchId);
 
-        setPickStats(data);
+        if (!anulowane) setPickStats(data);
       } catch (err) {
         console.error("MATCH PICK STATS ERROR:", err);
       }
     }
 
     loadPickStats();
+
+    return () => {
+      anulowane = true;
+    };
   }, [slug, matchId]);
 
   useEffect(() => {
     if (!finalowy) return;
 
+    let anulowane = false;
+
     async function loadMatchResult() {
       try {
         const data = await getPublicMatchResult(match.id);
 
-        setMatchResult(data);
+        if (!anulowane) setMatchResult(data);
       } catch (err) {
         console.error("MATCH RESULT ERROR:", err);
       }
     }
 
     loadMatchResult();
+
+    return () => {
+      anulowane = true;
+    };
   }, [finalowy, match]);
 
 
@@ -1076,11 +1126,21 @@ function MatchPage() {
       return;
     }
 
+    let anulowane = false;
+
     async function loadPrediction() {
       try {
         setValidationError(null);
 
         const data = await getMatchPrediction(match.id);
+
+        // Ten efekt pisze do FORMULARZA, a nie do widoku: setWinner,
+        // setScoreA, setScoreB, setSeriesScore, setMapScores i czyszczenie
+        // przez resetPredictionForm(). Chodzi na `match`, ktory podmienia
+        // kazde odswiezenie z gniazda, wiec bez flagi spozniona odpowiedz
+        // nadpisuje to, co uzytkownik WLASNIE wpisuje - albo czysci pola.
+        // Utrata wpisanego typu, nie mrugniecie spinnera.
+        if (anulowane) return;
 
         const prediction = data.prediction;
 
@@ -1114,6 +1174,10 @@ function MatchPage() {
     }
 
     loadPrediction();
+
+    return () => {
+      anulowane = true;
+    };
   }, [match, currentUser]);
 
   // Po wylogowaniu formularz trzeba wyczyscic, ale nie w efekcie - to
