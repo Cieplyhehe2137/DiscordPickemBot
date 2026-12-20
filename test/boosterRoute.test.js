@@ -17,7 +17,17 @@
 // Atrapa puli i atrapa app - nic nie laczy sie z baza i nie wstaje serwer.
 
 const test = require("node:test");
+const { mock } = require("node:test");
 const assert = require("node:assert/strict");
+
+// ZEGAR ZAMROZONY. Bramka doby pyta o systemowy czas, wiec "dzis" liczone
+// w tescie i "dzis" liczone w trasie musialyby trafic w ten sam dzien -
+// co przy uruchomieniu dokladnie o polnocy przestaje byc prawda. Siostrzany
+// plik boosterDiscord.test.js sypal sie z tego samego powodu w sposob
+// znacznie bardziej oczywisty: po poludniu.
+const TERAZ = new Date("2026-12-15T09:00:00Z").getTime();
+const START_MECZU = "2026-12-15T14:00:00Z";
+const DZIEN_MECZU = "2026-12-15";
 
 const GILDIA = "1221762685595553834";
 const GRACZ = "461851082570596352";
@@ -67,14 +77,6 @@ async function utworzTrase(zmiany = {}) {
 
   const zapisane = [];
 
-  // Mecz dzis, zeby domyslny przypadek przechodzil takze o 23:50 w Warszawie.
-  const dzisiaj = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Warsaw",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-
   const mecz =
     "mecz" in zmiany
       ? zmiany.mecz
@@ -85,9 +87,8 @@ async function utworzTrase(zmiany = {}) {
           phase: "SWISS_STAGE1",
           is_locked: 0,
           lock_override: null,
-          // Poludnie czasu polskiego - ta sama doba niezaleznie od pory roku.
-          start_iso_utc: `${dzisiaj}T11:00:00Z`,
-          start_time_utc: `${dzisiaj} 11:00:00`,
+          start_iso_utc: START_MECZU,
+          start_time_utc: "2026-12-15 14:00:00",
         };
 
   const pool = {
@@ -137,7 +138,13 @@ async function postBooster(zmiany = {}, sesja = { user: { id: GRACZ } }) {
 
   const res = fakeRes();
 
-  await uchwyt({ params: { matchId: String(MECZ) }, session: sesja }, res);
+  mock.timers.enable({ apis: ["Date"], now: TERAZ });
+
+  try {
+    await uchwyt({ params: { matchId: String(MECZ) }, session: sesja }, res);
+  } finally {
+    mock.timers.reset();
+  }
 
   return { ...res.zapis, zapisane };
 }
@@ -159,7 +166,7 @@ test("mecz dzisiejszy i otwarty - Booster wchodzi", async () => {
   assert.equal(event, EVENT);
   assert.equal(user, GRACZ);
   assert.equal(match, MECZ);
-  assert.match(dzien, /^\d{4}-\d{2}-\d{2}$/, "dzien zapisany w zlym ksztalcie");
+  assert.equal(dzien, DZIEN_MECZU, "dzien zapisany z innej doby niz mecz");
 });
 
 // --- szesc bramek ----------------------------------------------------------
@@ -269,21 +276,30 @@ test("mecz z innego dnia - inaczej Booster nigdy by nie przepadal", async () => 
 // --- odmowy bazy -----------------------------------------------------------
 
 test("drugi Booster tego samego dnia - 409, nie awaria", async () => {
-  const blad = new Error(
-    "Duplicate entry '1221762685595553834-120-461851082570596352-2026-12-19' for key 'uniq_booster_dzien'",
-  );
+  // POSTAC KOMUNIKATU JAK NA PRODUKCJI. MySQL 8 (tam 8.0.46) nazywa klucz
+  // z przedrostkiem tabeli - 'match_boosters.uniq_booster_dzien' - a 5.x
+  // bez niego. Rozpoznanie opiera sie na podciagu, wiec lapie obie, ale
+  // test ma sprawdzac te, ktora naprawde przychodzi.
+  for (const klucz of [
+    "match_boosters.uniq_booster_dzien",
+    "uniq_booster_dzien",
+  ]) {
+    const blad = new Error(
+      `Duplicate entry '1221762685595553834-120-461851082570596352-2026-12-19' for key '${klucz}'`,
+    );
 
-  const wynik = await postBooster({ bladZapisu: blad });
+    const wynik = await postBooster({ bladZapisu: blad });
 
-  assert.equal(wynik.kod, 409);
-  assert.equal(wynik.tresc.code, "server.boosterAlreadyUsedToday");
+    assert.equal(wynik.kod, 409, klucz);
+    assert.equal(wynik.tresc.code, "server.boosterAlreadyUsedToday", klucz);
+  }
 });
 
 test("drugi Booster na ten sam mecz - wlasny komunikat", async () => {
   // Dwa rozne klucze UNIQUE znacza dwie rozne rzeczy i gracz musi je
   // odroznic: "masz juz dzisiejszego" to co innego niz "ten mecz juz go ma".
   const blad = new Error(
-    "Duplicate entry '1221762685595553834-120-461851082570596352-700' for key 'uniq_booster_mecz'",
+    "Duplicate entry '1221762685595553834-120-461851082570596352-700' for key 'match_boosters.uniq_booster_mecz'",
   );
 
   const wynik = await postBooster({ bladZapisu: blad });

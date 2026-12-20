@@ -15,6 +15,7 @@
 // Atrapa interakcji i atrapa puli - nic nie laczy sie z Discordem ani z baza.
 
 const test = require("node:test");
+const { mock } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -39,14 +40,20 @@ function kodHandlera() {
   return fs.readFileSync(PLIK, "utf8").replace(/\r\n/g, "\n");
 }
 
-function dzisWarszawa() {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Warsaw",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-}
+// ZEGAR ZAMROZONY, i to nie dla wygody.
+//
+// Handler wola PRAWDZIWY isMatchLocked i PRAWDZIWE liczenie doby, czyli oba
+// patrza na systemowy czas. Pierwsza wersja tego pliku ustawiala start meczu
+// na "dzis o 11:00 UTC" i przechodzila - dopoki testy szly przed poludniem.
+// Po poludniu ten sam mecz jest juz rozpoczety i komplet sie sypal, bez
+// zadnej zmiany w kodzie. Test zalezny od pory doby jest gorszy niz brak
+// testu, bo uczy ignorowania czerwonego wyniku.
+//
+// Chwila wybrana tak, zeby mecz byl PRZED startem i tego samego dnia:
+// 15 grudnia 2026, 9:00 UTC (10:00 w Polsce), mecz o 14:00 UTC.
+const TERAZ = new Date("2026-12-15T09:00:00Z").getTime();
+const START_MECZU = "2026-12-15T14:00:00Z";
+const DZIEN_MECZU = "2026-12-15";
 
 function fakeInteraction() {
   const odpowiedzi = [];
@@ -69,8 +76,6 @@ async function kliknij(zmiany = {}) {
   const zapisane = [];
   const zapytania = [];
 
-  const dzis = dzisWarszawa();
-
   const mecz =
     "mecz" in zmiany
       ? zmiany.mecz
@@ -85,7 +90,7 @@ async function kliknij(zmiany = {}) {
           lock_override: null,
           // Obiekt Date, dokladnie tak jak oddaje go pula bota - handler NIE
           // MOZE z niego korzystac przy liczeniu doby.
-          start_time_utc: new Date(`${dzis}T11:00:00Z`),
+          start_time_utc: new Date(START_MECZU),
         };
 
   const pool = {
@@ -100,7 +105,7 @@ async function kliknij(zmiany = {}) {
           [
             {
               start_iso_utc:
-                "startIso" in zmiany ? zmiany.startIso : `${dzis}T11:00:00Z`,
+                "startIso" in zmiany ? zmiany.startIso : START_MECZU,
             },
           ],
           [],
@@ -139,10 +144,13 @@ async function kliknij(zmiany = {}) {
 
   const interaction = fakeInteraction();
 
+  mock.timers.enable({ apis: ["Date"], now: TERAZ });
+
   try {
     const handler = require("../handlers/matches/matchBoosterActivate.js");
     await handler(interaction);
   } finally {
+    mock.timers.reset();
     db.getPoolForGuild = oryginalny;
     userState.clear(GILDIA, GRACZ);
   }
@@ -170,7 +178,7 @@ test("mecz dzisiejszy i otwarty - Booster wchodzi", async () => {
   assert.equal(event, EVENT);
   assert.equal(user, GRACZ);
   assert.equal(match, MECZ);
-  assert.equal(dzien, dzisWarszawa());
+  assert.equal(dzien, DZIEN_MECZU);
 });
 
 test("odpowiedz jest EFEMERYCZNA - Booster to tajna informacja", async () => {
@@ -194,8 +202,6 @@ test("brak kontekstu meczu", async () => {
 });
 
 test("mecz juz trwa", async () => {
-  const dzis = dzisWarszawa();
-
   const wynik = await kliknij({
     mecz: {
       id: MECZ,
@@ -206,7 +212,7 @@ test("mecz juz trwa", async () => {
       best_of: 3,
       is_locked: 1,
       lock_override: null,
-      start_time_utc: new Date(`${dzis}T11:00:00Z`),
+      start_time_utc: new Date(START_MECZU),
     },
   });
 
@@ -237,7 +243,7 @@ test("mecz z innego dnia", async () => {
 
 test("drugi Booster tego samego dnia", async () => {
   const wynik = await kliknij({
-    bladZapisu: new Error("Duplicate entry 'x' for key 'uniq_booster_dzien'"),
+    bladZapisu: new Error("Duplicate entry 'x' for key 'match_boosters.uniq_booster_dzien'"),
   });
 
   assert.match(wynik.tresc, /wykorzystany/);
@@ -245,7 +251,7 @@ test("drugi Booster tego samego dnia", async () => {
 
 test("drugi Booster na ten sam mecz", async () => {
   const wynik = await kliknij({
-    bladZapisu: new Error("Duplicate entry 'x' for key 'uniq_booster_mecz'"),
+    bladZapisu: new Error("Duplicate entry 'x' for key 'match_boosters.uniq_booster_mecz'"),
   });
 
   assert.match(wynik.tresc, /ten mecz ju\u017c ma/i);
