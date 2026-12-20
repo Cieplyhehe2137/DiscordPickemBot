@@ -51,12 +51,18 @@ function DoubleElimPickemPage() {
   const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadDoubleElimPickem() {
       try {
         setLoading(true);
         setError("");
 
         const response = await getDoubleElimPickem(slug);
+
+        // Ten efekt pisze do FORMULARZA, nie do widoku - spozniona
+        // odpowiedz podmienia wpisane typy zamiast tylko mrugnac.
+        if (anulowane) return;
 
         setData(response);
         if (response.prediction) {
@@ -73,15 +79,23 @@ function DoubleElimPickemPage() {
       } catch (err) {
         console.error("DOUBLE ELIM PICKEM ERROR:", err);
 
-        setError(
-          err.message || t("pickem.doubleElim.loadError"),
-        );
+        if (!anulowane) {
+          setError(
+            err.message || t("pickem.doubleElim.loadError"),
+          );
+        }
       } finally {
-        setLoading(false);
+        // `return` z bloku `try` nie omija `finally`, a nowszy przebieg
+        // zdazyl juz zapalic ladowanie.
+        if (!anulowane) setLoading(false);
       }
     }
 
     loadDoubleElimPickem();
+
+    return () => {
+      anulowane = true;
+    };
   }, [slug, t]);
 
   async function handleSave() {

@@ -49,12 +49,21 @@ function PlayoffsPickemPage() {
   const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
+    let anulowane = false;
+
     async function loadPlayoffsPickem() {
       try {
         setLoading(true);
         setError("");
 
         const response = await getPlayoffsPickem(slug);
+
+        // Ten efekt pisze do FORMULARZA, nie do widoku, wiec spozniona
+        // odpowiedz nie miga - ona podmienia wpisane typy. Chodzi na
+        // `slug` i `t`, czyli wystarczy przejscie miedzy turniejami albo
+        // zmiana jezyka w trakcie lotu zapytania, a przy wyjsciu ze strony
+        // zapis idzie do komponentu, ktorego juz nie ma.
+        if (anulowane) return;
 
         setData(response);
         if (response.prediction) {
@@ -70,13 +79,20 @@ function PlayoffsPickemPage() {
         }
       } catch (err) {
         console.error("PLAYOFFS PICKEM ERROR:", err);
-        setError(err.message || t("pickem.playoffs.loadError"));
+
+        if (!anulowane) setError(err.message || t("pickem.playoffs.loadError"));
       } finally {
-        setLoading(false);
+        // `return` z bloku `try` nie omija `finally`, a nowszy przebieg
+        // zdazyl juz zapalic ladowanie.
+        if (!anulowane) setLoading(false);
       }
     }
 
     loadPlayoffsPickem();
+
+    return () => {
+      anulowane = true;
+    };
   }, [slug, t]);
 
   async function handleSave() {
