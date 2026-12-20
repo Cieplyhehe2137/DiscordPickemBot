@@ -58,9 +58,7 @@ module.exports = async (interaction) => {
       setCache(cacheKey, selection);
     }
 
-    // ===============================
     // SELECT – wybór drużyn
-    // ===============================
     if (interaction.isStringSelectMenu() && ID_MAP[interaction.customId]) {
       const key = ID_MAP[interaction.customId];
       const values = Array.from(
@@ -90,9 +88,7 @@ module.exports = async (interaction) => {
       return;
     }
 
-    // ===============================
     // BUTTON – zatwierdzenie wyników
-    // ===============================
     if (
       !interaction.isButton() ||
       interaction.customId !== "confirm_official_doubleelim"

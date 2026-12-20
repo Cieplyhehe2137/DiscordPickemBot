@@ -27,9 +27,7 @@ module.exports = async function teamsSeedFromFile(interaction) {
 
     await interaction.deferReply({ ephemeral: true });
 
-    // ===============================
     // LOAD FILE
-    // ===============================
     const fromFile = readTeamsJsonFallback();
 
     if (!Array.isArray(fromFile) || fromFile.length === 0) {
@@ -38,15 +36,10 @@ module.exports = async function teamsSeedFromFile(interaction) {
       );
     }
 
-    // ===============================
     // DETERMINE MODE
-    // ===============================
     const existing = await listTeams(guildId, { includeInactive: true });
     const replace = existing.length === 0;
 
-    // ===============================
-    // SEED
-    // ===============================
     const inserted = await seedFromNames(guildId, fromFile, {
       replace,
       syncFiles: true,

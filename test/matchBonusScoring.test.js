@@ -44,9 +44,7 @@ const NOWY = STARY + 1;
 const zasadyStare = SCORING.zasadyDlaTurnieju(STARY);
 const zasadyNowe = SCORING.zasadyDlaTurnieju(NOWY);
 
-/* ============================================================
-   PROG: OD KTOREGO TURNIEJU
-   ============================================================ */
+// PROG: OD KTOREGO TURNIEJU
 
 test("turniej z chwili zmiany i starsze licza sie po staremu", () => {
   for (const id of [1, 37, 99, STARY]) {
@@ -111,9 +109,7 @@ test("stawki meczowe sa przypiete do konkretnych liczb", () => {
   assert.equal(zasadyNowe.MAP.ORDER, 2);
 });
 
-/* ============================================================
-   DOKLADNY WYNIK SERII
-   ============================================================ */
+// DOKLADNY WYNIK SERII
 
 test("BO3: dokladny wynik dokłada do punktu za zwyciezce", () => {
   const typ = { predA: 2, predB: 1, resA: 2, resB: 1, bestOf: 3 };
@@ -163,9 +159,7 @@ test("stary turniej liczy serie dokladnie tak jak przed zmiana", () => {
   assert.equal(computeSeriesPoints(typ, zasadyStare), zasadyStare.MATCH.WINNER);
 });
 
-/* ============================================================
-   PUNKT ZA ZWYCIEZCE MAPY
-   ============================================================ */
+// PUNKT ZA ZWYCIEZCE MAPY
 
 test("trafiony zwyciezca mapy z duza odchylka NIE daje juz zera", () => {
   // To jest ta zmierzona dziura: 57% trafionych map na Singapurze.
@@ -209,9 +203,7 @@ test("brak wyniku mapy to zero, a nie punkt za zwyciezce", () => {
   assert.equal(computeMapPoints(mapa, zasadyNowe), 0);
 });
 
-/* ============================================================
-   KOLEJNOSC MAP
-   ============================================================ */
+// KOLEJNOSC MAP
 
 function mapa(predA, predB, resA, resB) {
   return { predA, predB, resA, resB };
@@ -265,9 +257,7 @@ test("stary turniej nie dostaje bonusu za kolejnosc", () => {
   assert.equal(computeMapOrderBonus(seria, zasadyStare), 0);
 });
 
-/* ============================================================
-   SUMA
-   ============================================================ */
+// SUMA
 
 test("computeTotalPoints nie dolicza kolejnosci map", () => {
   // Ta funkcja widzi JEDNA pare wynikow, a kolejnosc jest wlasnoscia calej
@@ -314,9 +304,7 @@ test("wywolanie bez regulaminu zachowuje sie jak przed zmiana", () => {
   );
 });
 
-/* ============================================================
-   JEDEN REGULAMIN NA TURNIEJ, WE WSZYSTKICH MIEJSCACH
-   ============================================================ */
+// JEDEN REGULAMIN NA TURNIEJ, WE WSZYSTKICH MIEJSCACH
 
 function kodBezKomentarzy(sciezka) {
   return fs

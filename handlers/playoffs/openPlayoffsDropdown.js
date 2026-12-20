@@ -33,14 +33,8 @@ const {
 
 const MVP_PAGE_SIZE = 25;
 
-// ======================================================
 // TEAMS
-// ======================================================
 
-
-// ======================================================
-// MVP
-// ======================================================
 
 function buildMvpRows(mvpCandidates, page = 0) {
   const totalPages = Math.ceil(mvpCandidates.length / MVP_PAGE_SIZE);
@@ -87,15 +81,10 @@ function buildMvpRows(mvpCandidates, page = 0) {
   return [mvpSelectRow, mvpPaginationRow];
 }
 
-// ======================================================
 // HANDLER
-// ======================================================
 
 module.exports = async function openPlayoffsDropdown(interaction) {
   try {
-    // ==================================================
-    // GUILD
-    // ==================================================
 
     if (!interaction.guildId) {
       return interaction.reply({
@@ -104,9 +93,7 @@ module.exports = async function openPlayoffsDropdown(interaction) {
       });
     }
 
-    // ==================================================
     // DEFER
-    // ==================================================
 
     if (!interaction.deferred && !interaction.replied) {
       await interaction.deferReply({
@@ -114,20 +101,15 @@ module.exports = async function openPlayoffsDropdown(interaction) {
       });
     }
 
-    // ==================================================
     // GUILD CONTEXT
-    // ==================================================
 
     return withGuild(interaction, async ({ pool, guildId }) => {
-      // ================================================
       // ACTIVE PANEL GUARD
-      // ================================================
       //
       // Sprawdza message_id publicznego panelu.
       // Dzięki temu panel poprzedniego eventu nie
       // otworzy formularza nawet wtedy, gdy nowy event
       // również znajduje się w fazie Playoffs.
-      // ================================================
 
       const panelGate = await assertActivePredictionPanel({
         pool,
@@ -144,9 +126,7 @@ module.exports = async function openPlayoffsDropdown(interaction) {
         });
       }
 
-      // ================================================
       // PHASE GUARD
-      // ================================================
 
       const gate = await assertPredictionsAllowed({
         guildId,
@@ -163,9 +143,7 @@ module.exports = async function openPlayoffsDropdown(interaction) {
         });
       }
 
-      // ================================================
       // CURRENT EVENT
-      // ================================================
 
       const eventId = await getOpenEventId(pool, guildId);
 
@@ -177,9 +155,7 @@ module.exports = async function openPlayoffsDropdown(interaction) {
         });
       }
 
-      // ================================================
       // EVENT-BOUND DRAFT
-      // ================================================
       //
       // Draft zostaje przypisany do konkretnego eventu.
       //
@@ -189,7 +165,6 @@ module.exports = async function openPlayoffsDropdown(interaction) {
       //
       // Jeśli rozpoczął się inny event, stary draft
       // zostaje zastąpiony nowym.
-      // ================================================
 
       const draftKey = `${guildId}:${interaction.user.id}`;
 
@@ -201,15 +176,9 @@ module.exports = async function openPlayoffsDropdown(interaction) {
         });
       }
 
-      // ==================================================
       // MVP FLOW SESSION
-      // ==================================================
 
       setMvpSession(guildId, interaction.user.id, eventId);
-
-      // ================================================
-      // TEAMS
-      // ================================================
 
       const teams = await loadEventTeamNames(pool, {
         eventId,
@@ -236,17 +205,13 @@ module.exports = async function openPlayoffsDropdown(interaction) {
         });
       }
 
-      // ================================================
       // MVP
-      // ================================================
 
       // eventId, nie samo guildId: bez niego lista sklada kandydatow ze
       // wszystkich turniejow serwera i ten sam gracz stoi na niej kilka razy.
       const mvpCandidates = await loadMvpCandidates(pool, guildId, eventId);
 
-      // ================================================
       // EMBED
-      // ================================================
 
       // Liczby z konfiguracji tego eventu, nie wpisane na sztywno.
       const limity = await getPhaseLimits(pool, guildId, eventId, "playoffs");
@@ -271,19 +236,13 @@ module.exports = async function openPlayoffsDropdown(interaction) {
             (mvpCandidates.length ? "⭐ 1 MVP turnieju\n" : ""),
         );
 
-      // ================================================
-      // OPTIONS
-      // ================================================
-
       const makeOptions = () =>
         teams.map((team) => ({
           label: team,
           value: team,
         }));
 
-      // ================================================
       // SEMIFINALISTS
-      // ================================================
 
       const row1 = new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
@@ -302,9 +261,7 @@ module.exports = async function openPlayoffsDropdown(interaction) {
           .addOptions(makeOptions()),
       );
 
-      // ================================================
       // FINALISTS
-      // ================================================
 
       const row2 = new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
@@ -323,9 +280,7 @@ module.exports = async function openPlayoffsDropdown(interaction) {
           .addOptions(makeOptions()),
       );
 
-      // ================================================
       // WINNER
-      // ================================================
 
       const row3 = new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
@@ -340,9 +295,7 @@ module.exports = async function openPlayoffsDropdown(interaction) {
           .addOptions(makeOptions()),
       );
 
-      // ================================================
       // THIRD PLACE
-      // ================================================
 
       // Turniej może nie mieć meczu o 3. miejsce - wtedy limit wynosi 0
       // i wiersz w ogóle się nie pojawia. Discord nie przyjmuje selecta
@@ -359,18 +312,14 @@ module.exports = async function openPlayoffsDropdown(interaction) {
           )
           : null;
 
-      // ================================================
       // MAIN RESPONSE
-      // ================================================
 
       await interaction.editReply({
         embeds: [embed],
         components: [row1, row2, row3, row4].filter(Boolean),
       });
 
-      // ================================================
       // MVP RESPONSE
-      // ================================================
 
       if (mvpCandidates.length) {
         await interaction.followUp({
@@ -379,10 +328,6 @@ module.exports = async function openPlayoffsDropdown(interaction) {
           ephemeral: true,
         });
       }
-
-      // ================================================
-      // CONFIRM
-      // ================================================
 
       const confirmRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder()

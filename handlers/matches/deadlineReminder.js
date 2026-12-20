@@ -145,9 +145,7 @@ function startDeadlineReminder(client, guildId) {
   });
 
   setInterval(async () => {
-    // ==================================================
     // OCHRONA PRZED RÓWNOLEGŁYM TICKIEM
-    // ==================================================
 
     if (_runningGuilds.has(guildKey)) {
       logWarn(
@@ -443,9 +441,7 @@ function startDeadlineReminder(client, guildId) {
         stack: err.stack,
       });
     } finally {
-      // ==================================================
       // ZAWSZE ZWALNIAMY BLOKADĘ
-      // ==================================================
 
       _runningGuilds.delete(guildKey);
     }

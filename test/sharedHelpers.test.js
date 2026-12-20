@@ -31,9 +31,7 @@ const requireGuild = require("../utils/requireGuild");
 
 const KORZEN = path.join(__dirname, "..");
 
-/* ============================================================
-   makeSlug
-   ============================================================ */
+// makeSlug
 
 test("makeSlug odtwarza slugi, ktore stoja na produkcji", () => {
   // Pary nazwa -> slug wziete z tabeli events, nie wymyslone.
@@ -77,9 +75,7 @@ test("makeSlug: brzegi", () => {
   assert.equal(makeSlug("a".repeat(200)).length, 80);
 });
 
-/* ============================================================
-   splitCsvList
-   ============================================================ */
+// splitCsvList
 
 test("splitCsvList: puste odcinki wypadaja", () => {
   // To jest caly powod, dla ktorego ta funkcja istnieje: stare wiersze
@@ -99,9 +95,7 @@ test("splitCsvList: biale znaki obcinane, brak danych to pusta tablica", () => {
   }
 });
 
-/* ============================================================
-   formatDateForInput
-   ============================================================ */
+// formatDateForInput
 
 test("formatDateForInput: czas z bazy czytany jako UTC", () => {
   // Lipiec: Warszawa jest UTC+2.
@@ -128,9 +122,7 @@ test("formatDateForInput: brak i bzdura daja pusty napis", () => {
   }
 });
 
-/* ============================================================
-   requireGuild
-   ============================================================ */
+// requireGuild
 
 test("requireGuild przepuszcza akcje na serwerze", () => {
   let wolane = false;
@@ -182,9 +174,7 @@ test("requireGuild nie wywala sie, gdy odpowiedz nie przechodzi", async () => {
   await new Promise((gotowe) => setImmediate(gotowe));
 });
 
-/* ============================================================
-   kopie nie wrocily
-   ============================================================ */
+// kopie nie wrocily
 
 test("zadna lokalna kopia nie wrocila", () => {
   const SZUKANE = [

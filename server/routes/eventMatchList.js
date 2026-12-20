@@ -38,18 +38,14 @@ export function registerEventMatchListRoutes(
         return brakTurnieju(res);
       }
 
-      // ============================================
       // MECZE
-      // ============================================
 
       const [matches] = await pool.query(
         buildMatchesWithPickSql("m.event_id = ?"),
         [userId, userId, userId, event.id],
       );
 
-      // ============================================
       // GLOBALNY GATE
-      // ============================================
 
       const gate = await assertPredictionsAllowed({
         guildId: event.guild_id,
@@ -58,9 +54,7 @@ export function registerEventMatchListRoutes(
 
       const deadlineCache = new Map();
 
-      // ============================================
       // LOCK STATE
-      // ============================================
 
       const matchesWithPredictionState = await Promise.all(
         matches.map((match) =>
@@ -73,9 +67,7 @@ export function registerEventMatchListRoutes(
         ),
       );
 
-      // ============================================
       // PROGRESS PER FAZA
-      // ============================================
 
       const progress = {};
 
@@ -102,9 +94,7 @@ export function registerEventMatchListRoutes(
         }
       }
 
-      // ============================================
       // RESPONSE
-      // ============================================
 
       res.json({
         event,

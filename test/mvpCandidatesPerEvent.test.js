@@ -7,7 +7,6 @@
 //   event  37 (IEM Cologne Major)    30 aktywnych
 //   event  99 (ESL Pro League S24)   40 aktywnych
 //   event 102 (PGL Major Singapore)  40 aktywnych
-//   ---------------------------------------------
 //   lista w bocie                   110 pozycji, 5 stron
 //
 // Obok siebie stali "apEX", "apex" i "apEX (Vitality)" - ten sam gracz
@@ -48,9 +47,7 @@ function pool(wiersze = []) {
   };
 }
 
-/* ============================================================
-   REPOZYTORIUM
-   ============================================================ */
+// REPOZYTORIUM
 
 test("getActiveMvpCandidates filtruje po turnieju, nie po samym serwerze", async () => {
   const p = pool([{ id: 1, nickname: "donk", team_name: null }]);
@@ -124,9 +121,7 @@ test("resolveMvpResultEventId oddaje null, gdy nie ma turnieju", async () => {
   assert.equal(await resolveMvpResultEventId(pool([undefined]), "g1"), null);
 });
 
-/* ============================================================
-   KAZDE MIEJSCE, KTORE CZYTA KANDYDATOW, PODAJE TURNIEJ
-   ============================================================ */
+// KAZDE MIEJSCE, KTORE CZYTA KANDYDATOW, PODAJE TURNIEJ
 
 /** Tresc pliku bez komentarzy - naglowki opisuja wlasnie zly wariant. */
 function kodBezKomentarzy(sciezka) {
@@ -201,9 +196,7 @@ test("wpisywanie typu przez admina sprawdza turniej", () => {
   );
 });
 
-/* ============================================================
-   ZAPIS ZWYCIEZCY - TEST ZACHOWANIA, NIE OBECNOSCI NAZWY
-   ============================================================ */
+// ZAPIS ZWYCIEZCY - TEST ZACHOWANIA, NIE OBECNOSCI NAZWY
 
 // Pierwsza wersja tego testu sprawdzala, czy w pliku wystepuje nazwa
 // candidateBelongsToEvent. Przespala sabotaz: wystarczylo napisac

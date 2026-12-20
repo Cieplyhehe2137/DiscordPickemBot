@@ -322,9 +322,7 @@ function nieoslonioneZapisy(efekt) {
   return winne;
 }
 
-/* ============================================================
-   FLAGA I SPRZATANIE - dla kazdej ze stron
-   ============================================================ */
+// FLAGA I SPRZATANIE - dla kazdej ze stron
 
 for (const plik of STRONY) {
   test(`${plik}: kazde pobieranie ma flage anulowania`, () => {
@@ -447,9 +445,7 @@ for (const plik of STRONY) {
   });
 }
 
-/* ============================================================
-   DWA NAJDROZSZE PRZYPADKI Z OSOBNA
-   ============================================================ */
+// DWA NAJDROZSZE PRZYPADKI Z OSOBNA
 
 test("AdminPage: efekt deadline'u anuluje sie, bo inaczej zapis idzie z cudza data", () => {
   const kod = czytaj("AdminPage.jsx");

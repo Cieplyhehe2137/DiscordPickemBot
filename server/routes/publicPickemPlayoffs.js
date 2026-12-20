@@ -115,9 +115,7 @@ export function registerPublicPickemPlayoffsRoutes(
 
       const { userId, event, currentEventId } = prepared;
 
-      // ============================================
       // NORMALIZACJA
-      // ============================================
 
       const normalizeTeams = (value) =>
         Array.isArray(value)
@@ -133,9 +131,7 @@ export function registerPublicPickemPlayoffsRoutes(
       const thirdPick = third_place_winner
         ? String(third_place_winner).trim()
         : null;
-      // ============================================
       // LICZBA WYBORÓW I DUPLIKATY
-      // ============================================
       //
       // Limity z konfiguracji TEGO eventu. sprawdzTyp celowo NIE wymusza tu
       // unikalności między grupami - Playoffs to hierarchia, więc finaliści
@@ -160,9 +156,7 @@ export function registerPublicPickemPlayoffsRoutes(
         return res.status(400).json({ error: walidacja.blad });
       }
 
-      // ============================================
       // LOGIKA DRABINKI 1:1 Z DISCORDEM
-      // ============================================
 
       if (!finalistsPick.includes(winnerPick)) {
         return res.status(400).json({
@@ -194,9 +188,7 @@ export function registerPublicPickemPlayoffsRoutes(
         });
       }
 
-      // ============================================
       // AKTYWNE DRUŻYNY
-      // ============================================
 
       const teamNames = await loadEventTeamNames(pool, {
         eventId: currentEventId,
@@ -224,9 +216,7 @@ export function registerPublicPickemPlayoffsRoutes(
         });
       }
 
-      // ============================================
       // SAVE
-      // ============================================
 
       await pool.query(
         `

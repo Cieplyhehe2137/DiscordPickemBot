@@ -34,9 +34,7 @@ const NAZWY = [
   null,
 ];
 
-/* ===============================
-   TYTUL GRACZA
-   =============================== */
+// TYTUL GRACZA
 
 test("tytul BO1 dla meczu #607 miesci sie w limicie", () => {
   // Ten mecz wywalal modal: "Dokladny wynik: 100 Thieves vs Chinggis
@@ -141,9 +139,7 @@ test("tytul BO1 bez nazw druzyn dalej jest poprawnym tytulem", () => {
   assert.ok(!tytul.includes("undefined"), `wyciekl undefined: "${tytul}"`);
 });
 
-/* ===============================
-   TYTUL ADMINISTRATORA
-   =============================== */
+// TYTUL ADMINISTRATORA
 
 test("tytul oficjalnego wyniku miesci sie w limicie dla kazdego BO", () => {
   for (const bo of [1, 3, 5]) {
@@ -169,9 +165,7 @@ test("tytul oficjalnego wyniku w BO1 jest bez dopisku o mapie", () => {
   );
 });
 
-/* ===============================
-   ETYKIETY POL
-   =============================== */
+// ETYKIETY POL
 
 test("etykieta wyniku miesci sie w limicie dla kazdej nazwy i przyrostka", () => {
   const PRZYROSTKI = [
@@ -206,9 +200,7 @@ test("etykieta wyniku bez nazwy nie jest pusta", () => {
   }
 });
 
-/* ===============================
-   PRAWDZIWE BUILDERY DISCORD.JS
-   =============================== */
+// PRAWDZIWE BUILDERY DISCORD.JS
 
 // Najmocniejszy test: ten sam walidator, ktory rzucil "Invalid string length"
 // na produkcji. Jesli napisy sa za dlugie, setTitle/setLabel wywali sie tutaj.
@@ -260,9 +252,7 @@ test("prawdziwe buildery przyjmuja napisy dla kazdej pary nazw i kazdego BO", ()
   }
 });
 
-/* ===============================
-   STRAZNIK: zadnego wstawiania nazw wprost
-   =============================== */
+// STRAZNIK: zadnego wstawiania nazw wprost
 
 const PLIKI_MODALI = [
   "handlers/matches/matchUserExactOpen.js",

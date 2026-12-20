@@ -31,9 +31,7 @@ const path = require("node:path");
 
 const KORZEN = path.join(__dirname, "..");
 
-/* ============================================================
-   BOT: ETYKIETA TO NUMER
-   ============================================================ */
+// BOT: ETYKIETA TO NUMER
 
 test("getMapLabel oddaje numer mapy, dla kazdego formatu", () => {
   const { getMapLabel } = require("../utils/mapLabels");
@@ -70,9 +68,7 @@ test("liczba map nadal wynika z formatu serii", () => {
   assert.equal(maxMapsFromBo(5), 5);
 });
 
-/* ============================================================
-   NIGDZIE NIE WROCILO WYLICZENIE
-   ============================================================ */
+// NIGDZIE NIE WROCILO WYLICZENIE
 
 /** Wszystkie pliki .js/.jsx w podanych katalogach, rekurencyjnie. */
 function pliki(katalog) {

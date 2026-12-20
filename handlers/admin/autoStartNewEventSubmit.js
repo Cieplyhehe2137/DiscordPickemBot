@@ -17,9 +17,7 @@ module.exports = async function autoStartNewEventSubmit(interaction) {
   return withGuild(interaction.guildId, async ({ pool, guildId }) => {
     const slug = makeSlug(eventName) || `event-${Date.now()}`;
 
-    // ==================================================
     // SPRAWDŹ, CZY EVENT JUŻ ISTNIEJE
-    // ==================================================
 
     const [existing] = await pool.query(
       `
@@ -39,9 +37,7 @@ module.exports = async function autoStartNewEventSubmit(interaction) {
     let eventId;
     let finalName = eventName;
 
-    // ==================================================
     // ISTNIEJĄCY EVENT
-    // ==================================================
 
     if (existing.length) {
       const existingEvent = existing[0];
@@ -63,9 +59,7 @@ module.exports = async function autoStartNewEventSubmit(interaction) {
       finalName = existingEvent.name;
     }
 
-    // ==================================================
     // NOWY EVENT
-    // ==================================================
     else {
       const [result] = await pool.query(
         `
@@ -94,9 +88,7 @@ module.exports = async function autoStartNewEventSubmit(interaction) {
       eventId = Number(result.insertId);
     }
 
-    // ==================================================
     // WYBÓR FAZY
-    // ==================================================
 
     return interaction.reply({
       content:

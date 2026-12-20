@@ -52,9 +52,7 @@ module.exports = async (interaction) => {
 
     const data = getCache(cacheKey);
 
-    /* ===============================
-       SELECT – inkrementacja
-    =============================== */
+    // SELECT – inkrementacja
     if (
       interaction.isStringSelectMenu() &&
       interaction.customId === "official_playin_teams"
@@ -146,9 +144,7 @@ module.exports = async (interaction) => {
       return;
     }
 
-    /* ===============================
-       CLEAR
-    =============================== */
+    // CLEAR
     if (
       interaction.isButton() &&
       interaction.customId === "clear_playin_results"
@@ -161,9 +157,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    /* ===============================
-       CONFIRM
-    =============================== */
+    // CONFIRM
     if (
       interaction.isButton() &&
       interaction.customId === "confirm_playin_results"

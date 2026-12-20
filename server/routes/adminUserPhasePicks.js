@@ -98,9 +98,7 @@ export function registerAdminUserPhasePickRoutes(
           });
         }
 
-        // ============================================
         // TURNIEJ ZE SLUGA
-        // ============================================
 
         const [[event]] = await pool.query(
           "SELECT id, guild_id, name, is_archived FROM events WHERE slug = ? LIMIT 1",
@@ -111,9 +109,7 @@ export function registerAdminUserPhasePickRoutes(
           return brakTurnieju(res);
         }
 
-        // ============================================
         // CZY ZNAMY TEGO GRACZA
-        // ============================================
 
         const nazwa = await znajdzNazweGracza({
           pool,
@@ -131,9 +127,7 @@ export function registerAdminUserPhasePickRoutes(
           });
         }
 
-        // ============================================
         // MVP - inny kształt niż reszta
-        // ============================================
 
         if (phase === "mvp") {
           const candidateId = Number(req.body?.candidate_id);
@@ -215,9 +209,7 @@ export function registerAdminUserPhasePickRoutes(
           });
         }
 
-        // ============================================
         // FAZY DRUŻYNOWE
-        // ============================================
 
         const opis = FAZY_TYPOW[phase];
 
@@ -337,9 +329,7 @@ export function registerAdminUserPhasePickRoutes(
           newValue: doDziennika(phase, userId, `${wszystkie.length} druzyn`),
         });
 
-        // ============================================
         // PUNKTY
-        // ============================================
         //
         // Tylko gdy wynik tej fazy jest już ogłoszony - inaczej nie ma
         // z czym porównywać i calculateScores zapisałoby zera.

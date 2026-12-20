@@ -29,9 +29,7 @@ const {
 } = require("../utils/interactionGuards");
 
 
-// ======================================================
 // BLOKADA PER GUILD
-// ======================================================
 
 const ENDING_GUILDS = new Set();
 
@@ -72,9 +70,7 @@ module.exports = {
       try {
         ENDING_GUILDS.add(guildId);
 
-        // ==================================================
         // KONFIGURACJA
-        // ==================================================
 
         const cfg = getGuildConfig(guildId);
 
@@ -86,9 +82,7 @@ module.exports = {
           );
         }
 
-        // ==================================================
         // AKTYWNY EVENT
-        // ==================================================
         //
         // Single source of truth:
         //
@@ -99,7 +93,6 @@ module.exports = {
         // Nie używamy już fallbacku:
         //
         // is_active = 1 OR is_open = 1 OR status = 'OPEN'
-        // ==================================================
 
         const eventId = await getOpenEventId(pool, guildId);
 
@@ -133,10 +126,6 @@ module.exports = {
           );
         }
 
-        // ==================================================
-        // NAZWA PLIKU
-        // ==================================================
-
         const rawName = interaction.options.getString("nazwa_pliku") || "";
 
         const safeBase = rawName.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -147,9 +136,7 @@ module.exports = {
 
         const filename = `${safeBase}.xlsx`;
 
-        // ==================================================
         // ŚCIEŻKA ARCHIWUM
-        // ==================================================
 
         const archiveDir = path.join(
           __dirname,
@@ -164,9 +151,7 @@ module.exports = {
           recursive: true,
         });
 
-        // ==================================================
         // ZAMKNIĘCIE PANELI W DB
-        // ==================================================
 
         await pool.query(
           `
@@ -181,20 +166,16 @@ module.exports = {
           [guildId],
         );
 
-        // ==================================================
         // EKSPORT
         //
         // Robimy PRZED czyszczeniem danych.
-        // ==================================================
 
         await exportClassification({
           guildId,
           outputPath: filePath,
         });
 
-        // ==================================================
         // ARCHIVE FILE
-        // ==================================================
 
         await pool.query(
           `
@@ -215,9 +196,7 @@ module.exports = {
           filePath,
         });
 
-        // ==================================================
         // WYŚLIJ ARCHIWUM NA DISCORD
-        // ==================================================
 
         const channel = await interaction.client.channels
           .fetch(archiveChannelId)
@@ -244,17 +223,13 @@ module.exports = {
           files: [file],
         });
 
-        // ==================================================
         // SPRZĄTANIE — TRANSAKCJA
-        // ==================================================
 
         conn = await pool.getConnection();
 
         await conn.beginTransaction();
 
-        // ================================================
         // PANELE
-        // ================================================
 
         await conn.query(
           `
@@ -264,9 +239,7 @@ module.exports = {
           [guildId],
         );
 
-        // ================================================
         // PREDICTIONS
-        // ================================================
 
         await conn.query(
           `
@@ -300,9 +273,7 @@ module.exports = {
           [guildId],
         );
 
-        // ================================================
         // RESULTS
-        // ================================================
 
         await conn.query(
           `
@@ -336,9 +307,7 @@ module.exports = {
           [guildId],
         );
 
-        // ================================================
         // MATCH POINTS
-        // ================================================
 
         await conn.query(
           `
@@ -348,9 +317,7 @@ module.exports = {
           [guildId],
         );
 
-        // ================================================
         // MAP PREDICTIONS / RESULTS
-        // ================================================
 
         await conn.query(
           `
@@ -368,9 +335,7 @@ module.exports = {
           [guildId],
         );
 
-        // ================================================
         // MATCH PREDICTIONS / RESULTS
-        // ================================================
 
         await conn.query(
           `
@@ -396,9 +361,7 @@ module.exports = {
           [guildId],
         );
 
-        // ================================================
         // SCORES
-        // ================================================
 
         await conn.query(
           `
@@ -440,16 +403,13 @@ module.exports = {
           [guildId],
         );
 
-        // ================================================
         // ZAMKNIĘCIE EVENTU
-        // ================================================
         //
         // Canonical lifecycle:
         //
         // FINISHED
         // is_open   = 0
         // is_active = 0
-        // ================================================
 
         const [eventUpdate] = await conn.query(
           `
@@ -471,18 +431,12 @@ module.exports = {
           );
         }
 
-        // ================================================
-        // COMMIT
-        // ================================================
-
         await conn.commit();
 
         conn.release();
         conn = null;
 
-        // ==================================================
         // AUDIT LOG
-        // ==================================================
 
         await logTournamentAction({
           guildId,
@@ -513,9 +467,7 @@ module.exports = {
           }),
         );
 
-        // ==================================================
         // ODSWIEŻ PANEL ARCHIWUM
-        // ==================================================
 
         await sendArchivePanel(interaction.client, guildId).catch((err) =>
           logWarn("tournament", "Archive panel refresh failed", {
@@ -525,9 +477,7 @@ module.exports = {
           }),
         );
 
-        // ==================================================
         // PODSUMOWANIE DLA GRACZY
-        // ==================================================
         //
         // Panel archiwum wyżej idzie na kanał ORGANIZATORA. To tutaj jest
         // jedyna wiadomość, którą z końca turnieju dostają gracze - i jedyne
@@ -558,9 +508,7 @@ module.exports = {
           }),
         );
 
-        // ==================================================
         // POTWIERDZENIE
-        // ==================================================
 
         await interaction.editReply(
           `✅ **Turniej zakończony**\n` +
@@ -587,9 +535,7 @@ module.exports = {
           stack: err?.stack,
         });
 
-        // ==================================================
         // ROLLBACK
-        // ==================================================
 
         try {
           if (conn) {

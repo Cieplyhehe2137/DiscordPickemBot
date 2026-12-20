@@ -31,18 +31,15 @@ module.exports = {
   set_results_swiss_stage2: "openSwissResultsDropdown",
   set_results_swiss_stage3: "openSwissResultsDropdown",
 
-  // ===== PLAYOFFS =====
   confirm_playoffs: "submitPlayoffsDropdown",
   open_playoffs_dropdown: "openPlayoffsDropdown",
   open_results_playoffs: "openPlayoffsResultsDropdown",
   confirm_playoffs_results: "submitPlayoffsResultsDropdown",
 
-  // ===== DOUBLE ELIM =====
   set_results_double: "openDoubleElimResultsDropdown",
   confirm_doubleelim: "submitDoubleElimDropdown",
   confirm_official_doubleelim: "submitDoubleElimResultsDropdown",
 
-  // ===== PLAYIN =====
   open_playin_dropdown: "openPlayinDropdown",
   confirm_playin: "submitPlayinDropdown",
   set_results_playin: "openPlayinResultsDropdown",
@@ -64,7 +61,6 @@ module.exports = {
   "auto_start:cancel_open": "autoStartCancelOpen",
   "auto_start:channel_page:": "autoStartChannelPage",
 
-  // ===== TEAMS MANAGER =====
   "teams:refresh": "openTeamsManager",
   "teams:page_prev": "teamsPageNav",
   "teams:page_next": "teamsPageNav",
@@ -78,7 +74,6 @@ module.exports = {
   "teams:import": "teamsImportOpen",
   "teams:seed_from_file": "teamsSeedFromFile",
 
-  // ===== MATCH ADMIN =====
   "match_admin_start_open:": "matchAdminStartOpen",
   "match_admin_lock_toggle:": "matchAdminLockToggle",
   match_admin_exact_open: "matchAdminExactOpen",
@@ -95,15 +90,12 @@ module.exports = {
   "match_lock_set:": "matchLockSet",
   edit_match_open: "editMatchOpen",
 
-  // ===== DOUBLE ELIM MODAL =====
   open_doubleelim_modal: "openDoubleElimDropdown",
 
-  // ===== RESTORE =====
   restore_backup: "restoreBackupButton",
   confirm_restore_backup: "confirmRestoreBackup",
   cancel_restore_backup: "confirmRestoreBackup",
 
-  // MVP
   "panel:open:mvp": "openMvpAdminPanel",
   "mvp:admin:candidates": "openMvpCandidatesModalEntry",
   "mvp:admin:result": "openAdminMvpResultEntry",

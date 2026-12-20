@@ -22,9 +22,7 @@ const NAMESPACE = "playoffs-results";
 const getCache = (key) => getDraft(NAMESPACE, key);
 const setCache = (key, data) => setDraft(NAMESPACE, key, data);
 
-/* ===============================
-   UTILS
-=============================== */
+// UTILS
 function uniqueCaseInsensitive(arr = []) {
   const seen = new Set();
   return arr.filter((v) => {
@@ -53,9 +51,7 @@ function pickOrKeep(base = [], add = [], cap) {
   return { ok: true, merged: base };
 }
 
-/* ===============================
-   HANDLER
-=============================== */
+// HANDLER
 module.exports = async (interaction) => {
   if (!interaction.isStringSelectMenu() && !interaction.isButton()) return;
   if (!interaction.guildId) {
@@ -68,9 +64,7 @@ module.exports = async (interaction) => {
 
   const local = getCache(cacheKey) || {};
 
-  /* ===============================
-     DROPDOWNS
-  =============================== */
+  // DROPDOWNS
   if (
     interaction.isStringSelectMenu() &&
     interaction.customId.startsWith("results_playoffs_")
@@ -91,9 +85,7 @@ module.exports = async (interaction) => {
     return;
   }
 
-  /* ===============================
-     CONFIRM
-  =============================== */
+  // CONFIRM
   if (
     interaction.isButton() &&
     interaction.customId === "confirm_playoffs_results"
@@ -173,9 +165,7 @@ module.exports = async (interaction) => {
           `⚠️ Nieznane drużyny: ${invalid.join(", ")}`,
         );
 
-      /* ===============================
-         DB SAVE
-      =============================== */
+      // DB SAVE
       try {
         // Zapis stoi w utils/playoffsRepository.js, wspólnie z trasą API -
         // tamtejszy nagłówek mówi, dlaczego poprzednia wersja (UPDATE

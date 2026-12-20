@@ -47,9 +47,7 @@ const MECZE = [
   { id: 2, team_a: "Spirit", team_b: "Vitality", best_of: 3, phase: "PLAYOFFS" },
 ];
 
-/* ===============================
-   ROZBIJANIE NAZW
-   =============================== */
+// ROZBIJANIE NAZW
 
 test("rozbijNazwy dzieli po przecinku i obcina biale znaki", async () => {
   const { rozbijNazwy } = await zaladuj();
@@ -76,9 +74,7 @@ test("rozbijNazwy znosi brak wartosci", async () => {
   }
 });
 
-/* ===============================
-   KTO ZOSTAL WYTYPOWANY NA ZWYCIEZCE
-   =============================== */
+// KTO ZOSTAL WYTYPOWANY NA ZWYCIEZCE
 
 test("zwyciezca meczu wynika z ustawienia druzyn, nie z kolejnosci typu", async () => {
   const { policzStatystykiTypow } = await zaladuj();
@@ -141,9 +137,7 @@ test("niepoprawny wynik typu nie przypisuje glosu", async () => {
   assert.equal(wynik.naDruzyny.length, 0);
 });
 
-/* ===============================
-   SCALANIE WARIANTOW NAZW
-   =============================== */
+// SCALANIE WARIANTOW NAZW
 
 test("warianty tej samej nazwy licza sie jako jedna druzyna", async () => {
   const { policzStatystykiTypow } = await zaladuj();
@@ -173,9 +167,7 @@ test("warianty tej samej nazwy licza sie jako jedna druzyna", async () => {
   assert.equal(faze[0].awans, 2);
 });
 
-/* ===============================
-   SWISS, PLAYOFFS, PLAY-IN, DOUBLE ELIM
-   =============================== */
+// SWISS, PLAYOFFS, PLAY-IN, DOUBLE ELIM
 
 test("swiss rozdziela 3-0, 0-3 i awans", async () => {
   const { policzStatystykiTypow } = await zaladuj();
@@ -266,9 +258,7 @@ test("double elim liczy wszystkie cztery kolumny finalow", async () => {
   assert.equal(wynik.naDruzyny.find((d) => d.klucz === "spirit").final, 1);
 });
 
-/* ===============================
-   TYPY KONTRA GRACZE
-   =============================== */
+// TYPY KONTRA GRACZE
 
 test("suma typow to nie liczba graczy", async () => {
   const { policzStatystykiTypow } = await zaladuj();
@@ -304,10 +294,6 @@ test("ten sam gracz w kilku fazach liczy sie raz w sumie graczy", async () => {
   assert.equal(wynik.ogolem.graczy, 2, "u1 raz, u2 raz");
   assert.equal(wynik.ogolem.typow, 3, "trzy typy w trzech fazach");
 });
-
-/* ===============================
-   KOMPLETNOSC
-   =============================== */
 
 test("kompletnosc pokazuje, ilu graczy obstawilo ile meczow", async () => {
   const { policzStatystykiTypow } = await zaladuj();
@@ -432,10 +418,6 @@ test("najczestsza liczba obstawionych meczow wychodzi wprost", async () => {
   assert.deepEqual(wynik.kompletnosc.najczestszy, { ile: 1, graczy: 3 });
 });
 
-/* ===============================
-   MAPY
-   =============================== */
-
 test("mapy licza sie po numerze w serii, w kolejnosci rosnacej", async () => {
   const { policzStatystykiTypow } = await zaladuj();
 
@@ -469,9 +451,7 @@ test("niepoprawny numer mapy wypada", async () => {
   assert.deepEqual(wynik.naMapy, [{ mapNo: 1, typow: 1, graczy: 1 }]);
 });
 
-/* ===============================
-   SKRAJNOSCI
-   =============================== */
+// SKRAJNOSCI
 
 test("pusty turniej oddaje zera, a nie wyjatek", async () => {
   const { policzStatystykiTypow } = await zaladuj();

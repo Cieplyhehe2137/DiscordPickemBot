@@ -7,15 +7,10 @@ const { validateMvpSession } = require("../../utils/mvpFlowSession");
 
 const { getOpenEventId } = require("../../utils/getOpenEventId");
 
-// ======================================================
 // HANDLER
-// ======================================================
 
 module.exports = async function playoffsMvpSelect(interaction) {
   try {
-    // ==================================================
-    // INTERACTION
-    // ==================================================
 
     if (!interaction.isStringSelectMenu()) return;
 
@@ -30,30 +25,18 @@ module.exports = async function playoffsMvpSelect(interaction) {
       return interaction.deferUpdate().catch(() => {});
     }
 
-    // ==================================================
-    // SELECTED CANDIDATE
-    // ==================================================
-
     const selectedCandidateId = interaction.values?.[0];
 
     if (!selectedCandidateId) {
       return interaction.deferUpdate().catch(() => {});
     }
 
-    // ==================================================
-    // DEFER
-    // ==================================================
-
     await interaction.deferUpdate();
 
-    // ==================================================
     // GUILD CONTEXT
-    // ==================================================
 
     return withGuild(interaction, async ({ pool, guildId }) => {
-      // ==============================================
       // PHASE GUARD
-      // ==============================================
 
       const gate = await assertPredictionsAllowed({
         guildId,
@@ -68,10 +51,6 @@ module.exports = async function playoffsMvpSelect(interaction) {
         });
       }
 
-      // ==============================================
-      // CURRENT EVENT
-      // ==============================================
-
       const currentEventId = await getOpenEventId(pool, guildId);
 
       if (!currentEventId) {
@@ -81,9 +60,7 @@ module.exports = async function playoffsMvpSelect(interaction) {
         });
       }
 
-      // ==============================================
       // MVP FLOW SESSION
-      // ==============================================
 
       const sessionGate = validateMvpSession({
         guildId,
@@ -100,10 +77,6 @@ module.exports = async function playoffsMvpSelect(interaction) {
         });
       }
 
-      // ==============================================
-      // CANDIDATE ID
-      // ==============================================
-
       const candidateId = Number(selectedCandidateId);
 
       if (!Number.isInteger(candidateId) || candidateId <= 0) {
@@ -113,9 +86,7 @@ module.exports = async function playoffsMvpSelect(interaction) {
         });
       }
 
-      // ==============================================
       // CANDIDATE VALIDATION
-      // ==============================================
 
       // event_id, nie samo guild_id. TEDY weszly zle typy: rozwijana lista
       // skladala kandydatow ze wszystkich turniejow serwera, a ta bramka
@@ -146,19 +117,13 @@ module.exports = async function playoffsMvpSelect(interaction) {
         });
       }
 
-      // ==============================================
-      // USERNAME
-      // ==============================================
-
       const username =
         interaction.member?.displayName ||
         interaction.user?.globalName ||
         interaction.user?.username ||
         "Unknown";
 
-      // ==============================================
       // SAVE
-      // ==============================================
 
       await pool.query(
         `
@@ -180,10 +145,6 @@ module.exports = async function playoffsMvpSelect(interaction) {
         [guildId, currentEventId, userId, username, candidateId],
       );
 
-      // ==============================================
-      // LOG
-      // ==============================================
-
       logInfo("mvp", "Playoffs MVP prediction saved", {
         guildId,
         eventId: currentEventId,
@@ -191,9 +152,7 @@ module.exports = async function playoffsMvpSelect(interaction) {
         candidateId,
       });
 
-      // ==============================================
       // RESPONSE
-      // ==============================================
 
       return interaction.followUp({
         content:
@@ -203,9 +162,6 @@ module.exports = async function playoffsMvpSelect(interaction) {
       });
     });
   } catch (err) {
-    // ==================================================
-    // ERROR
-    // ==================================================
 
     logError("mvp", "playoffsMvpSelect failed", {
       guildId: interaction.guildId,

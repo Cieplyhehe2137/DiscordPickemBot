@@ -108,9 +108,7 @@ module.exports = async function panelOpenMenu(interaction) {
       return replyAdminOnly(interaction);
     }
 
-    /* =======================================================
-       1️⃣ BUTTON → WYŚWIETL DROPDOWN
-    ======================================================= */
+    // 1️⃣ BUTTON → WYŚWIETL DROPDOWN
     if (interaction.isButton()) {
       const menu = buildMenu(interaction.customId);
       if (!menu) return;
@@ -124,16 +122,13 @@ module.exports = async function panelOpenMenu(interaction) {
       });
     }
 
-    /* =======================================================
-       2️⃣ SELECT → PRZEKIEROWANIE
-    ======================================================= */
+    // 2️⃣ SELECT → PRZEKIEROWANIE
     if (interaction.isStringSelectMenu()) {
       const value = interaction.values?.[0];
       if (!value) {
         return interaction.deferUpdate();
       }
 
-      // ===== RESULTS =====
       if (value === "results:export") {
         return interaction.reply({
           content: "➡️ Uruchamiam eksport...",
@@ -176,7 +171,6 @@ module.exports = async function panelOpenMenu(interaction) {
         return require("../playin/openPlayinResultsDropdown")(interaction);
       }
 
-      // ===== MATCHES =====
       if (value === "matches:results") {
         return require("../matches/openMatchResults")(interaction);
       }
@@ -198,7 +192,6 @@ module.exports = async function panelOpenMenu(interaction) {
         return require("./restoreBackupSelector")(interaction);
       }
 
-      // ===== DANGER =====
       if (value === "danger:clearPicks") {
         interaction.customId = "clear_user_picks";
         return require("./clearDatabaseHandler")(interaction);

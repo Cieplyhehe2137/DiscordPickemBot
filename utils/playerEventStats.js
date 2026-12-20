@@ -339,10 +339,6 @@ async function loadPlayerEventStats(pool, { guildId, eventId, userId }) {
     return { hasData: false, totalPredictions: 0 };
   }
 
-  // ==================================================
-  // ROZLICZONE MECZE
-  // ==================================================
-
   const [settledRows] = await pool.query(ROZLICZONE_MECZE_SQL, [
     guildId,
     eventId,
@@ -371,9 +367,7 @@ async function loadPlayerEventStats(pool, { guildId, eventId, userId }) {
     .slice(-10)
     .map((row) => (isWinnerCorrect(row) ? "W" : "L"));
 
-  // ==================================================
   // MAPY
-  // ==================================================
 
   const [mapRowsRaw] = await pool.query(TYPY_MAP_SQL, [
     guildId,
@@ -390,10 +384,6 @@ async function loadPlayerEventStats(pool, { guildId, eventId, userId }) {
   const exactMaps = mapRows.filter(isMapExact).length;
 
   const mapAccuracy = calculateMapAccuracy(mapRows);
-
-  // ==================================================
-  // PUNKTY GRACZA
-  // ==================================================
 
   const [[points]] = await pool.query(PUNKTY_GRACZA_SQL, [
     guildId,
@@ -427,9 +417,7 @@ async function loadPlayerEventStats(pool, { guildId, eventId, userId }) {
 
   const trends = calculateTrendStats({ settledRows, mapRows, pointsByMatch });
 
-  // ==================================================
   // SPOLECZNOSC
-  // ==================================================
 
   const [communityRows] = await pool.query(TYPY_SPOLECZNOSCI_SQL, [
     guildId,
@@ -461,9 +449,7 @@ async function loadPlayerEventStats(pool, { guildId, eventId, userId }) {
     majorityHits: contrarianStats.majorityHits,
   });
 
-  // ==================================================
   // KLASYFIKACJA I SREDNIE STAWKI
-  // ==================================================
 
   const [klasyfikacja] = await pool.query(KLASYFIKACJA_SQL, [guildId, eventId]);
 
@@ -492,10 +478,6 @@ async function loadPlayerEventStats(pool, { guildId, eventId, userId }) {
   const communityAveragePoints = communitySettledMatches
     ? Number(spolecznoscMecze?.punkty || 0) / communitySettledMatches
     : 0;
-
-  // ==================================================
-  // NAJLEPSZY MECZ
-  // ==================================================
 
   const [[bestMatch]] = await pool.query(NAJLEPSZY_MECZ_SQL, [
     guildId,

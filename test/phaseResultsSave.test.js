@@ -24,9 +24,7 @@ const { runInTransaction } = require("../utils/runInTransaction");
 
 const GUILD = "1161660208951607397";
 
-/* ============================================================
-   ATRAPA BAZY Z KLUCZEM UNIKALNYM
-   ============================================================ */
+// ATRAPA BAZY Z KLUCZEM UNIKALNYM
 
 // Klucze unikalne tabel wynikow, przepisane ze schema.sql. playin_results
 // ODSTAJE - ma klucz po samym guild_id, czyli jeden wiersz na serwer przez
@@ -171,9 +169,7 @@ function fakeDb({ playinKlucz = KLUCZE.playin_results } = {}) {
   };
 }
 
-/* ============================================================
-   REJESTRACJA TRAS
-   ============================================================ */
+// REJESTRACJA TRAS
 
 function fakeApp() {
   const trasy = new Map();
@@ -279,9 +275,7 @@ const SCIEZKA = {
   playin: "/api/events/:slug/playin-results",
 };
 
-/* ============================================================
-   PLAYOFFS
-   ============================================================ */
+// PLAYOFFS
 
 test("wynik playoffow da sie POPRAWIC, nie tylko zapisac raz", async () => {
   const pool = fakeDb();
@@ -359,10 +353,6 @@ test("wyczyszczenie pola zapisuje sie tak samo jak wpisanie", async () => {
   assert.equal(wiersz.correct_third_place_winner, null);
 });
 
-/* ============================================================
-   DOUBLE ELIM
-   ============================================================ */
-
 test("wynik double elim tez da sie poprawic", async () => {
   // Ta sama usterka, ten sam ksztalt klucza. Nikt jej nie zglosil tylko
   // dlatego, ze double elim ma w bazie jeden jedyny wiersz.
@@ -388,9 +378,7 @@ test("wynik double elim tez da sie poprawic", async () => {
   assert.equal(pool.tabele.doubleelim_results[0].upper_final_b, "FURIA");
 });
 
-/* ============================================================
-   PLAY-IN: klucz tylko po guild_id
-   ============================================================ */
+// PLAY-IN: klucz tylko po guild_id
 
 test("wynik Play-In tego samego turnieju da sie poprawic", async () => {
   const pool = fakeDb();
@@ -466,9 +454,7 @@ test("po migracji 0015 drugi turniej Play-In zapisuje sie normalnie", async () =
   assert.equal(pool.tabele.playin_results.length, 2);
 });
 
-/* ============================================================
-   KSZTALT ZAPYTAN
-   ============================================================ */
+// KSZTALT ZAPYTAN
 
 test("tabele z kluczem na pare uzywaja ON DUPLICATE KEY UPDATE", async () => {
   // Pilnuje samego ksztaltu zapisu, bo "UPDATE active = 0 + INSERT" wyglada

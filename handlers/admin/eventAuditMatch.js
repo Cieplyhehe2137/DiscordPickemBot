@@ -37,9 +37,7 @@ module.exports = async function eventAuditMatch(interaction) {
       }
 
       /*
-       * ==============================================
        * MECZ + WYNIK
-       * ==============================================
        */
 
       const [[match]] = await pool.query(
@@ -79,9 +77,7 @@ module.exports = async function eventAuditMatch(interaction) {
       }
 
       /*
-       * ==============================================
        * TYPY SERII
-       * ==============================================
        */
 
       const [[predictionStats]] = await pool.query(
@@ -100,9 +96,7 @@ module.exports = async function eventAuditMatch(interaction) {
       );
 
       /*
-       * ==============================================
        * TYPY MAP
-       * ==============================================
        */
 
       const [[mapPredictionStats]] = await pool.query(
@@ -121,9 +115,7 @@ module.exports = async function eventAuditMatch(interaction) {
       );
 
       /*
-       * ==============================================
        * WYNIKI MAP
-       * ==============================================
        */
 
       const [mapResults] = await pool.query(
@@ -145,9 +137,7 @@ module.exports = async function eventAuditMatch(interaction) {
       );
 
       /*
-       * ==============================================
        * PUNKTY
-       * ==============================================
        */
 
       const [[pointStats]] = await pool.query(
@@ -182,9 +172,7 @@ module.exports = async function eventAuditMatch(interaction) {
       );
 
       /*
-       * ==============================================
        * NIEKOMPLETNE TYPY MAP
-       * ==============================================
        */
 
       let usersWithoutMaps = 0;
@@ -220,9 +208,7 @@ module.exports = async function eventAuditMatch(interaction) {
       }
 
       /*
-       * ==============================================
        * DIAGNOSTYKA
-       * ==============================================
        */
 
       const problems = [];
@@ -268,9 +254,7 @@ module.exports = async function eventAuditMatch(interaction) {
       }
 
       /*
-       * ==============================================
        * STATUS
-       * ==============================================
        */
 
       const hasError = problems.some((line) => line.startsWith("❌"));
@@ -286,9 +270,7 @@ module.exports = async function eventAuditMatch(interaction) {
           : "✅ Mecz wygląda poprawnie";
 
       /*
-       * ==============================================
        * WYNIK
-       * ==============================================
        */
 
       const resultText = hasResult
@@ -308,9 +290,7 @@ module.exports = async function eventAuditMatch(interaction) {
       }
 
       /*
-       * ==============================================
        * EMBED
-       * ==============================================
        */
 
       const matchNumber = match.match_no ?? match.id;

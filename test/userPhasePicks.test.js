@@ -53,9 +53,7 @@ const KONTEKST = {
   userId: "u1",
 };
 
-/* ===============================
-   MAPOWANIE FAZY
-   =============================== */
+// MAPOWANIE FAZY
 
 test("kazdy etap Swiss siega swojego etapu, nie cudzego", () => {
   for (const [faza, etap] of [
@@ -146,9 +144,7 @@ test("kazde zrodlo ma tabele i co najmniej jedna grupe", () => {
   }
 });
 
-/* ===============================
-   CZYTANIE Z BAZY
-   =============================== */
+// CZYTANIE Z BAZY
 
 test("Swiss pyta o swoj etap i o wlasciwe kolumny", async () => {
   const pool = fakePool([
@@ -270,9 +266,7 @@ test("inny blad bazy leci dalej, zamiast udawac brak typow", async () => {
   );
 });
 
-/* ===============================
-   PODZIAL TEKSTU NA DRUZYNY
-   =============================== */
+// PODZIAL TEKSTU NA DRUZYNY
 
 test("podzial druzyn jest ten sam, co w punktacji", () => {
   // calculateScores.js uzywa dzis dokladnie tej funkcji - sprawdzamy, ze
@@ -302,9 +296,7 @@ test("podzial radzi sobie z przecinkami, srednikami i JSON-em", () => {
   assert.deepEqual(parseTeamList(null), []);
 });
 
-/* ===============================
-   TEKST DO EMBEDA
-   =============================== */
+// TEKST DO EMBEDA
 
 test("kazda grupa to jedna linia z etykieta", () => {
   const tekst = formatPhasePicks({

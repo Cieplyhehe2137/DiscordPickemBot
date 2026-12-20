@@ -27,9 +27,7 @@ async function zaladuj() {
 
 const T = (iso) => new Date(iso);
 
-/* ===============================
-   KOLEJNOSC
-   =============================== */
+// KOLEJNOSC
 
 test("zdarzenia z roznych tabel ida wedlug czasu, nie wedlug zrodla", async () => {
   const { buildActivityFeed } = await zaladuj();
@@ -76,9 +74,7 @@ test("limit tnie najstarsze, nie najnowsze", async () => {
   assert.equal(items[1].at, "2026-11-24T04:00:00.000Z");
 });
 
-/* ===============================
-   WIERSZE, KTORYCH NIE DA SIE POKAZAC
-   =============================== */
+// WIERSZE, KTORYCH NIE DA SIE POKAZAC
 
 test("wiersz bez czasu wypada, ale zostaje policzony", async () => {
   const { buildActivityFeed } = await zaladuj();
@@ -125,9 +121,7 @@ test("nieznany rodzaj zdarzenia nie trafia na liste", async () => {
   assert.equal(wynik.skippedUnknownKind, 1);
 });
 
-/* ===============================
-   NAZWY GRACZY
-   =============================== */
+// NAZWY GRACZY
 
 test("nick bierze sie z profilu, a w zapasie z samego wiersza", async () => {
   const { buildActivityFeed } = await zaladuj();
@@ -183,9 +177,7 @@ test("zdarzenie bez gracza (wynik meczu) nie wysypuje nazw", async () => {
   assert.equal(items[0].displayname, null);
 });
 
-/* ===============================
-   DANE Z IMPORTU
-   =============================== */
+// DANE Z IMPORTU
 
 test("setki wierszy na kilkanascie znacznikow rozpoznaje sie jako import", async () => {
   const { looksImported } = await zaladuj();
@@ -231,9 +223,7 @@ test("flaga importu wychodzi w wyniku", async () => {
   assert.equal(buildActivityFeed({ sources: [import300] }).importLooking, true);
 });
 
-/* ===============================
-   SKRAJNOSCI
-   =============================== */
+// SKRAJNOSCI
 
 test("brak zrodel oddaje pusta liste, a nie wyjatek", async () => {
   const { buildActivityFeed } = await zaladuj();

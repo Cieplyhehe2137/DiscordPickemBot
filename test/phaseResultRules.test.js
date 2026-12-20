@@ -27,9 +27,7 @@ const GRUPY = {
   doubleelim: ["upperFinalA", "lowerFinalA", "upperFinalB", "lowerFinalB"],
 };
 
-/* ============================================================
-   ZGODNOSC Z SERWEREM
-   ============================================================ */
+// ZGODNOSC Z SERWEREM
 
 test("tabela unikalnosci zgadza sie z tym, co NAPRAWDE robi serwer", async () => {
   // Nie porownanie dwoch kopii tekstu, tylko zachowania: dla kazdej fazy
@@ -66,9 +64,7 @@ test("playoffy jako JEDYNE pozwalaja na te sama druzyne w dwoch kategoriach", as
   assert.deepEqual(luzne, ["playoffs"]);
 });
 
-/* ============================================================
-   SWISS: KATEGORIE SA ROZLACZNE
-   ============================================================ */
+// SWISS: KATEGORIE SA ROZLACZNE
 
 test("druzyna 3-0 jest nieklikalna w 0-3", async () => {
   const { powodBlokady } = await import(MODUL);
@@ -98,9 +94,7 @@ test("druzyna 3-0 jest nieklikalna w 0-3", async () => {
   );
 });
 
-/* ============================================================
-   PLAYOFFY: KATEGORIE SA ZAGNIEZDZONE
-   ============================================================ */
+// PLAYOFFY: KATEGORIE SA ZAGNIEZDZONE
 
 test("po wpisaniu czterech polfinalistow DA SIE zaznaczyc finalistow", async () => {
   // Doslownie sytuacja ze zgloszenia.
@@ -225,9 +219,7 @@ test("juz zaznaczonej druzyny nigdy nie blokujemy", async () => {
   }
 });
 
-/* ============================================================
-   ODZNACZANIE CIAGNIE ZA SOBA KATEGORIE ZALEZNE
-   ============================================================ */
+// ODZNACZANIE CIAGNIE ZA SOBA KATEGORIE ZALEZNE
 
 test("odznaczony polfinalista znika tez z finalistow i ze zwyciezcy", async () => {
   const { poOdznaczeniu } = await import(MODUL);
@@ -296,9 +288,7 @@ test("w Swissie odznaczenie rusza TYLKO swoja kategorie", async () => {
   );
 });
 
-/* ============================================================
-   PANEL UZYWA TYCH REGUL
-   ============================================================ */
+// PANEL UZYWA TYCH REGUL
 
 test("panel nie ma juz wlasnej blokady na wszystkie fazy", async () => {
   const fs = require("node:fs");
@@ -326,9 +316,7 @@ test("panel nie ma juz wlasnej blokady na wszystkie fazy", async () => {
   );
 });
 
-/* ============================================================
-   ZAPISANE NAZWY SPOZA ROSTERU
-   ============================================================ */
+// ZAPISANE NAZWY SPOZA ROSTERU
 
 // ZGLOSZONE Z PANELU: Swiss Stage 1 pokazywal "Druzyny 3-0  2/2", a zaznaczony
 // byl JEDEN kafelek. Zmierzone na produkcji: zapisane sa tam "Ninjas in

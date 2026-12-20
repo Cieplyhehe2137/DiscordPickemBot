@@ -614,10 +614,8 @@ export function getMyMatchPoints(matchId) {
 
 export { apiRequest };
 
-/* =========================================================
-   PANEL ADMINA - operacje, ktore po przepisaniu frontu
-   zostaly bez UI (backend i Discord robily je dalej).
-   ========================================================= */
+// PANEL ADMINA - operacje, ktore po przepisaniu frontu
+// zostaly bez UI (backend i Discord robily je dalej).
 
 // --- Wyniki faz Pick'Em ---
 
@@ -681,8 +679,6 @@ export function endTournament(slug, payload) {
     body: JSON.stringify(payload),
   });
 }
-
-// --- MVP ---
 
 export function getMvp(slug) {
   return apiRequest(`/events/${encodeURIComponent(slug)}/mvp`);

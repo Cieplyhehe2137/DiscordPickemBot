@@ -51,9 +51,7 @@ function user(id, guilds = []) {
   return { id, guilds };
 }
 
-// ============================================================
 // isBotOwner
-// ============================================================
 
 test("bez BOT_OWNER_ID wlascicielem nie jest NIKT", async () => {
   const { isBotOwner } = await import(PERMISSIONS);
@@ -85,9 +83,7 @@ test("uzytkownik bez id nie jest wlascicielem", async () => {
   }
 });
 
-// ============================================================
 // hasAdminPermission
-// ============================================================
 
 test("bez BOT_OWNER_ID regula to nadal sama bitmaska", async () => {
   const { hasAdminPermission } = await import(PERMISSIONS);
@@ -193,9 +189,7 @@ test("wyjatek nie siega czlonkostwa - isGuildMember bez zmian", async () => {
   assert.equal(isGuildMember(user(OWNER_ID, []), SERVED), false);
 });
 
-// ============================================================
 // requireGuildAdmin
-// ============================================================
 
 function fakeRes() {
   const recorded = { status: null, body: null };
@@ -252,9 +246,7 @@ test("bramka: bez BOT_OWNER_ID wlasciciel to zwykle konto", async () => {
   assert.equal(result.status, 403);
 });
 
-// ============================================================
 // /api/auth/me
-// ============================================================
 
 // Rejestruje trasy na atrapie `app` i oddaje sam handler /api/auth/me.
 function registerMe(deps) {
@@ -366,9 +358,7 @@ test("me: niezalogowany dostaje pusta liste, nie wyjatek", async () => {
   assert.deepEqual(body.adminGuildIds, []);
 });
 
-// ============================================================
 // PANEL: skad bierze liste serwerow
-// ============================================================
 
 test("panel bierze liste serwerow z API, a bitmaske traktuje jako zapas", () => {
   // Tego nie widac ani w tescie jednostkowym, ani na zrzucie ekranu: dla

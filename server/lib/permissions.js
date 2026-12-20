@@ -11,7 +11,6 @@
 // isc na BigInt. Number odcialby wyzsze bity i uprawnienia zaczelyby klamac.
 export const ADMINISTRATOR_PERMISSION = 0x8n;
 
-// ============================================================
 // WLASCICIEL BOTA
 //
 // PO CO. Discord nie daje wlascicielowi aplikacji ZADNYCH uprawnien na
@@ -36,7 +35,6 @@ export const ADMINISTRATOR_PERMISSION = 0x8n;
 //      nietkniete: ono pilnuje tras, ktorymi GRACZ zapisuje wlasne typy, a
 //      wlasciciel bota nie ma czego typowac na serwerze, do ktorego nie
 //      nalezy.
-// ============================================================
 
 // Porownanie jako tekst, bo id Discorda (snowflake) nie miesci sie w Number.
 export function isBotOwner(user, botOwnerId) {

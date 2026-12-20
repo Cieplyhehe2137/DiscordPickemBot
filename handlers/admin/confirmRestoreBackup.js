@@ -22,7 +22,6 @@ module.exports = async (interaction) => {
     return replyAdminOnly(interaction);
   }
 
-  // Cancel
   if (interaction.customId === "cancel_restore_backup") {
     return interaction.update({
       content: "❎ Anulowano przywracanie backupu.",

@@ -414,9 +414,7 @@ test("prog oczywistego ma JEDNO zrodlo - modul, nie zapytanie", () => {
   }
 });
 
-/* ============================================================
-   SKAD ZNAMY DAWNE STAWKI
-   ============================================================ */
+// SKAD ZNAMY DAWNE STAWKI
 
 // ZGLOSZONE: strona nie mowila ani slowa o tym, ze Singapur, EPL i Krakow
 // rozliczyly sie BEZ trzech bonusow - punktu za dokladny wynik serii, punktu

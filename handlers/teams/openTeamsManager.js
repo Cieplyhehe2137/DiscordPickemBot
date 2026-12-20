@@ -126,7 +126,6 @@ async function render(interaction) {
 
   const selectRow = new ActionRowBuilder().addComponents(select);
 
-  // ===== NAV =====
   const navRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId("teams:page_prev")

@@ -69,9 +69,7 @@ function startPickemAutoStartWatcher(client, guildId) {
 
     try {
       await withGuild(guildId, async ({ pool }) => {
-        // ==================================================
         // EVENTY GOTOWE DO AUTO-STARTU
-        // ==================================================
         //
         // Auto-start może podnieść tylko event:
         //
@@ -82,7 +80,6 @@ function startPickemAutoStartWatcher(client, guildId) {
         // Sam watcher NIE aktywuje eventu.
         // Robi to publishPickemPanel() dopiero po
         // poprawnym opublikowaniu panelu na Discordzie.
-        // ==================================================
 
         const [rows] = await pool.query(
           `
@@ -110,9 +107,7 @@ function startPickemAutoStartWatcher(client, guildId) {
 
         for (const event of rows) {
           try {
-            // ================================================
             // PUBLIKACJA + AKTYWACJA EVENTU
-            // ================================================
             //
             // publishPickemPanel() jest jedynym miejscem,
             // które przeprowadza:
@@ -120,7 +115,6 @@ function startPickemAutoStartWatcher(client, guildId) {
             // UPCOMING / 0 / 0
             //       ↓
             // OPEN / 1 / 1
-            // ================================================
 
             await publishPickemPanel({
               client,
@@ -131,9 +125,7 @@ function startPickemAutoStartWatcher(client, guildId) {
               channelId: event.auto_start_channel_id,
             });
 
-            // ================================================
             // OZNACZ AUTO-START JAKO WYKONANY
-            // ================================================
 
             const [updateResult] = await pool.query(
               `

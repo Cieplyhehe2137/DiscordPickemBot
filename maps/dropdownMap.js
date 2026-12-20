@@ -21,7 +21,6 @@ module.exports = {
   playoffs_third_place: "submitPlayoffsDropdown",
   confirm_playoffs: "submitPlayoffsDropdown", // ← DODAJ TO!
 
-  // Swiss results
   official_swiss_3_0_stage1: "submitSwissResultsDropdown",
   official_swiss_0_3_stage1: "submitSwissResultsDropdown",
   official_swiss_advancing_stage1: "submitSwissResultsDropdown",
@@ -35,7 +34,6 @@ module.exports = {
   confirm_swiss_results_stage2: "submitSwissResultsDropdown",
   confirm_swiss_results_stage3: "submitSwissResultsDropdown",
 
-  // Playoffs results
   results_playoffs_semifinalists: "submitPlayoffsResultsDropdown",
   results_playoffs_finalists: "submitPlayoffsResultsDropdown",
   results_playoffs_winner: "submitPlayoffsResultsDropdown",
@@ -48,7 +46,6 @@ module.exports = {
   doubleelim_lower_final_b: "submitDoubleElimDropdown",
   confirm_doubleelim: "submitDoubleElimDropdown",
 
-  // Double Elim results
   official_doubleelim_upper_final_a: "submitDoubleElimResultsDropdown",
   official_doubleelim_lower_final_a: "submitDoubleElimResultsDropdown",
   official_doubleelim_upper_final_b: "submitDoubleElimResultsDropdown",

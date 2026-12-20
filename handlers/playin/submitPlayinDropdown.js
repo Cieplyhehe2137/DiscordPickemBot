@@ -31,9 +31,7 @@ const NAMESPACE = "playin";
 const getCache = (key) => getDraft(NAMESPACE, key);
 const setCache = (key, data) => setDraft(NAMESPACE, key, data);
 
-// ======================================================
 // HANDLER
-// ======================================================
 
 module.exports = async (interaction) => {
   const guildId = interaction.guildId;
@@ -49,9 +47,7 @@ module.exports = async (interaction) => {
   const displayName = interaction.member?.displayName || username;
   const cacheKey = `${guildId}:${userId}`;
 
-  // ====================================================
   // SELECT MENU
-  // ====================================================
 
   if (
     interaction.isStringSelectMenu() &&
@@ -63,9 +59,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
     // PHASE GATE
-    // ==================================================
 
     const gate = await assertPredictionsAllowed({
       guildId,
@@ -80,9 +74,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
     // EVENT-BOUND DRAFT
-    // ==================================================
 
     const draft = getCache(cacheKey);
 
@@ -94,9 +86,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
     // CHECK CURRENT EVENT
-    // ==================================================
 
     return withGuild(interaction, async ({ pool, guildId }) => {
       const currentEventId = await getOpenEventId(pool, guildId);
@@ -116,10 +106,6 @@ module.exports = async (interaction) => {
             "Otwórz najnowszy panel Pick'Em.",
         });
       }
-
-      // ==================================================
-      // VALUES
-      // ==================================================
 
       const values = (interaction.values || []).map(String);
 
@@ -144,9 +130,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==================================================
       // SAVE DRAFT
-      // ==================================================
 
       setCache(cacheKey, {
         eventId: draft.eventId,
@@ -169,10 +153,6 @@ module.exports = async (interaction) => {
     });
   }
 
-  // ====================================================
-  // CONFIRM BUTTON
-  // ====================================================
-
   if (!interaction.isButton() || interaction.customId !== "confirm_playin") {
     return;
   }
@@ -184,9 +164,7 @@ module.exports = async (interaction) => {
   }
 
   return withGuild(interaction, async ({ pool, guildId }) => {
-    // ==================================================
     // PHASE GATE
-    // ==================================================
 
     const gate = await assertPickemOpen({
       pool,
@@ -201,10 +179,6 @@ module.exports = async (interaction) => {
           "❌ Typowanie fazy Play-In jest aktualnie niedostępne.",
       });
     }
-
-    // ==================================================
-    // DRAFT
-    // ==================================================
 
     const draft = getCache(cacheKey);
 
@@ -224,10 +198,6 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
-    // CURRENT EVENT
-    // ==================================================
-
     const currentEventId = await getOpenEventId(pool, guildId);
 
     if (!currentEventId) {
@@ -236,9 +206,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
     // EVENT CONSISTENCY
-    // ==================================================
 
     if (Number(draft.eventId) !== Number(currentEventId)) {
       clearDraft(NAMESPACE, cacheKey);
@@ -250,9 +218,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
     // LICZBA DRUŻYN
-    // ==================================================
 
     // Sprawdzane dopiero tutaj, bo limit należy do eventu - wcześniej nie
     // wiadomo jeszcze, którego eventu dotyczy ten formularz.
@@ -269,9 +235,7 @@ module.exports = async (interaction) => {
       return interaction.editReply({ content: `❌ ${wynik.blad}` });
     }
 
-    // ==================================================
     // ACTIVE TEAMS
-    // ==================================================
 
     const teamNames = await loadEventTeamNames(pool, {
       eventId: currentEventId,
@@ -289,9 +253,7 @@ module.exports = async (interaction) => {
       });
     }
 
-    // ==================================================
     // SAVE
-    // ==================================================
 
     const teamsString = picked.join(", ");
 
@@ -319,15 +281,7 @@ module.exports = async (interaction) => {
       [guildId, currentEventId, userId, username, displayName, teamsString],
     );
 
-    // ==================================================
-    // CLEAR DRAFT
-    // ==================================================
-
     clearDraft(NAMESPACE, cacheKey);
-
-    // ==================================================
-    // LOG
-    // ==================================================
 
     logInfo("submit", "Play-In predictions saved", {
       guildId,

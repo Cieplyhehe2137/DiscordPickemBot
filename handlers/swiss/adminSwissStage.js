@@ -33,9 +33,7 @@ module.exports = async (interaction) => {
     });
   }
 
-  // ======================================================
   // DANE Z SELECTA
-  // ======================================================
 
   const raw = String(interaction.values?.[0] || "");
 
@@ -61,9 +59,7 @@ module.exports = async (interaction) => {
 
   try {
     return withGuild(guildId, async ({ pool }) => {
-      // ==================================================
       // KONKRETNY EVENT
-      // ==================================================
 
       const [[event]] = await pool.query(
         `
@@ -84,9 +80,7 @@ module.exports = async (interaction) => {
         });
       }
 
-      // ==================================================
       // PUBLIKACJA PANELU
-      // ==================================================
 
       await publishPickemPanel({
         client: interaction.client,
@@ -102,9 +96,7 @@ module.exports = async (interaction) => {
         channelId: interaction.channel.id,
       });
 
-      // ==================================================
       // SUCCESS
-      // ==================================================
 
       return interaction.editReply({
         content:

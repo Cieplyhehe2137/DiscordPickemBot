@@ -22,9 +22,7 @@ module.exports = async function teamsSelect(interaction) {
       selectedTeamId: null,
     };
 
-    // ===============================
     // CLEAR SELECTION (minValues=0)
-    // ===============================
     if (!values.length || values.includes("none")) {
       teamsState.setState(guildId, userId, {
         ...st,
@@ -35,9 +33,7 @@ module.exports = async function teamsSelect(interaction) {
       return openTeamsManager(interaction);
     }
 
-    // ===============================
     // NORMAL SELECTION
-    // ===============================
     const ids = values
       .map((v) => Number(v))
       .filter((n) => Number.isFinite(n) && n > 0);

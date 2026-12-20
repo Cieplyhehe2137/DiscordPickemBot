@@ -2,17 +2,11 @@ const TTL_MS = 15 * 60 * 1000; // 15 minut
 
 const sessions = new Map();
 
-// ======================================================
-// KEY
-// ======================================================
-
 function makeKey(guildId, userId) {
   return `${guildId}:${userId}`;
 }
 
-// ======================================================
 // CLEANUP
-// ======================================================
 
 function isExpired(session) {
   return !session || Date.now() - session.createdAt > TTL_MS;
@@ -27,10 +21,6 @@ function cleanupExpired() {
     }
   }
 }
-
-// ======================================================
-// SET
-// ======================================================
 
 function setMvpSession(guildId, userId, eventId) {
   if (!guildId || !userId || !eventId) {
@@ -50,10 +40,6 @@ function setMvpSession(guildId, userId, eventId) {
 
   return session;
 }
-
-// ======================================================
-// GET
-// ======================================================
 
 function getMvpSession(guildId, userId) {
   if (!guildId || !userId) {
@@ -76,10 +62,6 @@ function getMvpSession(guildId, userId) {
   return session;
 }
 
-// ======================================================
-// CLEAR
-// ======================================================
-
 function clearMvpSession(guildId, userId) {
   if (!guildId || !userId) {
     return false;
@@ -87,10 +69,6 @@ function clearMvpSession(guildId, userId) {
 
   return sessions.delete(makeKey(guildId, userId));
 }
-
-// ======================================================
-// VALIDATE
-// ======================================================
 
 function validateMvpSession({ guildId, userId, eventId }) {
   const session = getMvpSession(guildId, userId);
@@ -122,10 +100,6 @@ function validateMvpSession({ guildId, userId, eventId }) {
     session,
   };
 }
-
-// ======================================================
-// EXPORTS
-// ======================================================
 
 module.exports = {
   setMvpSession,

@@ -44,9 +44,7 @@ module.exports = async function editMatchConfirm(interaction) {
     await interaction.deferUpdate();
 
     return withGuild(interaction, async ({ pool, guildId }) => {
-      // ==================================================
       // CLEANUP STARYCH PENDINGÓW
-      // ==================================================
 
       await pool.query(
         `
@@ -58,9 +56,7 @@ module.exports = async function editMatchConfirm(interaction) {
             `,
       );
 
-      // ==================================================
       // PENDING EDIT
-      // ==================================================
 
       const [[edit]] = await pool.query(
         `
@@ -86,9 +82,7 @@ module.exports = async function editMatchConfirm(interaction) {
         });
       }
 
-      // ==================================================
       // MECZ NADAL ISTNIEJE?
-      // ==================================================
 
       const [[match]] = await pool.query(
         `
@@ -126,9 +120,7 @@ module.exports = async function editMatchConfirm(interaction) {
         });
       }
 
-      // ==================================================
       // UPDATE MECZU
-      // ==================================================
 
       await pool.query(
         `
@@ -156,9 +148,7 @@ module.exports = async function editMatchConfirm(interaction) {
         ],
       );
 
-      // ==================================================
       // USUWAMY PENDING EDIT
-      // ==================================================
 
       await pool.query(
         `
@@ -169,10 +159,6 @@ module.exports = async function editMatchConfirm(interaction) {
             `,
         [editId, guildId, interaction.user.id],
       );
-
-      // ==================================================
-      // LOG
-      // ==================================================
 
       logInfo("matches", "Match edit confirmed", {
         guildId,
@@ -212,9 +198,7 @@ module.exports = async function editMatchConfirm(interaction) {
         },
       });
 
-      // ==================================================
       // SUCCESS
-      // ==================================================
 
       return interaction.editReply({
         content: buildSuccessMessage(edit),

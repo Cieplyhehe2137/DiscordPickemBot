@@ -196,10 +196,6 @@ test("brak wejscia w ogole nie wywraca liczenia", async () => {
   assert.equal(buildUserAudit({}).summary.points, 0);
 });
 
-/* ===============================
-   DOKLADNY WYNIK BO1
-   =============================== */
-
 test("BO1 niesie dokladny wynik, nie tylko kto wygral", async () => {
   // Przy jednej mapie rundy zapisuja sie na samym meczu, a nie w
   // match_map_*, wiec audyt pokazywal dla BO1 samo "1:0" - a gracz wpisal

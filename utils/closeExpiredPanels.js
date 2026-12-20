@@ -18,9 +18,7 @@ async function closeExpiredPanels(client) {
       if (!guildId) continue;
 
       await withGuild(guildId, async ({ pool }) => {
-        // =========================
         // 1️⃣ DEADLINE DRUŻYN PICK'EM
-        // =========================
         const [pickemPanels] = await pool.query(
           `
           SELECT *
@@ -100,9 +98,7 @@ async function closeExpiredPanels(client) {
           });
         }
 
-        // =========================
         // 2️⃣ DEADLINE MECZÓW / RESULTS
-        // =========================
         const [matchPanels] = await pool.query(
           `
           SELECT *

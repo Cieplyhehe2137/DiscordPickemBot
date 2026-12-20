@@ -376,7 +376,6 @@ module.exports = async function exportClassification(arg) {
       };
     }
 
-    // === MVP
     const [mvpRows] = await pool.query(
       `
       SELECT user_id, displayname, points

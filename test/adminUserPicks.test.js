@@ -157,9 +157,7 @@ async function wywolaj(uchwyt, { params, body, actorId = "999000111222333444" })
   return odpowiedz;
 }
 
-/* ============================================================
-   ODMOWY
-   ============================================================ */
+// ODMOWY
 
 test("trasa stoi pod adresem z turniejem, graczem i meczem", async () => {
   const { uchwyt } = await postaw();
@@ -317,9 +315,7 @@ test("typ admina przechodzi te same reguly co typ gracza", async () => {
   assert.deepEqual(slad.zapisy, [], "odrzucony typ nie moze trafic do bazy");
 });
 
-/* ============================================================
-   ZAPIS
-   ============================================================ */
+// ZAPIS
 
 test("zapisuje typ na konto GRACZA, nie admina", async () => {
   const { uchwyt, slad } = await postaw();
@@ -394,10 +390,6 @@ test("brak wczesniejszego typu zapisuje sie w dzienniku jako 'brak'", async () =
 
   assert.match(slad.dziennik[0].oldValue, /brak/);
 });
-
-/* ============================================================
-   PUNKTY
-   ============================================================ */
 
 test("mecz z wynikiem: punkty sa przeliczane", async () => {
   // To jest serce tej funkcji. Punkty powstaja przy wpisywaniu WYNIKU,

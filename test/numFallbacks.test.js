@@ -67,9 +67,7 @@ const SERVER_NULL = [
 
 const WEB_NULL = ["badges.js", "crowdBias.js", "headToHeadStats.js"];
 
-/* ============================================================
-   1. ZACHOWANIE
-   ============================================================ */
+// 1. ZACHOWANIE
 
 // Wejscia, dla ktorych funkcja ma oddac wartosc zapasowa. Pierwsze trzy
 // to realne odpowiedzi mysql2: NULL z bazy, brak kolumny w wierszu i puste
@@ -158,9 +156,7 @@ test("web ma ten sam wariant null co server", async () => {
   assert.equal(wWeb(null, 0), wServer(null, 0));
 });
 
-/* ============================================================
-   2. KTORY MODUL BIERZE KTORY WARIANT
-   ============================================================ */
+// 2. KTORY MODUL BIERZE KTORY WARIANT
 
 /** Nazwa wariantu importowanego przez dany plik, albo null. */
 function wariant(katalog, nazwa) {

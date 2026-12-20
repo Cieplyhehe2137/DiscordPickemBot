@@ -78,14 +78,12 @@ export function registerResultProposalRoutes(
     },
   );
 
-  // ============================================================
   // Propozycje wyników z zewnętrznego dostawcy
   //
   // Wynik NIGDY nie zapisuje się sam: synchronizacja tylko odkłada propozycje
   // do kolejki, a dopiero zatwierdzenie przez admina wpisuje wynik i przelicza
   // punkty. Automat piszący wprost do match_results rozjechałby ranking przy
   // pierwszej błędnej albo częściowej odpowiedzi API - bez śladu w interfejsie.
-  // ============================================================
 
   app.post(
     "/api/events/:slug/result-proposals/sync",

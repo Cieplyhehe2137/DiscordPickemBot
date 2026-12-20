@@ -56,9 +56,7 @@ module.exports = async function teamsRenameSubmit(interaction) {
 
     await interaction.deferReply({ ephemeral: true });
 
-    // ===============================
     // DB
-    // ===============================
     await renameTeam(guildId, teamId, newName, {
       shortName: newShort,
     });

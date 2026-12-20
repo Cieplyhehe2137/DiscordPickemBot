@@ -32,9 +32,7 @@ const mapa = (map_no, a, b) => ({
   pred_exact_b: b,
 });
 
-/* ============================================================
-   BO1
-   ============================================================ */
+// BO1
 
 test("Bo1: poprawny typ", async () => {
   const { parseMatchPredictionBody } = await import(MODUL);
@@ -118,9 +116,7 @@ test("Bo1 nie przyjmuje payloadu serii", async () => {
   assert.match(w.odpowiedz.error, /BO1 nie przyjmuje/);
 });
 
-/* ============================================================
-   BO3 / BO5
-   ============================================================ */
+// BO3 / BO5
 
 test("Bo3: poprawny typ 2:0", async () => {
   const { parseMatchPredictionBody } = await import(MODUL);
@@ -310,9 +306,7 @@ test("Bo5: wynik serii musi miec trojke", async () => {
   assert.match(w.odpowiedz.error, /BO5/);
 });
 
-/* ============================================================
-   BRZEGI
-   ============================================================ */
+// BRZEGI
 
 test("format inny niz 1, 3, 5 jest odrzucany", async () => {
   const { parseMatchPredictionBody } = await import(MODUL);

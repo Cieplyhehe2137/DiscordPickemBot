@@ -138,9 +138,7 @@ const SWISS_OK = {
   advancing: ["Falcons", "NAVI", "G2", "FaZe", "MOUZ", "Liquid"],
 };
 
-/* ============================================================
-   ODMOWY
-   ============================================================ */
+// ODMOWY
 
 test("trasa stoi pod adresem z turniejem, graczem i faza", async () => {
   const { uchwyt } = await postaw();
@@ -207,9 +205,7 @@ test("odmawia, gdy gracz jest nieznany", async () => {
   assert.equal(w.dane.code, "server.unknownUser");
 });
 
-/* ============================================================
-   REGULY FAZY
-   ============================================================ */
+// REGULY FAZY
 
 test("liczebnosc grup musi zgadzac sie z konfiguracja turnieju", async () => {
   const { uchwyt, slad } = await postaw();
@@ -335,9 +331,7 @@ test("druzyny spoza turnieju sa odrzucane", async () => {
   assert.equal(slad.sql.filter((q) => q.sql.includes("INSERT")).length, 0);
 });
 
-/* ============================================================
-   ZAPIS
-   ============================================================ */
+// ZAPIS
 
 test("swiss trafia do swojej tabeli, kolumn i etapu", async () => {
   const { uchwyt, slad } = await postaw();
@@ -427,10 +421,6 @@ test("zostawia slad w dzienniku", async () => {
   }
 });
 
-/* ============================================================
-   PUNKTY
-   ============================================================ */
-
 test("wynik fazy oglosozny: punkty przeliczone", async () => {
   const { uchwyt, slad } = await postaw({ jestWynikFazy: true });
 
@@ -484,10 +474,6 @@ test("brak wyniku fazy: nie ma czego przeliczac", async () => {
   assert.deepEqual(slad.przeliczenia, []);
 });
 
-/* ============================================================
-   MVP
-   ============================================================ */
-
 test("MVP: zapisuje glos na kandydata", async () => {
   const { uchwyt, slad } = await postaw();
 
@@ -526,9 +512,7 @@ test("MVP: kandydat musi istniec i byc aktywny w tym serwerze", async () => {
   assert.ok(pytanie.params.includes(EVENT.guild_id));
 });
 
-/* ============================================================
-   DRUZYNY, KTORE JUZ ODPADLY
-   ============================================================ */
+// DRUZYNY, KTORE JUZ ODPADLY
 
 test("lista dozwolonych druzyn OBEJMUJE nieaktywne", async (t) => {
   // Gracz typuje biezacy etap, wiec jemu wystarcza druzyny aktywne.

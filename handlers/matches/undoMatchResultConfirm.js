@@ -72,9 +72,7 @@ module.exports = async function undoMatchResultConfirm(interaction) {
       try {
         await conn.beginTransaction();
 
-        // =====================================
         // 1. PUNKTY ZA MECZ
-        // =====================================
 
         const [pointsResult] = await conn.query(
           `
@@ -86,9 +84,7 @@ module.exports = async function undoMatchResultConfirm(interaction) {
           [guildId, match.event_id, match.id],
         );
 
-        // =====================================
         // 2. OFICJALNE WYNIKI MAP
-        // =====================================
 
         const [mapsResult] = await conn.query(
           `
@@ -100,9 +96,7 @@ module.exports = async function undoMatchResultConfirm(interaction) {
           [guildId, match.event_id, match.id],
         );
 
-        // =====================================
         // 3. WYNIK SERII
-        // =====================================
 
         const [seriesResult] = await conn.query(
           `

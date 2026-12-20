@@ -236,9 +236,7 @@ module.exports = async function editMatchModal(interaction) {
 
       const hasResult = Number(match.has_result) === 1;
 
-      // =========================================
       // ROZLICZONY MECZ
-      // =========================================
 
       if (hasResult) {
         const changedTeams =
@@ -256,9 +254,7 @@ module.exports = async function editMatchModal(interaction) {
         }
       }
 
-      // =========================================
       // USUWAMY STARY PENDING EDIT USERA
-      // =========================================
 
       await pool.query(
         `
@@ -269,9 +265,7 @@ module.exports = async function editMatchModal(interaction) {
         [guildId, interaction.user.id],
       );
 
-      // =========================================
       // ZAPISUJEMY PENDING EDIT
-      // =========================================
 
       const [insertResult] = await pool.query(
         `
