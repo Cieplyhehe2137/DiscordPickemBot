@@ -320,11 +320,15 @@ export default function AdminPage() {
       return;
     }
 
+    let anulowane = false;
+
     async function loadServers() {
       try {
         setServersError("");
 
         const data = await getAdminServers();
+
+        if (anulowane) return;
 
         const lista = data.servers ?? [];
 
@@ -343,17 +347,28 @@ export default function AdminPage() {
           if (znaleziony) setSelectedServer(znaleziony);
         }
       } catch (err) {
-        setServersError(err.message || t("adminPage.serversError"));
+        if (!anulowane) {
+          setServersError(err.message || t("adminPage.serversError"));
+        }
       } finally {
-        setLoadingServers(false);
+        // Zgaszenie ładowania też jest pod flagą. `return` wyżej nie omija
+        // `finally`, a nowy przebieg efektu zdążył już ustawić ładowanie na
+        // true - spóźniony przebieg zgasiłby spinner w trakcie pobierania.
+        if (!anulowane) setLoadingServers(false);
       }
     }
 
     loadServers();
+
+    return () => {
+      anulowane = true;
+    };
   }, [authLoading, user, isAdmin, t]);
 
   useEffect(() => {
     if (!selectedServer) return;
+
+    let anulowane = false;
 
     async function loadServerEvents() {
       try {
@@ -364,6 +379,11 @@ export default function AdminPage() {
         setCreateMatchMessage(null);
 
         const data = await getAdminEvents(selectedServer.guild_id);
+
+        // Bez tego spóźniona odpowiedź poprzedniego serwera wstawiłaby jego
+        // turnieje pod nowym serwerem, a gałąź niżej odtworzyłaby z adresu
+        // wybór, który nowszy przebieg właśnie wyzerował.
+        if (anulowane) return;
 
         const lista = data.events ?? [];
 
@@ -391,18 +411,26 @@ export default function AdminPage() {
         // tylko razem z nim.
         if (sekcja) setActiveAdminSection(sekcja);
       } catch (err) {
-        setEventsError(err.message || t("adminPage.eventsError"));
-        setServerEvents([]);
+        if (!anulowane) {
+          setEventsError(err.message || t("adminPage.eventsError"));
+          setServerEvents([]);
+        }
       } finally {
-        setLoadingEvents(false);
+        if (!anulowane) setLoadingEvents(false);
       }
     }
 
     loadServerEvents();
+
+    return () => {
+      anulowane = true;
+    };
   }, [selectedServer, t]);
 
   useEffect(() => {
     if (!selectedServer) return;
+
+    let anulowane = false;
 
     async function loadAdminTeams() {
       try {
@@ -411,21 +439,31 @@ export default function AdminPage() {
 
         const data = await getAdminTeams(selectedServer.guild_id);
 
+        if (anulowane) return;
+
         setAdminTeams(data.teams ?? []);
       } catch (err) {
-        setTeamsError(err.message || t("adminPage.teams.loadError"));
+        if (!anulowane) {
+          setTeamsError(err.message || t("adminPage.teams.loadError"));
 
-        setAdminTeams([]);
+          setAdminTeams([]);
+        }
       } finally {
-        setLoadingTeams(false);
+        if (!anulowane) setLoadingTeams(false);
       }
     }
 
     loadAdminTeams();
+
+    return () => {
+      anulowane = true;
+    };
   }, [selectedServer, t]);
 
   useEffect(() => {
     if (!selectedEvent) return;
+
+    let anulowane = false;
 
     async function loadAdminMatches() {
       try {
@@ -434,17 +472,25 @@ export default function AdminPage() {
 
         const data = await getAdminMatches(selectedEvent.slug);
 
+        if (anulowane) return;
+
         setAdminMatches(data.matches ?? []);
       } catch (err) {
-        setMatchesError(err.message || t("adminPage.matches.loadError"));
+        if (!anulowane) {
+          setMatchesError(err.message || t("adminPage.matches.loadError"));
 
-        setAdminMatches([]);
+          setAdminMatches([]);
+        }
       } finally {
-        setLoadingMatches(false);
+        if (!anulowane) setLoadingMatches(false);
       }
     }
 
     loadAdminMatches();
+
+    return () => {
+      anulowane = true;
+    };
   }, [selectedEvent, t]);
 
   // Lista drużyn do formularza meczu. Ta sama trasa, z której korzysta panel
@@ -479,6 +525,8 @@ export default function AdminPage() {
   useEffect(() => {
     if (!selectedEvent) return;
 
+    let anulowane = false;
+
     async function loadEventLeaderboard() {
       try {
         setLoadingLeaderboard(true);
@@ -486,19 +534,27 @@ export default function AdminPage() {
 
         const data = await getEventLeaderboard(selectedEvent.slug);
 
+        if (anulowane) return;
+
         setEventLeaderboard(data.leaderboard ?? []);
       } catch (err) {
-        setLeaderboardError(
-          err.message || t("adminPage.leaderboard.error"),
-        );
+        if (!anulowane) {
+          setLeaderboardError(
+            err.message || t("adminPage.leaderboard.error"),
+          );
 
-        setEventLeaderboard([]);
+          setEventLeaderboard([]);
+        }
       } finally {
-        setLoadingLeaderboard(false);
+        if (!anulowane) setLoadingLeaderboard(false);
       }
     }
 
     loadEventLeaderboard();
+
+    return () => {
+      anulowane = true;
+    };
   }, [selectedEvent, t]);
 
   useEffect(() => {
@@ -510,6 +566,8 @@ export default function AdminPage() {
       return;
     }
 
+    let anulowane = false;
+
     async function loadDeadline() {
       try {
         setDeadlineMessage("");
@@ -519,6 +577,14 @@ export default function AdminPage() {
           deadlinePhase,
           deadlinePhase === "swiss" ? deadlineStage : null,
         );
+
+        // Tu flaga waży najwięcej w całym pliku. Efekt chodzi na
+        // deadlinePhase i deadlineStage - dwóch listach, po których admin
+        // klika - a handleSaveDeadline wysyła `phase` z AKTUALNEGO stanu
+        // razem z `data` z deadlineValue. Spóźniona odpowiedź poprzedniej
+        // fazy podmienia samą datę, więc zapis ustawiłby fazie widocznej
+        // na ekranie termin cudzej fazy. Bez błędu, bez śladu.
+        if (anulowane) return;
 
         if (!data.deadline) {
           setDeadlineValue("");
@@ -536,11 +602,15 @@ export default function AdminPage() {
       } catch (err) {
         console.error("ADMIN DEADLINE LOAD:", err);
 
-        setDeadlineValue("");
+        if (!anulowane) setDeadlineValue("");
       }
     }
 
     loadDeadline();
+
+    return () => {
+      anulowane = true;
+    };
   }, [selectedServer, activeAdminSection, deadlinePhase, deadlineStage]);
 
   async function handleEventStatusChange(status) {
