@@ -106,15 +106,19 @@ test("smieci i braki daja null, nie wyjatek", async () => {
 // --- okno Boostera ----------------------------------------------------------
 
 test("okno otwarte tylko dla meczu z dzisiejszej doby", async () => {
-  const { oknoBoostera, dzisiajWarszawa } = await import(MODUL);
+  const { oknoBoostera } = await import(MODUL);
 
-  // Poludnie czasu polskiego dzisiaj - ta sama doba o kazdej porze roku.
-  const dzis = dzisiajWarszawa();
-
-  const otwarte = oknoBoostera({ startIsoUtc: `${dzis}T11:00:00Z` });
+  // CHWILA PODANA WPROST, a nie wzieta z zegara. Wersja czytajaca "dzis"
+  // z systemu przechodzi zawsze - bo porownuje zegar sam ze soba - ale
+  // przestaje cokolwiek mowic o granicy doby, a przy uruchomieniu dokladnie
+  // o polnocy potrafi mignac na czerwono.
+  const otwarte = oknoBoostera({
+    startIsoUtc: "2026-12-15T14:00:00Z",
+    teraz: new Date("2026-12-15T09:00:00Z"),
+  });
 
   assert.equal(otwarte.ok, true);
-  assert.equal(otwarte.dzien, dzis);
+  assert.equal(otwarte.dzien, "2026-12-15");
   assert.equal(otwarte.powod, null);
 });
 
@@ -132,7 +136,8 @@ test("okno zamkniete: mecz z innego dnia", async () => {
   const { oknoBoostera } = await import(MODUL);
 
   const jutro = oknoBoostera({
-    startIsoUtc: new Date(Date.now() + 3 * 86400000).toISOString(),
+    startIsoUtc: "2026-12-18T14:00:00Z",
+    teraz: new Date("2026-12-15T09:00:00Z"),
   });
 
   assert.equal(jutro.ok, false);
