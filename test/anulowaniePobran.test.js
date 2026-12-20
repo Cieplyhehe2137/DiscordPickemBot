@@ -30,6 +30,15 @@
 //       z gniazda, nie z klikniecia, i nie ma spinnera. Nikt go nie widzi,
 //       wiec jego skutek - wiersze poprzedniej strony pod nowym numerem -
 //       tez nie rzuca sie w oczy,
+//   znikniecie flagi w loadPrediction (MatchPage) -> jedyne miejsce, ktore
+//       pisze do FORMULARZA, a nie do widoku. Chodzi na `match`, ktory
+//       podmienia kazde odswiezenie z gniazda, wiec spozniona odpowiedz
+//       nadpisuje albo czysci to, co gracz WLASNIE wpisuje - i zapisuje sie
+//       nie to, co wpisal,
+//   znikniecie KTOREGOKOLWIEK z czterech sprawdzen w refreshMatchPage ->
+//       ten efekt czeka cztery razy po kolei, wiec ma cztery okazje, zeby
+//       uzytkownik przeszedl na inny mecz. Jedno sprawdzenie na poczatku
+//       nie chroni trzech dalszych zapisow,
 //   znikniecie flagi w loadServerEvents -> turnieje poprzedniego serwera
 //       pod nowym, a galaz odtwarzajaca wybor z adresu przywraca turniej,
 //       ktory nowszy przebieg wlasnie wyzerowal,
@@ -58,12 +67,67 @@ const KORZEN = path.join(__dirname, "..");
 const KATALOG = path.join(KORZEN, "web", "src", "pages");
 
 // Strony sprawdzone pod katem wyscigu. Patrz "CZEGO TU NIE MA" wyzej.
-const STRONY = ["AdminPage.jsx", "LeaderboardPage.jsx", "HomePage.jsx"];
+const STRONY = [
+  "AdminPage.jsx",
+  "LeaderboardPage.jsx",
+  "HomePage.jsx",
+  "MatchPage.jsx",
+];
+
+// set* , ktore NIE sa stanem Reacta. Bez tego setTimeout w efekcie liczylby
+// sie jako nieoslaniany zapis.
+const NIE_STAN = new Set([
+  "setTimeout(",
+  "setInterval(",
+  "setAttribute(",
+  "setItem(",
+  "setProperty(",
+]);
+
+/*
+ * KOMENTARZE LECA PRZED ANALIZA.
+ *
+ * Te pliki sa gesto komentowane, a komentarze z natury WYMIENIAJA nazwy,
+ * ktorych dotycza - "czyszczenie przez resetPredictionForm()" albo
+ * "setLoading(false) w finally". Bez tego ciecia test dopasowuje zdanie
+ * zamiast kodu: raz oskarza niewinnego, a raz - gorzej - zdanie stojace
+ * PO oslonie udaje, ze oslona jest, i prawdziwy zapis przechodzi.
+ * Zlapane 2026-12-20, kiedy wlasny komentarz wywalil wlasny test.
+ */
+function bezKomentarzy(kod) {
+  const bezBlokowych = kod.replace(/\/\*[\s\S]*?\*\//g, "");
+
+  return bezBlokowych
+    .split("\n")
+    .map((linia) => {
+      let cudzyslow = null;
+
+      for (let i = 0; i < linia.length; i += 1) {
+        const z = linia[i];
+
+        if (cudzyslow) {
+          if (z === "\\") i += 1;
+          else if (z === cudzyslow) cudzyslow = null;
+          continue;
+        }
+
+        if (z === '"' || z === "'" || z === "`") {
+          cudzyslow = z;
+          continue;
+        }
+
+        if (z === "/" && linia[i + 1] === "/") return linia.slice(0, i);
+      }
+
+      return linia;
+    })
+    .join("\n");
+}
 
 function czytaj(plik) {
-  return fs
-    .readFileSync(path.join(KATALOG, plik), "utf8")
-    .replace(/\r\n/g, "\n");
+  return bezKomentarzy(
+    fs.readFileSync(path.join(KATALOG, plik), "utf8").replace(/\r\n/g, "\n"),
+  );
 }
 
 /*
@@ -158,6 +222,49 @@ function bezOslonietych(kod) {
     .join("\n");
 }
 
+/*
+ * Zapisy do stanu, ktore stoja po odpowiedzi i NIE sa osloniete.
+ *
+ * Przebieg jest liniowy, bo sprawdzenie pozycji nie wystarcza:
+ * refreshMatchPage w MatchPage czeka CZTERY razy po kolei i po kazdym
+ * oczekiwaniu uzytkownik zdazy przejsc na inny mecz. Gdyby liczyla sie sama
+ * obecnosc `if (anulowane) return;` gdzies wczesniej, trzy dalsze
+ * sprawdzenia moglyby zniknac i nikt by tego nie zauwazyl.
+ *
+ * Dlatego kazde `await` ZNOWU odslania, a kazde `if (anulowane) return;`
+ * oslania na nowo.
+ */
+function nieoslonioneZapisy(efekt) {
+  const tresc = bezOslonietych(efekt.slice(odpowiedzOd(efekt)));
+
+  const znaczniki = [
+    ...tresc.matchAll(
+      /await |\.then\(|if \(anulowane\) return;|\b(?:set|reset)[A-Z]\w*\(/g,
+    ),
+  ];
+
+  let oslonione = false;
+  const winne = [];
+
+  for (const m of znaczniki) {
+    const token = m[0];
+
+    if (token === "await " || token === ".then(") {
+      oslonione = false;
+      continue;
+    }
+
+    if (token === "if (anulowane) return;") {
+      oslonione = true;
+      continue;
+    }
+
+    if (!oslonione && !NIE_STAN.has(token)) winne.push(token);
+  }
+
+  return winne;
+}
+
 /* ============================================================
    FLAGA I SPRZATANIE - dla kazdej ze stron
    ============================================================ */
@@ -221,12 +328,7 @@ for (const plik of STRONY) {
     const winni = [];
 
     for (const efekt of efektyPobierajace(kod)) {
-      const goly = bezOslonietych(efekt.slice(odpowiedzOd(efekt)));
-      const przerwanie = goly.indexOf("if (anulowane) return;");
-
-      const nieoslonione = [...goly.matchAll(/\bset[A-Z]\w*\(/g)]
-        .filter((m) => przerwanie === -1 || m.index < przerwanie)
-        .map((m) => m[0]);
+      const nieoslonione = nieoslonioneZapisy(efekt);
 
       if (nieoslonione.length > 0) {
         winni.push(`${nazwaLoadera(efekt)}: ${nieoslonione.join(" ")}`);
@@ -364,4 +466,87 @@ test("LeaderboardPage: oba zrodla tego samego kompletu stanow sa osloniete", () 
       `${nazwaLoadera(efekt)}: brak przerwania na fladze przed zapisem wierszy`,
     );
   }
+});
+
+test("MatchPage: odswiezenie z gniazda sprawdza flage po KAZDYM z czterech zapytan", () => {
+  const kod = czytaj("MatchPage.jsx");
+
+  const efekt = efektyPobierajace(kod).find(
+    (e) => nazwaLoadera(e) === "refreshMatchPage",
+  );
+
+  assert.ok(efekt, "nie znalazlem efektu refreshMatchPage");
+
+  // Cztery zapytania po kolei, wiec cztery okazje, zeby uzytkownik przeszedl
+  // na inny mecz. Jedno sprawdzenie na poczatku nie chroni trzech dalszych
+  // zapisow - a tego nie widac, dopoki ktos nie otworzy dwoch meczow pod rzad
+  // w chwili, gdy przychodzi odswiezenie.
+  const oczekiwania = (efekt.match(/await /g) || []).length;
+  const sprawdzenia = (efekt.match(/if \(anulowane\) return;/g) || []).length;
+
+  assert.equal(
+    oczekiwania,
+    4,
+    `refreshMatchPage czeka ${oczekiwania} razy zamiast czterech - zmienil ` +
+      "sie ksztalt efektu, sprawdz, czy liczba sprawdzen nadal pasuje",
+  );
+
+  assert.equal(
+    sprawdzenia,
+    oczekiwania,
+    `${oczekiwania} oczekiwan kontra ${sprawdzenia} sprawdzen flagi`,
+  );
+});
+
+test("MatchPage: pobranie typu nie nadpisuje tego, co gracz wlasnie wpisuje", () => {
+  const kod = czytaj("MatchPage.jsx");
+
+  const efekt = efektyPobierajace(kod).find(
+    (e) => nazwaLoadera(e) === "loadPrediction",
+  );
+
+  assert.ok(efekt, "nie znalazlem efektu loadPrediction");
+
+  // Ten jeden pisze do FORMULARZA, nie do widoku, i chodzi na `match`, ktory
+  // podmienia kazde odswiezenie z gniazda. Bez oslony spozniona odpowiedz
+  // czysci albo cofa wpisany typ - i gracz zapisuje nie to, co wpisal.
+  const przerwanie = efekt.indexOf("if (anulowane) return;");
+
+  assert.ok(przerwanie !== -1, "brak przerwania na fladze po odpowiedzi");
+
+  for (const zapis of [
+    "resetPredictionForm(",
+    "setSeriesScore(",
+    "setMapScores(",
+    "setWinner(",
+    "setScoreA(",
+    "setScoreB(",
+  ]) {
+    const gdzie = efekt.indexOf(zapis);
+
+    assert.ok(gdzie !== -1, `${zapis} zniknal z loadPrediction`);
+
+    assert.ok(
+      przerwanie < gdzie,
+      `${zapis} stoi PRZED sprawdzeniem flagi - nadpisze wpisany typ`,
+    );
+  }
+});
+
+test("objete strony uzywaja JEDNEJ nazwy flagi", () => {
+  // W projekcie sa dwie odwrotne konwencje: `anulowane` (false na starcie)
+  // i `aktualne` (true na starcie). Obie dzialaja, ale dwie naraz w jednym
+  // pliku to proszenie sie o pomylke znaku przy nastepnej zmianie. Na
+  // objetych stronach obowiazuje `anulowane` - inaczej testy wyzej, ktore
+  // szukaja tej nazwy, po cichu przestalyby cokolwiek sprawdzac.
+  const zOdwrotna = STRONY.filter((plik) =>
+    /let aktualne = true;/.test(czytaj(plik)),
+  );
+
+  assert.deepEqual(
+    zOdwrotna,
+    [],
+    `odwrotna flaga 'aktualne' na objetej stronie: ${zOdwrotna.join(", ")} - ` +
+      "testy w tym pliku szukaja nazwy 'anulowane' i ja przeocza",
+  );
 });
