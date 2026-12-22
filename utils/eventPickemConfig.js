@@ -74,29 +74,183 @@ function jestFaza(phase) {
   return FAZY.includes(phase);
 }
 
-function grupyFazy(phase) {
-  return Object.keys(DOMYSLNE[phase] || {});
+// SLOTY: definicja pól wyboru przeniesiona z kodu do konfiguracji.
+//
+// PO CO. Format IEM Kraków 2027 rozstawia drużyny w playoffach według tego,
+// jak skończyły fazę grupową (zwycięzca Upper Bracket do półfinału, przegrany
+// finału UB do ćwierćfinału). Takiego formatu nie da się opisać stałą
+// DOMYSLNE, bo każdy turniej potrzebowałby wtedy własnej gałęzi w kodzie.
+// Plan całości: PLAN_DOUBLE_ELIM_BRACKET.md.
+//
+// CO SIĘ NIE ZMIENIA. Bez `slots` w konfiguracji wszystko działa dokładnie
+// jak wcześniej - sloty wyprowadzają się z DOMYSLNE, OPCJONALNE
+// i ETYKIETY_GRUP. Żaden istniejący turniej nie ma `slots`, więc ten etap
+// jest dla nich zmianą zerową i tego pilnuje test.
+//
+// NIEZMIENNIK, KTÓRY ZOSTAJE. Konfiguracja nadal nie może przemycić slotu,
+// o którym kod nic nie wie - zmienia się tylko to, co znaczy "wie".
+// Wcześniej: klucz musiał istnieć w DOMYSLNE. Teraz: slot musi być
+// ZADEKLAROWANY i przejść walidację kształtu. Deklaracja z jednym błędnym
+// slotem jest odrzucana W CAŁOŚCI, a nie po kawałku - połowicznie przyjęty
+// format byłby gorszy od odrzuconego, bo wyglądałby na działający.
+const SLOT_KLUCZ = /^[a-zA-Z][A-Za-z0-9_]*$/;
+
+function limitPoprawny(wartosc) {
+  return Number.isInteger(wartosc) && wartosc >= 0 && wartosc <= 64;
 }
 
-function czyOpcjonalna(phase, grupa) {
+function slotyDomyslne(phase) {
+  return Object.entries(DOMYSLNE[phase] || {}).map(([klucz, limit]) => ({
+    klucz,
+    etykieta: ETYKIETY_GRUP[klucz] || klucz,
+    limit,
+    opcjonalny: (OPCJONALNE[phase] || []).includes(klucz),
+  }));
+}
+
+/**
+ * Sloty zadeklarowane w konfiguracji - albo null, gdy deklaracji nie ma
+ * lub jest niepoprawna.
+ *
+ * Pola `punkty`, `wchodzi_do` i `unikalnosc` są tu tylko PRZENOSZONE dalej.
+ * Etap 1 ich nie używa; wejdą do gry przy stawkach per slot i przy rysowaniu
+ * drabinki. Typy sprawdzamy już teraz, żeby błąd wyszedł przy zapisie
+ * konfiguracji, a nie dopiero przy pierwszym liczeniu punktów.
+ */
+function slotyZKonfiguracji(zapisane) {
+  if (!zapisane || typeof zapisane !== "object") return null;
+  if (!Array.isArray(zapisane.slots) || zapisane.slots.length === 0) return null;
+
+  const widziane = new Set();
+  const wynik = [];
+
+  for (const surowy of zapisane.slots) {
+    if (!surowy || typeof surowy !== "object") return null;
+
+    const klucz = surowy.klucz;
+
+    if (typeof klucz !== "string" || !SLOT_KLUCZ.test(klucz)) return null;
+    if (widziane.has(klucz)) return null;
+    if (klucz === "slots") return null;
+
+    widziane.add(klucz);
+
+    const limit = Number(surowy.limit);
+
+    if (!limitPoprawny(limit)) return null;
+
+    if (surowy.etykieta !== undefined && typeof surowy.etykieta !== "string") {
+      return null;
+    }
+
+    if (
+      surowy.opcjonalny !== undefined &&
+      typeof surowy.opcjonalny !== "boolean"
+    ) {
+      return null;
+    }
+
+    if (surowy.punkty !== undefined && !Number.isFinite(Number(surowy.punkty))) {
+      return null;
+    }
+
+    if (
+      surowy.wchodzi_do !== undefined &&
+      surowy.wchodzi_do !== null &&
+      typeof surowy.wchodzi_do !== "string"
+    ) {
+      return null;
+    }
+
+    if (
+      surowy.unikalnosc !== undefined &&
+      surowy.unikalnosc !== null &&
+      typeof surowy.unikalnosc !== "string"
+    ) {
+      return null;
+    }
+
+    const slot = {
+      klucz,
+      etykieta: surowy.etykieta || ETYKIETY_GRUP[klucz] || klucz,
+      limit,
+      opcjonalny: surowy.opcjonalny === true,
+    };
+
+    if (surowy.punkty !== undefined) slot.punkty = Number(surowy.punkty);
+    if (surowy.wchodzi_do !== undefined) slot.wchodzi_do = surowy.wchodzi_do;
+    if (surowy.unikalnosc !== undefined) slot.unikalnosc = surowy.unikalnosc;
+
+    wynik.push(slot);
+  }
+
+  return wynik;
+}
+
+/**
+ * Sloty jednej fazy: zadeklarowane w konfiguracji albo wyprowadzone ze stałych.
+ *
+ * Gdy deklaracji nie ma, płaskie nadpisania limitu z bazy (`{advancing: 4}`)
+ * muszą wejść także TUTAJ, nie tylko do `limity`. Pierwsza wersja tego etapu
+ * tego nie robiła i dawała dwie różne odpowiedzi na to samo pytanie:
+ * `limity.advancing` równe 4, a `slot.limit` równe 6. Przeszło przez komplet
+ * testów, bo nic jeszcze tych slotów nie czyta - złapało to dopiero
+ * porównanie różnicowe ze starą implementacją.
+ */
+function slotyFazy(phase, zapisane) {
+  if (!jestFaza(phase)) return [];
+
+  const zadeklarowane = slotyZKonfiguracji(zapisane);
+
+  if (zadeklarowane) return zadeklarowane;
+
+  return slotyDomyslne(phase).map((slot) => {
+    const wartosc = Number(zapisane?.[slot.klucz]);
+
+    return limitPoprawny(wartosc) ? { ...slot, limit: wartosc } : slot;
+  });
+}
+
+function grupyFazy(phase, zapisane) {
+  return slotyFazy(phase, zapisane).map((s) => s.klucz);
+}
+
+function czyOpcjonalna(phase, grupa, sloty) {
+  if (Array.isArray(sloty)) {
+    const slot = sloty.find((s) => s.klucz === grupa);
+
+    if (slot) return slot.opcjonalny === true;
+  }
+
   return (OPCJONALNE[phase] || []).includes(grupa);
+}
+
+function etykietaSlotu(grupa, sloty) {
+  if (Array.isArray(sloty)) {
+    const slot = sloty.find((s) => s.klucz === grupa);
+
+    if (slot?.etykieta) return slot.etykieta;
+  }
+
+  return ETYKIETY_GRUP[grupa] || grupa;
 }
 
 // Limity jednej fazy: zapisane w bazie albo domyślne.
 // Nieznane/niepoprawne klucze z bazy są ignorowane - konfiguracja nie może
 // wprowadzić grupy, której dana faza nie zna.
+//
+// JEDNO ŹRÓDŁO PRAWDY. Limity są teraz POCHODNĄ slotów, a nie drugą ścieżką
+// obok nich. Pierwsza wersja tego etapu liczyła je osobno i rozjechała się
+// o płaskie nadpisania - ta sama liczba miała dwa źródła i nie dało się
+// powiedzieć, które wygrywa.
+//
+// Gdy konfiguracja DEKLARUJE sloty, limit slotu jest jedyną wartością,
+// a płaskie klucze obok deklaracji są pomijane.
 function scalLimity(phase, zapisane) {
-  const domyslne = DOMYSLNE[phase] || {};
-  const wynik = { ...domyslne };
+  const wynik = {};
 
-  if (zapisane && typeof zapisane === "object") {
-    for (const grupa of Object.keys(domyslne)) {
-      const wartosc = Number(zapisane[grupa]);
-
-      if (Number.isInteger(wartosc) && wartosc >= 0 && wartosc <= 64) {
-        wynik[grupa] = wartosc;
-      }
-    }
+  for (const slot of slotyFazy(phase, zapisane)) {
+    wynik[slot.klucz] = slot.limit;
   }
 
   return wynik;
@@ -122,7 +276,11 @@ async function getEventPickemConfig(pool, guildId, eventId) {
   const fazy = {};
 
   for (const phase of FAZY) {
-    fazy[phase] = { enabled: false, limity: { ...DOMYSLNE[phase] } };
+    fazy[phase] = {
+      enabled: false,
+      limity: { ...DOMYSLNE[phase] },
+      sloty: slotyDomyslne(phase),
+    };
   }
 
   for (const row of rows) {
@@ -142,6 +300,7 @@ async function getEventPickemConfig(pool, guildId, eventId) {
     fazy[row.phase] = {
       enabled: Number(row.enabled) === 1,
       limity: scalLimity(row.phase, zapisane),
+      sloty: slotyFazy(row.phase, zapisane),
     };
   }
 
@@ -183,17 +342,59 @@ async function getPhaseLimits(pool, guildId, eventId, phase) {
  * @param {Array<{phase:string, enabled:boolean, limity:object}>} fazy
  */
 async function setEventPickemConfig(pool, guildId, eventId, fazy) {
+  // DEKLARACJA SLOTÓW MUSI PRZEŻYĆ ZAPIS Z PANELU.
+  //
+  // Panel administracyjny (server/routes/pickemConfig.js) wysyła wyłącznie
+  // `{phase, enabled, limity}` - o slotach nie wie nic. Gdyby zapis szedł
+  // prosto z tego, co przyszło, pierwsze kliknięcie "zapisz" skasowałoby
+  // zadeklarowany format turnieju, bez błędu i bez śladu. Dlatego czytamy
+  // to, co już stoi w bazie, i przenosimy deklarację dalej, chyba że
+  // wywołujący podał własną.
+  const [istniejace] = await pool.query(
+    `SELECT phase, config FROM event_pickem_phases
+      WHERE guild_id = ? AND event_id = ?`,
+    [guildId, eventId],
+  );
+
+  const slotyWBazie = new Map();
+
+  for (const row of istniejace) {
+    let zapisane = row.config;
+
+    if (typeof zapisane === "string") {
+      try {
+        zapisane = JSON.parse(zapisane);
+      } catch {
+        zapisane = null;
+      }
+    }
+
+    const sloty = slotyZKonfiguracji(zapisane);
+
+    if (sloty) slotyWBazie.set(row.phase, sloty);
+  }
+
   const wiersze = [];
 
   for (const wpis of fazy || []) {
     if (!jestFaza(wpis?.phase)) continue;
+
+    const podane = slotyZKonfiguracji({ slots: wpis.sloty });
+    const sloty = podane || slotyWBazie.get(wpis.phase) || null;
+
+    const config = scalLimity(
+      wpis.phase,
+      sloty ? { slots: sloty } : wpis.limity,
+    );
+
+    if (sloty) config.slots = sloty;
 
     wiersze.push([
       guildId,
       eventId,
       wpis.phase,
       wpis.enabled ? 1 : 0,
-      JSON.stringify(scalLimity(wpis.phase, wpis.limity)),
+      JSON.stringify(config),
     ]);
   }
 
@@ -213,13 +414,39 @@ async function setEventPickemConfig(pool, guildId, eventId, fazy) {
 }
 
 /**
+ * Grupy do sprawdzenia w jednym typie.
+ *
+ * Źródłem są KLUCZE `limity`, nie stała DOMYSLNE. Dla sześciu dzisiejszych faz
+ * to jest ta sama lista, bo `limity` zawsze pochodzi ze `scalLimity` - wszystkie
+ * 25 miejsc w projekcie biorą je z getPhaseLimits i żadne nie składa tego
+ * obiektu ręcznie. Dzięki temu zadeklarowane sloty są sprawdzane same z siebie,
+ * bez zmiany sygnatury w 21 plikach, które wołają sprawdzTyp.
+ *
+ * Gdy `limity` nie jest obiektem (nieznana faza - getPhaseLimits oddaje wtedy
+ * null), zostaje stara droga, która dla nieznanej fazy daje pustą listę
+ * i komunikat "Nieznana faza typowania.".
+ */
+function grupyDoSprawdzenia(phase, limity) {
+  if (limity && typeof limity === "object") {
+    const klucze = Object.keys(limity).filter((k) => k !== "slots");
+
+    if (klucze.length) return klucze;
+  }
+
+  return grupyFazy(phase);
+}
+
+/**
  * Sprawdza typ gracza względem limitów fazy.
  *
  * @param {object} wybory klucz grupy -> tablica nazw drużyn
+ * @param {Array} [sloty] zadeklarowane sloty - dla etykiet i opcjonalności.
+ *   Pominięte = etykiety i opcjonalność ze stałych, czyli zachowanie sprzed
+ *   wprowadzenia slotów.
  * @returns {{ok:true}|{ok:false, blad:string}}
  */
-function sprawdzTyp(phase, limity, wybory) {
-  const grupy = grupyFazy(phase);
+function sprawdzTyp(phase, limity, wybory, sloty) {
+  const grupy = grupyDoSprawdzenia(phase, limity);
 
   if (!grupy.length) {
     return { ok: false, blad: "Nieznana faza typowania." };
@@ -230,28 +457,20 @@ function sprawdzTyp(phase, limity, wybory) {
   for (const grupa of grupy) {
     const lista = Array.isArray(wybory?.[grupa]) ? wybory[grupa] : [];
     const limit = Number(limity[grupa] ?? 0);
+    const etykieta = etykietaSlotu(grupa, sloty);
 
-    if (czyOpcjonalna(phase, grupa)) {
+    if (czyOpcjonalna(phase, grupa, sloty)) {
       if (lista.length > limit) {
-        return {
-          ok: false,
-          blad: `${ETYKIETY_GRUP[grupa] || grupa}: maksymalnie ${limit}.`,
-        };
+        return { ok: false, blad: `${etykieta}: maksymalnie ${limit}.` };
       }
     } else if (lista.length !== limit) {
-      return {
-        ok: false,
-        blad: `${ETYKIETY_GRUP[grupa] || grupa}: wybierz dokładnie ${limit}.`,
-      };
+      return { ok: false, blad: `${etykieta}: wybierz dokładnie ${limit}.` };
     }
 
     // Wewnątrz jednej grupy duplikat jest błędem zawsze - niezależnie
     // od tego, czy faza pozwala powtarzać drużyny między grupami.
     if (new Set(lista).size !== lista.length) {
-      return {
-        ok: false,
-        blad: `${ETYKIETY_GRUP[grupa] || grupa}: drużyny nie mogą się powtarzać.`,
-      };
+      return { ok: false, blad: `${etykieta}: drużyny nie mogą się powtarzać.` };
     }
 
     wszystkie.push(...lista);
@@ -278,8 +497,8 @@ function sprawdzTyp(phase, limity, wybory) {
  * więc częściowy wynik musi się zapisać - inaczej nie dałoby się prowadzić
  * turnieju na bieżąco.
  */
-function sprawdzWynik(phase, limity, wybory) {
-  const grupy = grupyFazy(phase);
+function sprawdzWynik(phase, limity, wybory, sloty) {
+  const grupy = grupyDoSprawdzenia(phase, limity);
 
   if (!grupy.length) {
     return { ok: false, blad: "Nieznana faza typowania." };
@@ -290,19 +509,14 @@ function sprawdzWynik(phase, limity, wybory) {
   for (const grupa of grupy) {
     const lista = Array.isArray(wybory?.[grupa]) ? wybory[grupa] : [];
     const limit = Number(limity[grupa] ?? 0);
+    const etykieta = etykietaSlotu(grupa, sloty);
 
     if (lista.length > limit) {
-      return {
-        ok: false,
-        blad: `${ETYKIETY_GRUP[grupa] || grupa}: maksymalnie ${limit}.`,
-      };
+      return { ok: false, blad: `${etykieta}: maksymalnie ${limit}.` };
     }
 
     if (new Set(lista).size !== lista.length) {
-      return {
-        ok: false,
-        blad: `${ETYKIETY_GRUP[grupa] || grupa}: drużyny nie mogą się powtarzać.`,
-      };
+      return { ok: false, blad: `${etykieta}: drużyny nie mogą się powtarzać.` };
     }
 
     wszystkie.push(...lista);
@@ -327,6 +541,7 @@ module.exports = {
   getEventPickemConfig,
   getPhaseLimits,
   setEventPickemConfig,
+  slotyFazy,
   sprawdzTyp,
   sprawdzWynik,
 };
