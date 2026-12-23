@@ -17,7 +17,9 @@ import { useT } from "../../i18n/useLanguage.js";
 //   three_zero           x3_0
 //   zero_three           x0_3
 //   third_place          third
-//   upper_final_a        upperFinalA
+//
+// DOUBLE ELIM JUZ SIE NIE ROZJEZDZA: audyt nazywa jej grupy kluczem slotu,
+// tak samo jak konfiguracja, wiec nie ma tam dwoch nazw do pogodzenia.
 //
 // Pierwsze są kluczami tłumaczeń etykiet, drugie jadą do serwera. Mapa
 // niżej trzyma oba, żeby nie trzeba było dokładać tłumaczeń ani zmieniać
@@ -44,11 +46,15 @@ const GRUPY = {
     { klucz: "winner", etykieta: "winner" },
     { klucz: "third", etykieta: "third_place" },
   ],
+  // TA FAZA MA JUZ JEDNO NAZEWNICTWO. Stalo tu `etykieta: "upper_final_a"`
+  // obok `klucz: "upperFinalA"`, bo audyt nazywal grupy po kolumnach,
+  // a konfiguracja po slotach. Od przejscia audytu na klucze slotow oba
+  // sa tym samym napisem i rozdzielanie ich bylo juz tylko duplikatem.
   doubleelim: [
-    { klucz: "upperFinalA", etykieta: "upper_final_a" },
-    { klucz: "lowerFinalA", etykieta: "lower_final_a" },
-    { klucz: "upperFinalB", etykieta: "upper_final_b" },
-    { klucz: "lowerFinalB", etykieta: "lower_final_b" },
+    { klucz: "upperFinalA", etykieta: "upperFinalA" },
+    { klucz: "lowerFinalA", etykieta: "lowerFinalA" },
+    { klucz: "upperFinalB", etykieta: "upperFinalB" },
+    { klucz: "lowerFinalB", etykieta: "lowerFinalB" },
   ],
 };
 
