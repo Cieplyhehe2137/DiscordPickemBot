@@ -543,6 +543,10 @@ const en = {
   "chart.empty": "The chart shows up after the first settled match.",
 
   // --- Wyniki fazy ---------------------------------------------------------
+  "bracket.entersInto": "Enters: {round}",
+  "bracket.noRound": "Phase slots",
+  "bracket.noStorage": "This slot has nowhere to store a result yet",
+
   "phaseResults.kicker": "Settled",
   "phaseResults.title": "Stage results",
   "phaseResults.noPick": "You have no prediction saved for this stage — below is just the official result.",

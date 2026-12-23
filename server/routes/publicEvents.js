@@ -19,6 +19,7 @@ export function registerPublicEventRoutes(
     isGuildMember,
     pool,
     requireGuildAdmin,
+    getPhaseSlots,
   },
 ) {
   // Gotowe archiwa trzymane w pamięci procesu - patrz lib/archiveCache.js.
@@ -360,6 +361,20 @@ export function registerPublicEventRoutes(
         }
       }
 
+      // SLOTY IDA RAZEM Z WYNIKIEM, bo drabinka musi wiedziec, ktory slot
+      // wchodzi do ktorej rundy - a tego nie da sie wyczytac z samych
+      // czterech list druzyn. Wlasny try/catch: nieudany odczyt konfiguracji
+      // ma zostawic plaski widok wyniku, a nie schowac caly oficjalny wynik.
+      let sloty = [];
+
+      try {
+        if (typeof getPhaseSlots === "function") {
+          sloty = await getPhaseSlots(pool, event.guild_id, event.id, phase);
+        }
+      } catch (err) {
+        console.error("PHASE SLOTS ERROR:", err);
+      }
+
       return res.json({
         event: { id: event.id, name: event.name, slug: event.slug },
         phase,
@@ -368,6 +383,7 @@ export function registerPublicEventRoutes(
         results,
         prediction,
         points,
+        sloty,
       });
     } catch (err) {
       console.error("PHASE RESULTS ERROR:", err);

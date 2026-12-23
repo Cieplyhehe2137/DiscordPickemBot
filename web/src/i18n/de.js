@@ -545,6 +545,10 @@ const de = {
   "chart.empty": "Das Diagramm erscheint nach dem ersten abgerechneten Spiel.",
 
   // --- Wyniki fazy ---------------------------------------------------------
+  "bracket.entersInto": "Geht in: {round}",
+  "bracket.noRound": "Phasen-Slots",
+  "bracket.noStorage": "Dieser Slot hat noch keinen Platz für ein Ergebnis",
+
   "phaseResults.kicker": "Entscheidung",
   "phaseResults.title": "Ergebnisse der Phase",
   "phaseResults.noPick": "Du hast für diese Phase keinen Tipp gespeichert — unten steht nur das offizielle Ergebnis.",
