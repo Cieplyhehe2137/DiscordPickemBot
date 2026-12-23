@@ -210,9 +210,12 @@ test("drabinka rysuje dwie rundy w kolejnosci z deklaracji", async () => {
   assert.equal(kolumny[0].trafienia, 1);
   assert.equal(kolumny[1].trafienia, 4);
 
+  // Stala tu jeszcze proba `p.zapisywalny` - slot bez wlasnej kolumny nie
+  // mial gdzie trzymac typu. Migracja 0018 dala kolumne `picks` z typem pod
+  // kluczem slotu, wiec miejsce ma kazdy slot i flaga zniknela.
   assert.ok(
-    kolumny.every((k) => k.pozycje.every((p) => p.zapisywalny)),
-    "ktorys slot nie ma gdzie trzymac typu",
+    kolumny.every((k) => k.pozycje.every((p) => !("zapisywalny" in p))),
+    "flaga zapisywalnosci wrocila, a nie ma juz slotu bez miejsca",
   );
 });
 
@@ -480,25 +483,37 @@ test("formularz rysuje sie ZE SLOTOW, a nie z czterech pol w kodzie", () => {
   }
 });
 
-test("formularz pisze do KOLUMN, nie do kluczy slotow", () => {
-  // Bez odwzorowania typ poszedlby do pola o nazwie slotu, ktorego w bazie
-  // nie ma - i przepadlby, bo trasa czyta cztery stale nazwy.
+test("formularz wysyla typ po kluczu slotu I cztery stare pola", () => {
+  // DAWNIEJ PISAL TYLKO DO KOLUMN, bo trasa czytala cztery stale nazwy
+  // i typ slotu bez kolumny by przepadl.
+  //
+  // Od migracji 0018 trasa przyjmuje `wybory` po kluczu slotu - i tylko to
+  // uniesie slot bez wlasnej kolumny. Cztery stare pola ida DALEJ, bo
+  // strona wdraza sie przed API (Cloudflare Pages z main, API recznie):
+  // przez chwile nowa strona rozmawia ze starym API, ktore zna tylko je.
   const kod = zrodlo("web", "src", "pages", "DoubleElimPickemPage.jsx");
 
   assert.match(
     kod,
-    /const kolumna = KOLUMNY_DOUBLE_ELIM\[slot\.klucz\];\s*\n\s*\n\s*if \(kolumna\) prediction\[kolumna\] =/,
-    "zapis nie przechodzi przez odwzorowanie slot -> kolumna",
+    /saveDoubleElimPickem\(slug, \{ \.\.\.prediction, wybory: doZapisu \}\)/,
+    "zadanie nie niesie obu ksztaltow naraz",
+  );
+
+  assert.match(
+    kod,
+    /for \(const \[klucz, kolumna\] of Object\.entries\(KOLUMNY_DOUBLE_ELIM\)\)/,
+    "cztery stare pola przestaly byc wysylane - stare API nie zapisze typu",
   );
 });
 
-test("przycisk zapisu pilnuje kompletu I miejsca w bazie", () => {
+test("przycisk zapisu pilnuje kompletu, bo miejsca pilnowac juz nie trzeba", () => {
   const kod = zrodlo("web", "src", "pages", "DoubleElimPickemPage.jsx");
 
-  assert.match(
-    kod,
-    /brakMiejscaNaTyp \|\|/,
-    "zapis wolno wcisnac przy slocie bez kolumny w bazie",
+  // Blokada na slot bez kolumny zniknela razem z samym problemem.
+  assert.equal(
+    /brakMiejscaNaTyp/.test(kod),
+    false,
+    "wrocila blokada na slot bez kolumny, a kazdy slot ma juz miejsce",
   );
 
   assert.match(

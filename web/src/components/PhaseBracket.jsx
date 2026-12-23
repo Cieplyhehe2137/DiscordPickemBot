@@ -36,47 +36,37 @@ function Pozycja({ pozycja }) {
         )}
       </div>
 
-      {!pozycja.zapisywalny ? (
-        // Slot zadeklarowany, ale bez miejsca w bazie. Typy fazy siedzą
-        // w czterech stałych kolumnach, więc taki slot nie ma dziś gdzie
-        // trzymać wyniku - i lepiej to napisać, niż pokazać pustą listę,
-        // która wygląda jak "jeszcze nie rozstrzygnięto".
-        <span className="ui-stat__hint">{t("bracket.noStorage")}</span>
-      ) : (
-        <>
-          <div className="ui-stack ui-stack--tight">
-            <span className="ui-stat__hint">{t("phaseResults.official")}</span>
+      <div className="ui-stack ui-stack--tight">
+        <span className="ui-stat__hint">{t("phaseResults.official")}</span>
 
-            <div className="ui-row ui-row--wrap">
-              {pozycja.poprawne.length === 0 ? (
-                <span className="ui-stat__hint">—</span>
-              ) : (
-                pozycja.poprawne.map((team) => (
-                  <span className="ui-badge ui-team ui-badge--accent" key={team}>
-                    {team}
-                  </span>
-                ))
-              )}
-            </div>
-          </div>
-
-          {pozycja.wybrane.length > 0 && (
-            <div className="ui-stack ui-stack--tight">
-              <span className="ui-stat__hint">{t("myPicks.yourPick")}</span>
-
-              <div className="ui-row ui-row--wrap">
-                {pozycja.wybrane.map(({ team, hit }) => (
-                  <span
-                    className={`ui-badge ui-team ${hit ? "ui-badge--ok" : "ui-badge--danger"}`}
-                    key={team}
-                  >
-                    {hit ? "✓" : "✕"} {team}
-                  </span>
-                ))}
-              </div>
-            </div>
+        <div className="ui-row ui-row--wrap">
+          {pozycja.poprawne.length === 0 ? (
+            <span className="ui-stat__hint">—</span>
+          ) : (
+            pozycja.poprawne.map((team) => (
+              <span className="ui-badge ui-team ui-badge--accent" key={team}>
+                {team}
+              </span>
+            ))
           )}
-        </>
+        </div>
+      </div>
+
+      {pozycja.wybrane.length > 0 && (
+        <div className="ui-stack ui-stack--tight">
+          <span className="ui-stat__hint">{t("myPicks.yourPick")}</span>
+
+          <div className="ui-row ui-row--wrap">
+            {pozycja.wybrane.map(({ team, hit }) => (
+              <span
+                className={`ui-badge ui-team ${hit ? "ui-badge--ok" : "ui-badge--danger"}`}
+                key={team}
+              >
+                {hit ? "✓" : "✕"} {team}
+              </span>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -111,8 +101,22 @@ function Kolumna({ kolumna }) {
   );
 }
 
-function PhaseBracket({ sloty, results, prediction, kolumny }) {
-  const uklad = zbudujDrabinke({ sloty, results, prediction, kolumny });
+function PhaseBracket({
+  sloty,
+  results,
+  prediction,
+  kolumny,
+  resultsSloty,
+  predictionSloty,
+}) {
+  const uklad = zbudujDrabinke({
+    sloty,
+    results,
+    prediction,
+    kolumny,
+    resultsSloty,
+    predictionSloty,
+  });
 
   // Drabinka bez jednego wyniku i bez jednego typu jest pustym rusztowaniem.
   // Lepiej jej nie pokazywać niż pokazać cztery puste ramki - wywołujący

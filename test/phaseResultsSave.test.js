@@ -17,6 +17,9 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const {
+  saveDoubleElimResults,
+} = require("../utils/doubleelimRepository");
 
 const TRASY = "../server/routes/phaseResults.js";
 
@@ -211,6 +214,10 @@ async function zarejestruj(pool) {
   registerPhaseResultRoutes(app, {
     calculateScores: async () => ({}),
     getCurrentDoubleElimResults: async () => null,
+    // PRAWDZIWY zapis, nie atrapa. Ten test sprawdza, czy drugi zapis
+    // nadpisuje wiersz zamiast dokladac - atrapa nie zapisywalaby niczego
+    // i test przechodzilby na pustej tabeli.
+    saveDoubleElimResults,
     getCurrentPlayinResults: async () => null,
     getCurrentPlayoffs: async () => null,
     getCurrentSwissResults: async () => null,
@@ -463,24 +470,33 @@ test("tabele z kluczem na pare uzywaja ON DUPLICATE KEY UPDATE", async () => {
   const fs = require("node:fs");
   const path = require("node:path");
 
-  const kod = fs.readFileSync(
-    path.join(__dirname, "..", "server", "routes", "phaseResults.js"),
-    "utf8",
-  );
+  // GDZIE SZUKAC ZAPISU. Double elim pisze przez repozytorium, nie wlasnym
+  // zapytaniem - stal tu drugi, co do znaku taki sam zapis, i przy migracji
+  // 0018 trzeba bylo poprawic oba. Reszta faz nadal pisze w trasie.
+  const zrodla = {
+    swiss_results: ["server", "routes", "phaseResults.js"],
+    playoffs_results: ["server", "routes", "phaseResults.js"],
+    doubleelim_results: ["utils", "doubleelimRepository.js"],
+  };
 
-  for (const tabela of [
-    "swiss_results",
-    "playoffs_results",
-    "doubleelim_results",
-  ]) {
-    const wstawienie = kod.slice(kod.indexOf(`INSERT INTO ${tabela}`));
+  for (const [tabela, sciezka] of Object.entries(zrodla)) {
+    const kod = fs.readFileSync(path.join(__dirname, "..", ...sciezka), "utf8");
+
+    const i = kod.indexOf(`INSERT INTO ${tabela}`);
+
+    assert.notEqual(i, -1, `${tabela}: nie znalazlem zapisu w ${sciezka.join("/")}`);
 
     assert.match(
-      wstawienie.slice(0, 1200),
+      kod.slice(i, i + 1200),
       /ON DUPLICATE KEY UPDATE/,
       `${tabela}: zapis znowu dokłada wiersz zamiast nadpisywać`,
     );
   }
+
+  const kod = fs.readFileSync(
+    path.join(__dirname, "..", "server", "routes", "phaseResults.js"),
+    "utf8",
+  );
 
   assert.doesNotMatch(
     kod,

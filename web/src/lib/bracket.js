@@ -44,16 +44,27 @@ function lista(wartosc) {
 /**
  * Jeden slot z danymi: oficjalny wynik, typ gracza i trafienia.
  *
- * `zapisywalny` mówi wprost, czy ten slot ma gdzie trzymać wynik. Typy fazy
- * siedzą w czterech stałych kolumnach, więc zadeklarowany slot o innym
- * kluczu nie ma dziś swojego miejsca w bazie - i ekran ma to pokazywać,
- * a nie udawać pustą listę.
+ * SKĄD DANE. Najpierw po KLUCZU SLOTU, a nazwy kolumn jako zapas. Zapas
+ * jest tu dlatego, że strona wdraża się przed API: przez chwilę nowa
+ * strona dostaje odpowiedź sprzed migracji 0018, bez postaci po kluczach.
+ *
+ * Stała tu jeszcze flaga `zapisywalny` - slot bez własnej kolumny nie miał
+ * gdzie trzymać wyniku i ekran o tym pisał. Migracja 0018 dała kolumnę
+ * `picks` z typem pod kluczem slotu, więc miejsce ma już każdy slot i nie
+ * ma o czym pisać.
  */
-function pozycja(slot, results, prediction, kolumny) {
+function pozycja(slot, results, prediction, kolumny, poSlotach, typPoSlotach) {
   const kolumna = kolumny?.[slot.klucz] ?? null;
 
-  const poprawne = kolumna ? lista(results?.[kolumna]) : [];
-  const wybrane = kolumna ? lista(prediction?.[kolumna]) : [];
+  const zeSlotow = (zrodlo, zapas) =>
+    zrodlo && Array.isArray(zrodlo[slot.klucz])
+      ? lista(zrodlo[slot.klucz])
+      : kolumna
+        ? lista(zapas?.[kolumna])
+        : [];
+
+  const poprawne = zeSlotow(poSlotach, results);
+  const wybrane = zeSlotow(typPoSlotach, prediction);
 
   const trafione = new Set(poprawne);
 
@@ -62,7 +73,6 @@ function pozycja(slot, results, prediction, kolumny) {
     etykieta: slot.etykieta || slot.klucz,
     limit: Number.isFinite(slot.limit) ? slot.limit : null,
     punkty: Number.isFinite(slot.punkty) ? slot.punkty : null,
-    zapisywalny: Boolean(kolumna),
     poprawne,
     wybrane: wybrane.map((team) => ({ team, hit: trafione.has(team) })),
     trafienia: wybrane.filter((team) => trafione.has(team)).length,
@@ -82,7 +92,14 @@ function pozycja(slot, results, prediction, kolumny) {
  * turniej od najdalszej rundy do najbliższej albo odwrotnie - to decyzja
  * tego, kto ją pisze, i sortowanie po nazwie by ją zniszczyło.
  */
-export function zbudujDrabinke({ sloty, results, prediction, kolumny } = {}) {
+export function zbudujDrabinke({
+  sloty,
+  results,
+  prediction,
+  kolumny,
+  resultsSloty,
+  predictionSloty,
+} = {}) {
   const listaSlotow = Array.isArray(sloty) ? sloty.filter(Boolean) : [];
 
   if (!listaSlotow.length) return [];
@@ -102,7 +119,9 @@ export function zbudujDrabinke({ sloty, results, prediction, kolumny } = {}) {
 
     wedlugPozycji
       .get(nazwa)
-      .push(pozycja(slot, results, prediction, kolumny));
+      .push(
+        pozycja(slot, results, prediction, kolumny, resultsSloty, predictionSloty),
+      );
   }
 
   return kolejnosc.map((nazwa) => {

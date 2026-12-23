@@ -7,11 +7,15 @@
 // results" read to display already-saved state, same as
 // utils/swissRepository.js / utils/playoffsRepository.js.
 
-const toArr = require("./splitCsvList");
+const {
+  POLA_ODCZYTU,
+  czytajTypy,
+  parametryZapisu,
+} = require("./doubleElimPicks");
 
 async function getCurrentDoubleElimResults(pool, guildId, eventId) {
   const [rows] = await pool.query(
-    `SELECT upper_final_a, lower_final_a, upper_final_b, lower_final_b
+    `SELECT ${POLA_ODCZYTU}
      FROM doubleelim_results
      WHERE guild_id = ?
        AND event_id = ?
@@ -21,22 +25,22 @@ async function getCurrentDoubleElimResults(pool, guildId, eventId) {
     [guildId, eventId],
   );
 
-  if (!rows.length) {
-    return {
-      upperFinalA: [],
-      lowerFinalA: [],
-      upperFinalB: [],
-      lowerFinalB: [],
-    };
-  }
-
-  const r = rows[0];
-  return {
-    upperFinalA: toArr(r.upper_final_a),
-    lowerFinalA: toArr(r.lower_final_a),
-    upperFinalB: toArr(r.upper_final_b),
-    lowerFinalB: toArr(r.lower_final_b),
+  // CZTERY KLUCZE SA ZAWSZE OBECNE, takze gdy wiersza nie ma i gdy format
+  // ich nie uzywa. Kilkanascie wywolan destrukturyzuje je wprost i zadne
+  // nie sprawdza, czy pole istnieje - brak klucza dawalby `undefined` tam,
+  // gdzie dzis stoi pusta tablica.
+  const puste = {
+    upperFinalA: [],
+    lowerFinalA: [],
+    upperFinalB: [],
+    lowerFinalB: [],
   };
+
+  if (!rows.length) return puste;
+
+  // Slot o nowym kluczu dochodzi obok tych czterech - stad rozwiniecie,
+  // a nie wypisanie pol po kolei.
+  return { ...puste, ...czytajTypy(rows[0]) };
 }
 
 // ZAPIS. Jedno miejsce dla panelu na Discordzie
@@ -51,31 +55,27 @@ async function getCurrentDoubleElimResults(pool, guildId, eventId) {
 // created_at odświeża się przy nadpisaniu, bo opisuje chwilę WPISANIA
 // obowiązującego wyniku, a nie moment, w którym admin pierwszy raz otworzył
 // formularz.
-async function saveDoubleElimResults(
-  pool,
-  { guildId, eventId, upperFinalA, lowerFinalA, upperFinalB, lowerFinalB },
-) {
+async function saveDoubleElimResults(pool, { guildId, eventId, ...reszta }) {
+  // WYBORY PO KLUCZU SLOTU. Cztery nazwane pola zostaja przyjmowane, bo tak
+  // wola to panel na Discordzie - ale format o innych slotach podaje po
+  // prostu swoje klucze i tez przechodzi.
+  const wybory = reszta.wybory || reszta;
+
   await pool.query(
     `INSERT INTO doubleelim_results
        (guild_id, event_id,
-        upper_final_a, lower_final_a, upper_final_b, lower_final_b,
+        picks, upper_final_a, lower_final_a, upper_final_b, lower_final_b,
         active, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, 1, NOW())
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1, NOW())
      ON DUPLICATE KEY UPDATE
+       picks = VALUES(picks),
        upper_final_a = VALUES(upper_final_a),
        lower_final_a = VALUES(lower_final_a),
        upper_final_b = VALUES(upper_final_b),
        lower_final_b = VALUES(lower_final_b),
        active = 1,
        created_at = NOW()`,
-    [
-      guildId,
-      eventId,
-      upperFinalA.join(", ") || null,
-      lowerFinalA.join(", ") || null,
-      upperFinalB.join(", ") || null,
-      lowerFinalB.join(", ") || null,
-    ],
+    [guildId, eventId, ...parametryZapisu(wybory)],
   );
 }
 

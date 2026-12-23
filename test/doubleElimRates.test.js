@@ -138,16 +138,56 @@ test("liczenie fazy bierze stawki TEGO turnieju, nie dzisiejsze", () => {
 test("kazdy slot liczy sie stawka SWOJEJ polowki drabinki", () => {
   // Zamiana UPPER_FINAL z LOWER_FINAL nie daje bledu - obie sa liczbami.
   // Daje inny ranking i nic wiecej.
+  //
+  // KSZTALT ZMIENILA MIGRACJA 0018. Liczenie szlo czterema wypisanymi
+  // blokami `cleanList(p.upper_final_a)`; od migracji idzie petla po
+  // slotach, bo format moze miec inne. Parowanie slotu ze stawka jego
+  // polowki przeniosło sie do tablicy domyslnych i tu jest sprawdzane.
   const pary = [...blokDoubleElim().matchAll(
-    /cleanList\(p\.(\w+)\)[\s\S]*?zasady\.DOUBLE_ELIM\.(\w+)/g,
+    /(\w+): zasady\.DOUBLE_ELIM\.(\w+),/g,
   )].map((m) => [m[1], m[2]]);
 
   assert.deepEqual(pary, [
-    ["upper_final_a", "UPPER_FINAL"],
-    ["lower_final_a", "LOWER_FINAL"],
-    ["upper_final_b", "UPPER_FINAL"],
-    ["lower_final_b", "LOWER_FINAL"],
+    ["upperFinalA", "UPPER_FINAL"],
+    ["lowerFinalA", "LOWER_FINAL"],
+    ["upperFinalB", "UPPER_FINAL"],
+    ["lowerFinalB", "LOWER_FINAL"],
   ]);
+});
+
+test("typ i wynik fazy czytane przez doubleElimPicks, nie z kolumn", () => {
+  // Gdyby liczenie dalej czytalo `p.upper_final_a` wprost, slot o nowym
+  // kluczu nie mialby skad wziac typu i liczylby sie po zero - bez bledu.
+  const blok = blokDoubleElim();
+
+  assert.match(blok, /const typ = czytajTypy\(p\);/);
+  assert.match(blok, /const wynikFazy = czytajTypy\(correct\);/);
+
+  for (const kolumna of [
+    "p.upper_final_a",
+    "p.lower_final_a",
+    "correct.upper_final_a",
+    "correct.lower_final_b",
+  ]) {
+    assert.equal(
+      blok.includes(kolumna),
+      false,
+      `liczenie dalej siega po kolumne ${kolumna}`,
+    );
+  }
+});
+
+test("slot bez stawki jest GLOSNY, a nie liczony po cichu po zero", () => {
+  // Cicho przyznane zero wyglada dokladnie tak samo, jak uczciwie
+  // nietrafiony typ - i nikt by sie nie dowiedzial, ze format ma slot,
+  // ktorego nikt nie wycenil.
+  const blok = blokDoubleElim();
+
+  assert.match(
+    blok,
+    /if \(domyslna === undefined && !Number\.isFinite\(slot\.punkty\)\) \{\s*\n\s*logWarn\(/,
+    "slot bez stawki nie jest nigdzie zglaszany",
+  );
 });
 
 test("arytmetyka obu regulaminow na tym samym typie", () => {

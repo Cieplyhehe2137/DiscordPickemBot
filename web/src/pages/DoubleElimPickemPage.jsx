@@ -49,13 +49,24 @@ function DoubleElimPickemPage() {
     }));
   }, [data]);
 
+  // Zapisany typ: najpierw po KLUCZU SLOTU, a nazwy kolumn jako zapas.
+  // Zapas jest tu po to, ze strona wdraza sie przed API - przez chwile
+  // odpowiedz nie ma jeszcze postaci po kluczach.
+  const typSlotu = (zrodlo, klucz) => {
+    const poSlotach = zrodlo?.predictionSloty || zrodlo?.wybory || null;
+
+    if (poSlotach && Array.isArray(poSlotach[klucz])) return poSlotach[klucz];
+
+    const kolumna = KOLUMNY_DOUBLE_ELIM[klucz];
+
+    return (kolumna && zrodlo?.prediction?.[kolumna]) || [];
+  };
+
   const zapisane = useMemo(() => {
     const wynik = {};
 
     for (const slot of sloty) {
-      const kolumna = KOLUMNY_DOUBLE_ELIM[slot.klucz];
-
-      wynik[slot.klucz] = (kolumna && data?.prediction?.[kolumna]) || [];
+      wynik[slot.klucz] = typSlotu(data, slot.klucz);
     }
 
     return wynik;
@@ -94,10 +105,7 @@ function DoubleElimPickemPage() {
         for (const slot of response.sloty?.length
           ? response.sloty
           : Object.keys(KOLUMNY_DOUBLE_ELIM).map((klucz) => ({ klucz }))) {
-          const kolumna = KOLUMNY_DOUBLE_ELIM[slot.klucz];
-
-          wczytane[slot.klucz] =
-            (kolumna && response.prediction?.[kolumna]) || [];
+          wczytane[slot.klucz] = typSlotu(response, slot.klucz);
         }
 
         setWybory(wczytane);
@@ -128,18 +136,23 @@ function DoubleElimPickemPage() {
       setSaving(true);
       setSaveError("");
 
-      // Typ wchodzi do kolumn, ktore slot wskazuje - nie do czterech nazw
-      // wpisanych w kod. Slot bez kolumny nie ma gdzie trafic i przycisk
-      // zapisu jest przy nim wylaczony, wiec tu takiego nie bedzie.
-      const prediction = {};
+      // DWA KSZTALTY NARAZ, celowo. `wybory` jest po kluczu slotu i tylko
+      // ono uniesie slot bez wlasnej kolumny. Cztery stare pola ida obok,
+      // bo strona wdraza sie PRZED API: przez chwile nowa strona rozmawia
+      // ze starym API, ktore zna tylko je.
+      const doZapisu = {};
 
       for (const slot of sloty) {
-        const kolumna = KOLUMNY_DOUBLE_ELIM[slot.klucz];
-
-        if (kolumna) prediction[kolumna] = wybory[slot.klucz] || [];
+        doZapisu[slot.klucz] = wybory[slot.klucz] || [];
       }
 
-      await saveDoubleElimPickem(slug, prediction);
+      const prediction = {};
+
+      for (const [klucz, kolumna] of Object.entries(KOLUMNY_DOUBLE_ELIM)) {
+        prediction[kolumna] = doZapisu[klucz] || [];
+      }
+
+      await saveDoubleElimPickem(slug, { ...prediction, wybory: doZapisu });
 
       setData((current) => ({
         ...current,
@@ -208,10 +221,10 @@ function DoubleElimPickemPage() {
     });
   };
 
-  // Slot bez kolumny w bazie nie ma gdzie trzymac typu. Konfiguracja od
-  // etapu 5 takiego nie wypusci, ale gdyby kiedys przyszedl z serwera,
-  // lepiej wylaczyc zapis niz przyjac typ, ktory przepadnie.
-  const brakMiejscaNaTyp = sloty.some((slot) => !KOLUMNY_DOUBLE_ELIM[slot.klucz]);
+  // BYLA TU BLOKADA na slot bez wlasnej kolumny - zapis byl przy nim
+  // wylaczony, zeby nie przyjac typu, ktory przepadnie. Migracja 0018 dala
+  // kolumne `picks` z typem pod kluczem slotu, wiec miejsce ma juz KAZDY
+  // slot i blokada nie ma czego pilnowac.
 
   return (
     <main className="ui-page">
@@ -273,7 +286,7 @@ function DoubleElimPickemPage() {
           teams={data?.teams}
           selected={wybory[slot.klucz] || []}
           limit={Number(slot.limit)}
-          disabled={pickingLocked || !KOLUMNY_DOUBLE_ELIM[slot.klucz]}
+          disabled={pickingLocked}
           isBlocked={blokadaSlotu(sloty, wybory, slot)}
           onToggle={toggle(slot.klucz)}
         />
@@ -289,7 +302,6 @@ function DoubleElimPickemPage() {
           authLoading ||
           !user ||
           !data?.lock?.allowed ||
-          brakMiejscaNaTyp ||
           !sloty.every((slot) => slotGotowy(slot, wybory)) ||
           !isDirty
         }

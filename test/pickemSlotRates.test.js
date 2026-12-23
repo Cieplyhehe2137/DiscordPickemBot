@@ -69,44 +69,51 @@ function atrapaPuli(wiersze = []) {
 
 // KLUCZ KONFIGURACJI MUSI PASOWAC DO KOLUMNY BAZY
 
-test("kazda kolumna pyta o stawke SWOJEGO slotu", () => {
-  // TEGO NIE SPRAWDZA doubleElimRates. Jego regex paruje kolumne ze stawka
-  // domyslna, wiec `stawkaSlotu(sloty, "lowerFinalA", zasady.DOUBLE_ELIM.UPPER_FINAL)`
-  // przy kolumnie upper_final_a przeszedlby u niego bez szemrania - a czytalby
-  // zadeklarowana stawke nie tego slotu.
-  const pary = [
-    ...blokDoubleElim().matchAll(
-      /cleanList\(p\.(\w+)\)[\s\S]*?stawkaSlotu\(sloty, "(\w+)"/g,
-    ),
-  ].map((m) => [m[1], m[2]]);
+test("typ i stawka ida z TEGO SAMEGO slotu", () => {
+  // TEGO NIE SPRAWDZA doubleElimRates. Dawniej liczenie mialo cztery
+  // wypisane bloki i dalo sie w nich pomylic kolumne ze slotem:
+  // `cleanList(p.upper_final_a)` obok `stawkaSlotu(sloty, "lowerFinalA")`
+  // czytalo zadeklarowana stawke nie tego slotu i nie dawalo bledu.
+  //
+  // Od migracji 0018 liczenie idzie PETLA po slotach, wiec rozjazd nie jest
+  // juz kwestia uwagi przy czterech kopiach - musi padac jedna nazwa
+  // zmiennej. Test pilnuje wlasnie tego: typ, wynik i stawka biora sie
+  // z `slot.klucz`, a nie z niczego wpisanego obok.
+  const blok = blokDoubleElim();
 
-  assert.deepEqual(pary, [
-    ["upper_final_a", "upperFinalA"],
-    ["lower_final_a", "lowerFinalA"],
-    ["upper_final_b", "upperFinalB"],
-    ["lower_final_b", "lowerFinalB"],
-  ]);
-});
+  assert.match(blok, /for \(const slot of sloty\) \{/, "liczenie nie idzie petla po slotach");
+  assert.match(blok, /cleanList\(wynikFazy\[slot\.klucz\]\)/);
+  assert.match(blok, /cleanList\(typ\[slot\.klucz\]\)/);
+  assert.match(blok, /stawkaSlotu\(sloty, slot\.klucz,/);
 
-test("klucze w liczeniu istnieja naprawde w slotach tej fazy", () => {
-  // Literowka w nazwie klucza nie daje bledu: `find` zwraca undefined,
-  // `Number.isFinite(undefined?.punkty)` jest falszem i liczenie po cichu
-  // wraca do stawki domyslnej. Deklaracja przestaje wtedy cokolwiek znaczyc,
-  // a wyglada na dzialajaca.
-  const klucze = [
-    ...blokDoubleElim().matchAll(/stawkaSlotu\(sloty, "(\w+)"/g),
-  ].map((m) => m[1]);
-
-  const istniejace = slotyFazy("doubleelim").map((s) => s.klucz);
-
-  assert.equal(klucze.length, 4, "zmienila sie liczba slotow w liczeniu");
-
-  for (const klucz of klucze) {
-    assert.ok(
-      istniejace.includes(klucz),
-      `klucz ${klucz} nie jest slotem fazy doubleelim (sa: ${istniejace.join(", ")})`,
+  // Zaden klucz slotu nie moze juz byc wpisany w liczeniu z reki - to
+  // wlasnie tak powstawal rozjazd.
+  for (const klucz of slotyFazy("doubleelim").map((s) => s.klucz)) {
+    assert.equal(
+      new RegExp(`stawkaSlotu\\(sloty, "${klucz}"`).test(blok),
+      false,
+      `stawka slotu ${klucz} znowu jest brana po nazwie wpisanej w kod`,
     );
   }
+});
+
+test("liczenie przechodzi po WSZYSTKICH slotach fazy, nie po czterech", () => {
+  // Gdyby petla chodzila po czterech starych kluczach zamiast po slotach,
+  // format Krakowa 2027 liczylby sie tylko w tej czesci, ktora sie w nich
+  // miesci - bez bledu.
+  const blok = blokDoubleElim();
+
+  assert.equal(
+    /for \(const slot of \[/.test(blok),
+    false,
+    "petla chodzi po liscie wpisanej w kod, a nie po slotach fazy",
+  );
+
+  assert.match(
+    blok,
+    /const sloty = await getPhaseSlots\(pool, guildId, eventId, "doubleelim"\);/,
+    "sloty nie pochodza z konfiguracji tego turnieju",
+  );
 });
 
 test("stawka domyslna nadal idzie z regulaminu TEGO turnieju", () => {
@@ -117,7 +124,7 @@ test("stawka domyslna nadal idzie z regulaminu TEGO turnieju", () => {
   const blok = blokDoubleElim();
 
   const domyslne = [
-    ...blok.matchAll(/stawkaSlotu\(sloty, "\w+", (zasady\.DOUBLE_ELIM\.\w+)\)/g),
+    ...blok.matchAll(/\w+: (zasady\.DOUBLE_ELIM\.\w+),/g),
   ].map((m) => m[1]);
 
   assert.deepEqual(domyslne, [

@@ -574,7 +574,6 @@ const ru = {
   // --- Wyniki fazy ---------------------------------------------------------
   "bracket.entersInto": "Проходит в: {round}",
   "bracket.noRound": "Слоты этапа",
-  "bracket.noStorage": "Для этого слота пока негде хранить результат",
 
   "phaseResults.kicker": "Итог",
   "phaseResults.title": "Результаты стадии",
