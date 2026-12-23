@@ -223,92 +223,167 @@ test("drabinka rysuje dwie rundy w kolejnosci z deklaracji", async () => {
 // zestawiona z serwerową: gdyby się rozjechały, formularz przepuszczałby
 // typ, który serwer odrzuca, albo blokował wybór, który serwer przyjmie.
 
-test("blokada formularza zgadza sie z sprawdzTyp, druzyna po druzynie", async () => {
+test("blokada formularza zgadza sie z sprawdzTyp w KAZDYM ukladzie grup", async () => {
   const { zajetaWTejSamejGrupie } = await import(MODUL_SLOTOW);
 
-  const druzyny = ["Spirit", "G2", "FURIA", "Astralis", "MOUZ", "Falcons", "Vitality"];
+  // Trzy uklady, bo blokada ma cztery rozne odpowiedzi i jeden uklad
+  // sprawdza tylko jedna z nich. Pierwsza wersja tego testu miala wylacznie
+  // uklad "wszystko w jednej grupie" - i przepuszczala zepsucie, ktore
+  // grupe calkiem ignoruje, bo przy jednej grupie to nie robi roznicy.
+  const uklady = [
+    {
+      nazwa: "jedna grupa",
+      slots: [
+        { klucz: "upperFinalA", limit: 1, unikalnosc: "awans" },
+        { klucz: "lowerFinalA", limit: 1, unikalnosc: "awans" },
+        { klucz: "upperFinalB", limit: 2, unikalnosc: "awans" },
+      ],
+    },
+    {
+      nazwa: "dwie rozlaczne grupy",
+      slots: [
+        { klucz: "upperFinalA", limit: 1, unikalnosc: "gora" },
+        { klucz: "lowerFinalA", limit: 1, unikalnosc: "gora" },
+        { klucz: "upperFinalB", limit: 1, unikalnosc: "dol" },
+        { klucz: "lowerFinalB", limit: 1, unikalnosc: "dol" },
+      ],
+    },
+    {
+      nazwa: "grupa obok slotu bez grupy",
+      slots: [
+        { klucz: "upperFinalA", limit: 1, unikalnosc: "awans" },
+        { klucz: "lowerFinalA", limit: 1, unikalnosc: "awans" },
+        { klucz: "upperFinalB", limit: 1, unikalnosc: null },
+      ],
+    },
+  ];
 
-  let zablokowanych = 0;
-  let sprawdzonych = 0;
+  const druzyny = ["Spirit", "G2", "FURIA", "Astralis", "MOUZ"];
 
-  // Gracz ma juz czesc typu; pytamy o kazda wolna pozycje w kazdym slocie.
-  const wybory = {
-    upperFinalA: ["Spirit"],
-    lowerFinalA: [],
-    upperFinalB: ["FURIA"],
+  // Licznik na KAZDA galaz. Test, ktory nie dotknal jakiejs galezi, niczego
+  // o niej nie mowi - a wyglada tak samo zielono.
+  const galezie = {
+    zajeta_w_tej_samej_grupie: 0,
+    zajeta_w_innej_grupie: 0,
+    juz_w_tym_slocie: 0,
+    slot_bez_grupy: 0,
   };
 
-  for (const slot of SLOTY) {
-    for (const team of druzyny) {
-      if ((wybory[slot.klucz] || []).includes(team)) continue;
+  for (const uklad of uklady) {
+    const sloty = slotyFazy("doubleelim", { slots: uklad.slots });
+    const limity = Object.fromEntries(sloty.map((s) => [s.klucz, s.limit]));
 
-      sprawdzonych++;
+    // Kilka stanow formularza, zeby pytanie padalo takze o druzyne, ktora
+    // gracz ma juz w TYM slocie.
+    const stany = [
+      Object.fromEntries(sloty.map((s) => [s.klucz, []])),
+      Object.fromEntries(
+        sloty.map((s, nr) => [s.klucz, nr === 0 ? ["Spirit"] : []]),
+      ),
+      Object.fromEntries(
+        sloty.map((s, nr) => [s.klucz, nr < 2 ? [druzyny[nr]] : []]),
+      ),
+    ];
 
-      const blokuje = zajetaWTejSamejGrupie(SLOTY, wybory, slot, team);
+    for (const wybory of stany) {
+      for (const slot of sloty) {
+        for (const team of druzyny) {
+          const front = zajetaWTejSamejGrupie(sloty, wybory, slot, team);
 
-      if (blokuje) zablokowanych++;
+          // Policz galaz, w ktora ten przypadek trafia.
+          if ((wybory[slot.klucz] || []).includes(team)) {
+            galezie.juz_w_tym_slocie++;
+          } else if (!slot.unikalnosc) {
+            galezie.slot_bez_grupy++;
+          } else if (
+            sloty.some(
+              (inny) =>
+                inny.klucz !== slot.klucz &&
+                inny.unikalnosc === slot.unikalnosc &&
+                (wybory[inny.klucz] || []).includes(team),
+            )
+          ) {
+            galezie.zajeta_w_tej_samej_grupie++;
+          } else if (
+            sloty.some(
+              (inny) =>
+                inny.klucz !== slot.klucz &&
+                inny.unikalnosc !== slot.unikalnosc &&
+                (wybory[inny.klucz] || []).includes(team),
+            )
+          ) {
+            galezie.zajeta_w_innej_grupie++;
+          }
 
-      // Co powiedzialby serwer, gdyby gracz dolozyl te druzyne i dopelnil
-      // reszte? Budujemy komplet i patrzymy, czy odpada na ROZLACZNOSCI.
-      const proba = {
-        upperFinalA: [...wybory.upperFinalA],
-        lowerFinalA: [...wybory.lowerFinalA],
-        upperFinalB: [...wybory.upperFinalB],
-      };
+          // CO POWIEDZIALBY SERWER. Budujemy komplet tak, zeby jedynym
+          // mozliwym powodem odmowy byla rozlacznosc: slot pod probe ma
+          // dokladnie tyle druzyn, ile limit, a dopelniacze sa unikalne
+          // w calej probie.
+          const proba = {};
 
-      // Slot pod probe dostaje DOKLADNIE tyle druzyn, ile wynosi limit,
-      // z `team` w srodku. Zwykle dolozenie przepelnialoby slot o limicie 1
-      // i serwer odrzucalby probe na LICZBIE, nigdy nie dochodzac do
-      // rozlacznosci - a to ja tu porownujemy.
-      proba[slot.klucz] = [...proba[slot.klucz], team].slice(-slot.limit);
+          for (const s of sloty) proba[s.klucz] = [...(wybory[s.klucz] || [])];
 
-      // Dopelniacze nie moga same tworzyc powtorki, bo wtedy test mierzylby
-      // wlasny zapas zamiast odpowiedzi na pytanie o `team`.
-      const uzyte = new Set(Object.values(proba).flat());
+          proba[slot.klucz] = [
+            ...new Set([...proba[slot.klucz], team]),
+          ].slice(-slot.limit);
 
-      const zapas = ["3DMAX", "Aurora", "B8", "FaZe", "Heroic", "Liquid"].filter(
-        (nazwa) => !uzyte.has(nazwa),
-      );
+          const zapas = [];
 
-      for (const s of SLOTY) {
-        while (proba[s.klucz].length < s.limit) proba[s.klucz].push(zapas.pop());
+          for (let n = 1; n <= 40; n++) zapas.push(`Zapas${n}`);
+
+          for (const s of sloty) {
+            while (proba[s.klucz].length < s.limit) {
+              proba[s.klucz].push(zapas.pop());
+            }
+          }
+
+          const wynik = sprawdzTyp("doubleelim", limity, proba, sloty);
+
+          const serwerOdrzuca =
+            !wynik.ok && /więcej niż jednej kategorii/.test(wynik.blad);
+
+          assert.equal(
+            front,
+            serwerOdrzuca,
+            `${uklad.nazwa}: rozjazd na ${slot.klucz} / ${team} - formularz ` +
+              `${front ? "blokuje" : "przepuszcza"}, serwer ` +
+              `${serwerOdrzuca ? "odrzuca" : "przyjmuje"}`,
+          );
+        }
       }
-
-      const wynik = sprawdzTyp("doubleelim", LIMITY, proba, SLOTY);
-
-      const serwerOdrzuca =
-        !wynik.ok && /więcej niż jednej kategorii/.test(wynik.blad);
-
-      assert.equal(
-        blokuje,
-        serwerOdrzuca,
-        `rozjazd na ${slot.klucz} / ${team}: formularz ${
-          blokuje ? "blokuje" : "przepuszcza"
-        }, serwer ${serwerOdrzuca ? "odrzuca" : "przyjmuje"}`,
-      );
     }
   }
 
-  assert.ok(sprawdzonych >= 18, `za malo przypadkow: ${sprawdzonych}`);
-  assert.ok(zablokowanych > 0, "zadna druzyna nie byla blokowana - test nic nie sprawdzil");
+  for (const [nazwa, ile] of Object.entries(galezie)) {
+    assert.ok(ile > 0, `galaz "${nazwa}" nie byla sprawdzona ani razu`);
+  }
 });
 
-test("slot BEZ grupy nie jest blokowany przez zadna druzyne", async () => {
+test("druzyna juz wybrana W TYM slocie nie jest blokowana", async () => {
+  // Inaczej nie dalo by sie jej odkliknac.
+  const { zajetaWTejSamejGrupie } = await import(MODUL_SLOTOW);
+
+  assert.equal(
+    zajetaWTejSamejGrupie(SLOTY, { upperFinalA: ["Spirit"] }, SLOTY[0], "Spirit"),
+    false,
+    "slot blokuje wlasny wybor",
+  );
+});
+
+test("rozne grupy NIE blokuja sie nawzajem", async () => {
   const { zajetaWTejSamejGrupie } = await import(MODUL_SLOTOW);
 
   const sloty = slotyFazy("doubleelim", {
     slots: [
-      { klucz: "upperFinalA", limit: 1, unikalnosc: "awans" },
-      { klucz: "lowerFinalA", limit: 1, unikalnosc: null },
+      { klucz: "upperFinalA", limit: 1, unikalnosc: "gora" },
+      { klucz: "upperFinalB", limit: 1, unikalnosc: "dol" },
     ],
   });
 
-  const wybory = { upperFinalA: ["Spirit"], lowerFinalA: [] };
-
   assert.equal(
-    zajetaWTejSamejGrupie(sloty, wybory, sloty[1], "Spirit"),
+    zajetaWTejSamejGrupie(sloty, { upperFinalA: ["Spirit"] }, sloty[1], "Spirit"),
     false,
-    "slot bez grupy zostal objety rozlacznoscia",
+    "slot z innej grupy zostal zablokowany",
   );
 });
 
@@ -341,4 +416,150 @@ test("wynik punktowy jest identyczny z wchodzi_do i bez niego", () => {
     sprawdzTyp("doubleelim", LIMITY, TYP_POPRAWNY, bez).ok,
     sprawdzTyp("doubleelim", LIMITY, TYP_POPRAWNY, SLOTY).ok,
   );
+});
+
+// PODPIĘCIE: CZY FORMAT W OGÓLE DOCHODZI NA EKRAN
+//
+// Testy na tekście źródła, jak reszta testów komponentów w tym projekcie.
+// Każde z tych zepsuć przeszło pierwszą wersję testów etapu 5 i żadne nie
+// rzuca błędu - format po prostu nie dociera i ekran wygląda jak dawniej.
+
+function zrodlo(...czesci) {
+  const fs = require("node:fs");
+  const path = require("node:path");
+
+  return fs
+    .readFileSync(path.join(__dirname, "..", ...czesci), "utf8")
+    .replace(/\r\n/g, "\n");
+}
+
+test("trasa formularza ODDAJE sloty tej fazy", () => {
+  const kod = zrodlo("server", "lib", "phaseForms.js");
+
+  assert.match(
+    kod,
+    /await getPhaseSlots\(pool, event\.guild_id, event\.id, phase\)/,
+    "trasa nie pobiera slotow tej fazy",
+  );
+
+  assert.match(kod, /^\s*sloty:$/m, "sloty nie wchodza do odpowiedzi");
+});
+
+test("formularz rysuje sie ZE SLOTOW, a nie z czterech pol w kodzie", () => {
+  const kod = zrodlo("web", "src", "pages", "DoubleElimPickemPage.jsx");
+
+  assert.match(
+    kod,
+    /const podane = Array\.isArray\(data\?\.sloty\) \? data\.sloty : \[\];/,
+    "formularz nie czyta slotow z odpowiedzi",
+  );
+
+  assert.match(kod, /\{sloty\.map\(\(slot\) => \(/, "pola nie ida ze slotow");
+
+  assert.match(
+    kod,
+    /title=\{slot\.etykieta \|\| slot\.klucz\}/,
+    "tytul pola nie idzie z etykiety slotu",
+  );
+
+  assert.match(
+    kod,
+    /limit=\{Number\(slot\.limit\)\}/,
+    "limit pola nie idzie ze slotu",
+  );
+
+  // Cztery stany wpisane w kod maja zniknac - inaczej format o trzech
+  // slotach dalej mialby czwarte pole.
+  for (const stary of [
+    "setUpperFinalA",
+    "setLowerFinalA",
+    "setUpperFinalB",
+    "setLowerFinalB",
+  ]) {
+    assert.equal(kod.includes(stary), false, `zostal stan ${stary}`);
+  }
+});
+
+test("formularz pisze do KOLUMN, nie do kluczy slotow", () => {
+  // Bez odwzorowania typ poszedlby do pola o nazwie slotu, ktorego w bazie
+  // nie ma - i przepadlby, bo trasa czyta cztery stale nazwy.
+  const kod = zrodlo("web", "src", "pages", "DoubleElimPickemPage.jsx");
+
+  assert.match(
+    kod,
+    /const kolumna = KOLUMNY_DOUBLE_ELIM\[slot\.klucz\];\s*\n\s*\n\s*if \(kolumna\) prediction\[kolumna\] =/,
+    "zapis nie przechodzi przez odwzorowanie slot -> kolumna",
+  );
+});
+
+test("przycisk zapisu pilnuje kompletu I miejsca w bazie", () => {
+  const kod = zrodlo("web", "src", "pages", "DoubleElimPickemPage.jsx");
+
+  assert.match(
+    kod,
+    /brakMiejscaNaTyp \|\|/,
+    "zapis wolno wcisnac przy slocie bez kolumny w bazie",
+  );
+
+  assert.match(
+    kod,
+    /!sloty\.every\(\(slot\) => slotGotowy\(slot, wybory\)\) \|\|/,
+    "zapis nie sprawdza, czy kazdy slot ma komplet",
+  );
+});
+
+test("blokada w formularzu idzie ze WSPOLNEJ reguly", () => {
+  // Gdyby regula wrocila do komponentu, nie dalo by sie jej zestawic
+  // z serwerowa - a to zestawienie jest jedyna ochrona przed rozjazdem.
+  const kod = zrodlo("web", "src", "pages", "DoubleElimPickemPage.jsx");
+
+  assert.match(kod, /from "\.\.\/lib\/phaseSlots\.js"/);
+  assert.match(kod, /isBlocked=\{blokadaSlotu\(sloty, wybory, slot\)\}/);
+});
+
+test("wiersz formatu ustepuje nazwie z deklaracji", () => {
+  const kod = zrodlo("web", "src", "components", "PhaseFormat.jsx");
+
+  assert.match(
+    kod,
+    /if \(etykiety\.has\(grupa\)\) return/,
+    "nazwa z deklaracji nie wygrywa z tablica",
+  );
+
+  assert.match(
+    kod,
+    /\.filter\(\(s\) => s\.zadeklarowany && s\.etykieta\)/,
+    "wiersz bierze nazwy takze ze slotow domyslnych",
+  );
+
+  // Kolejnosc tez ma isc z deklaracji - format moze ustawic sloty inaczej
+  // niz tablica GRUPY.
+  assert.match(kod, /const grupy = podane \? podane\.map\(\(s\) => s\.klucz\) : GRUPY\[faza\];/);
+});
+
+test("strony faz PODAJA sloty wierszowi formatu", () => {
+  for (const strona of [
+    "DoubleElimPickemPage.jsx",
+    "PlayinPickemPage.jsx",
+    "PlayoffsPickemPage.jsx",
+  ]) {
+    const kod = zrodlo("web", "src", "pages", strona);
+
+    assert.match(
+      kod,
+      /<PhaseFormat faza="\w+" limity=\{data\?\.limity\} sloty=\{data\?\.sloty\} \/>/,
+      `${strona} nie podaje slotow`,
+    );
+  }
+});
+
+test("slot domyslny NIE udaje zadeklarowanego", () => {
+  // Inaczej wiersz formatu pisalby "Upper Final A: 2" takze tam, gdzie dzis
+  // stoi przetlumaczone "2 druzyny awansujace".
+  for (const faza of ["stage1", "playoffs", "doubleelim"]) {
+    assert.ok(
+      slotyFazy(faza).every((s) => s.zadeklarowany === false),
+      `faza ${faza}: sloty domyslne oznaczone jako zadeklarowane`,
+    );
+  }
 });
