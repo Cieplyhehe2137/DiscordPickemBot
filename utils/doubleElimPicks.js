@@ -179,11 +179,72 @@ function parametryZapisu(wybory) {
   return ["picks", ...KOLUMNY_SQL].map((kolumna) => wartosci[kolumna]);
 }
 
+/**
+ * Typy wiersza jako lista grup z podpisami.
+ *
+ * PO CO. Odczyty rozsiane po projekcie - "Moje typy" na Discordzie, widok
+ * typów na stronie, statystyki, eksport klasyfikacji - mają każdy własną
+ * tablicę: kolumna albo klucz slotu obok podpisu. Podpisy są RÓŻNE
+ * ("Górna drabinka — A" na Discordzie, "Upper Final A" na stronie) i mają
+ * takie zostać: sprzątanie odczytów nie jest zmianą tego, co widać.
+ *
+ * Wspólne jest co innego: każdy z nich zna tylko CZTERY klucze, bo tyle
+ * było kolumn. Slot o nowym kluczu nie miałby tam skąd wziąć podpisu i po
+ * cichu by zniknął - a typ na niego już się zapisuje i już się liczy.
+ *
+ * Dlatego grupy powstają tu: najpierw te, o które pyta wołający (w jego
+ * kolejności i z jego podpisami), a za nimi każdy inny slot, który w wierszu
+ * stoi - z podpisem z deklaracji turnieju, a w jej braku z samego klucza.
+ *
+ * @param {object} row wiersz z `picks` i czterema starymi kolumnami
+ * @param {Array<{klucz: string, label: string}>} znane kolejność i podpisy
+ * @param {Array<{klucz: string, etykieta?: string}>} [sloty] z getPhaseSlots
+ * @returns {Array<{klucz: string, label: string, teams: string[]}>}
+ */
+function grupyTypow(row, znane, sloty) {
+  const typy = czytajTypy(row);
+
+  const podpisy = new Map(
+    (Array.isArray(sloty) ? sloty : [])
+      .filter((s) => s?.klucz && s.etykieta)
+      .map((s) => [s.klucz, s.etykieta]),
+  );
+
+  const lista = (Array.isArray(znane) ? znane : []).map((g) => ({
+    klucz: g.klucz,
+    label: g.label,
+    teams: typy[g.klucz] || [],
+  }));
+
+  const juzSa = new Set(lista.map((g) => g.klucz));
+
+  for (const klucz of Object.keys(typy)) {
+    if (juzSa.has(klucz)) continue;
+
+    // Stara czworka pominieta przez wolajacego to JEGO decyzja - inna
+    // kolejnosc albo swiadome pominiecie. Doklejanie jej z surowym kluczem
+    // zamiast podpisu dopisywaloby grupy, o ktore nikt nie prosil: odczyt
+    // wiersza sprzed migracji oddaje wszystkie cztery klucze, takze puste.
+    if (Object.prototype.hasOwnProperty.call(KOLUMNY_ZGODNOSCI, klucz)) {
+      continue;
+    }
+
+    lista.push({
+      klucz,
+      label: podpisy.get(klucz) || klucz,
+      teams: typy[klucz] || [],
+    });
+  }
+
+  return lista;
+}
+
 module.exports = {
   KOLUMNY_ZGODNOSCI,
   KOLUMNY_SQL,
   POLA_ODCZYTU,
   czytajTypy,
+  grupyTypow,
   wartosciZapisu,
   parametryZapisu,
 };

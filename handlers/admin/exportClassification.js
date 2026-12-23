@@ -6,6 +6,50 @@ const { withGuild } = require("../../utils/guildContext");
 const { logInfo, logError } = require("../../utils/logger");
 const { computeMapPoints } = require("../../utils/matchScoring");
 const { getMapLabel } = require("../../utils/mapLabels");
+const {
+  KOLUMNY_ZGODNOSCI,
+  POLA_ODCZYTU,
+  czytajTypy,
+} = require("../../utils/doubleElimPicks");
+
+// Nagłówki kolumn arkusza Double Elim i podpisy w bloku oficjalnym - takie,
+// jakie były. Slot spoza tej czwórki dostaje za podpis swój klucz: brzydziej,
+// ale w eksporcie JEST, a o to tu chodzi.
+const NAGLOWKI_DOUBLE = {
+  upperFinalA: "Upper A",
+  lowerFinalA: "Lower A",
+  upperFinalB: "Upper B",
+  lowerFinalB: "Lower B",
+};
+
+const PODPISY_DOUBLE = {
+  upperFinalA: "Upper Final A",
+  lowerFinalA: "Lower Final A",
+  upperFinalB: "Upper Final B",
+  lowerFinalB: "Lower Final B",
+};
+
+/**
+ * Klucze slotów do kolumn arkusza: najpierw stała czwórka w swojej
+ * kolejności, a za nią każdy inny slot, który w typach wystąpił.
+ *
+ * Czwórka stoi ZAWSZE, nawet gdy nikt jej nie obstawił - arkusz tej fazy ma
+ * dziś te cztery kolumny i ma je mieć dalej, bo inaczej eksport turnieju bez
+ * jednego typu wyglądałby inaczej niż eksport obok.
+ */
+function kluczeSlotow(typy) {
+  const stale = Object.keys(KOLUMNY_ZGODNOSCI);
+
+  const obce = new Set();
+
+  for (const typ of typy) {
+    for (const klucz of Object.keys(typ || {})) {
+      if (!stale.includes(klucz)) obce.add(klucz);
+    }
+  }
+
+  return [...stale, ...obce];
+}
 const { getOpenEventId } = require("../../utils/getOpenEventId");
 const SCORING = require("../../rules/scoring");
 const {
@@ -368,12 +412,9 @@ module.exports = async function exportClassification(arg) {
       if (!users[id]) {
         users[id] = createEmptyUser(id, row.displayname || row.username || id);
       }
-      users[id].picks.double = {
-        upper_final_a: parseList(row.upper_final_a),
-        lower_final_a: parseList(row.lower_final_a),
-        upper_final_b: parseList(row.upper_final_b),
-        lower_final_b: parseList(row.lower_final_b),
-      };
+      // Pod KLUCZEM SLOTU (migracja 0018), a nie w czterech polach o nazwach
+      // kolumn - arkusz niżej buduje kolumny z tego, co tu naprawdę stoi.
+      users[id].picks.double = czytajTypy(row);
     }
 
     const [mvpRows] = await pool.query(
@@ -905,30 +946,32 @@ module.exports = async function exportClassification(arg) {
     }
 
     // === Double Elim sheet
-    const rowsDouble = Object.entries(users)
-      .filter(([, u]) => u.picks.double)
-      .map(([id, u]) => {
-        const p = u.picks.double;
-        const ufa = parseList(p.upper_final_a).join(", ");
-        const lfa = parseList(p.lower_final_a).join(", ");
-        const ufb = parseList(p.upper_final_b).join(", ");
-        const lfb = parseList(p.lower_final_b).join(", ");
+    //
+    // KOLUMNY POWSTAJĄ Z TYPÓW, nie z czterech nazw wpisanych w kod. Stały
+    // tu cztery sklejki `p.upper_final_a` i stała lista nagłówków - slot
+    // o nowym kluczu nie miał wtedy swojej kolumny i w eksporcie przepadał,
+    // choć typ na niego się zapisuje i się liczy (migracja 0018).
+    const typyDouble = Object.entries(users).filter(([, u]) => u.picks.double);
 
-        return [
-          id,
-          u.displayname,
-          ufa || "—",
-          lfa || "—",
-          ufb || "—",
-          lfb || "—",
-          u.double || 0,
-        ];
-      })
-      .sort((a, b) => b[6] - a[6]);
+    const slotyDouble = kluczeSlotow(typyDouble.map(([, u]) => u.picks.double));
+
+    const rowsDouble = typyDouble
+      .map(([id, u]) => [
+        id,
+        u.displayname,
+        ...slotyDouble.map((klucz) => (u.picks.double[klucz] || []).join(", ") || "—"),
+        u.double || 0,
+      ])
+      .sort((a, b) => b.at(-1) - a.at(-1));
 
     addSheet(
       sheetDouble,
-      ["User ID", "Nick", "Upper A", "Lower A", "Upper B", "Lower B", "Punkty"],
+      [
+        "User ID",
+        "Nick",
+        ...slotyDouble.map((klucz) => NAGLOWKI_DOUBLE[klucz] || klucz),
+        "Punkty",
+      ],
       rowsDouble,
     );
     prettifySheet(sheetDouble);
@@ -936,7 +979,7 @@ module.exports = async function exportClassification(arg) {
     try {
       const [de] = await pool.query(
         `
-        SELECT upper_final_a, lower_final_a, upper_final_b, lower_final_b
+        SELECT ${POLA_ODCZYTU}
         FROM doubleelim_results
         WHERE guild_id = ?
           AND active = 1
@@ -948,13 +991,20 @@ module.exports = async function exportClassification(arg) {
       );
 
       if (de.length) {
+        const wynik = czytajTypy(de[0]);
+
         const col = sheetDouble.columnCount + 2;
-        putOfficialBlock(sheetDouble, col, 1, "Oficjalne — Double Elim", [
-          ["Upper Final A", joinOrDash(parseList(de[0].upper_final_a))],
-          ["Lower Final A", joinOrDash(parseList(de[0].lower_final_a))],
-          ["Upper Final B", joinOrDash(parseList(de[0].upper_final_b))],
-          ["Lower Final B", joinOrDash(parseList(de[0].lower_final_b))],
-        ]);
+
+        putOfficialBlock(
+          sheetDouble,
+          col,
+          1,
+          "Oficjalne — Double Elim",
+          kluczeSlotow([wynik]).map((klucz) => [
+            PODPISY_DOUBLE[klucz] || klucz,
+            joinOrDash(wynik[klucz] || []),
+          ]),
+        );
       }
     } catch (e) {}
 

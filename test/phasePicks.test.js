@@ -9,6 +9,78 @@ const assert = require("node:assert/strict");
 
 const MODUL = "../server/lib/phasePicks.js";
 
+test("DOUBLE ELIM: cztery grupy w ustalonej kolejnosci", async () => {
+  // Kolejnosc idzie z PHASE_GROUPS, nie z tego, w jakiej kolejnosci typy
+  // przyszly z bazy. Inna kolejnosc nie daje bledu - audyt po prostu
+  // pokazuje sloty nie tam, gdzie administrator ich szuka.
+  const { buildPhasePicks } = await import(MODUL);
+
+  const { phases } = buildPhasePicks({
+    picks: [
+      { phase: "doubleelim", stage: null, kind: "lowerFinalB", teams: '["MOUZ"]' },
+      { phase: "doubleelim", stage: null, kind: "upperFinalA", teams: '["Spirit"]' },
+      { phase: "doubleelim", stage: null, kind: "upperFinalB", teams: '["Aurora"]' },
+      { phase: "doubleelim", stage: null, kind: "lowerFinalA", teams: '["FURIA"]' },
+    ],
+  });
+
+  assert.deepEqual(
+    phases[0].groups.map((g) => g.kind),
+    ["upperFinalA", "lowerFinalA", "upperFinalB", "lowerFinalB"],
+  );
+});
+
+test("GRUPA SPOZA TABLICY dopisuje sie na koncu, a nie znika", async () => {
+  // To jest powod zmiany w PHASE_GROUPS. Tablica mowi o KOLEJNOSCI, nie
+  // o tym, co istnieje: faza o slotach z deklaracji turnieju moze przyniesc
+  // grupe, ktorej nikt tam nie wypisal. Przemilczenie jej jest tu najgorsze
+  // z mozliwych - audyt odpowiada na pytanie "czy on to w ogole obstawil".
+  const { buildPhasePicks } = await import(MODUL);
+
+  const { phases } = buildPhasePicks({
+    picks: [
+      { phase: "doubleelim", stage: null, kind: "upperFinalA", teams: '["Spirit"]' },
+      { phase: "doubleelim", stage: null, kind: "lb_advancing", teams: '["MOUZ","B8"]' },
+    ],
+    results: [
+      { phase: "doubleelim", stage: null, kind: "lb_advancing", teams: '["MOUZ"]' },
+    ],
+  });
+
+  const kinds = phases[0].groups.map((g) => g.kind);
+
+  assert.ok(kinds.includes("lb_advancing"), "grupa spoza tablicy znikla z audytu");
+  assert.equal(kinds.at(-1), "lb_advancing", "grupa spoza tablicy ma isc na koniec");
+
+  const nowa = phases[0].groups.at(-1);
+
+  assert.deepEqual(nowa.answer, ["MOUZ"]);
+  assert.deepEqual(nowa.picked, [
+    { name: "MOUZ", hit: true },
+    { name: "B8", hit: false },
+  ]);
+});
+
+test("GRUPA SPOZA TABLICY tylko w WYNIKU tez sie pokazuje", async () => {
+  // Faza, w ktorej gracz nie wpisal nic, jest odpowiedzia na pytanie audytu -
+  // tak samo grupa, ktora ma wynik, a nie ma typu.
+  const { buildPhasePicks } = await import(MODUL);
+
+  const { phases } = buildPhasePicks({
+    picks: [
+      { phase: "doubleelim", stage: null, kind: "upperFinalA", teams: '["Spirit"]' },
+    ],
+    results: [
+      { phase: "doubleelim", stage: null, kind: "lb_advancing", teams: '["MOUZ"]' },
+    ],
+  });
+
+  assert.ok(
+    phases[0].groups.some((g) => g.kind === "lb_advancing"),
+    "grupa z wynikiem bez typu znikla",
+  );
+});
+
 test("sklada typ i oficjalna odpowiedz w jedna grupe", async () => {
   const { buildPhasePicks } = await import(MODUL);
 

@@ -1,4 +1,14 @@
 import { normalizeTeamName } from "./teamLogos.js";
+import { POLA_ODCZYTU, czytajTypy, grupyTypow } from "./doubleElimPicks.js";
+
+// Kolejność i podpisy grup tej fazy - takie, jakie były, zanim typ przeniósł
+// się pod klucz slotu.
+//
+// PODPIS SLOTU SPOZA TEJ CZWÓRKI brałby się z deklaracji turnieju, ale ten
+// moduł konfiguracji nie dostaje (do profilu gracza nie jest wstrzykiwana),
+// więc taki slot dostanie za podpis swój klucz. Widać go - a o to tu chodzi -
+// tylko nagłówek jest brzydszy. Wstrzyknięcie konfiguracji przez dwa ogniwa
+// dla samego nagłówka slotu, którego nikt jeszcze nie ma, nie opłaca się.
 
 // Typy drużyn gracza w fazach turnieju: 3-0, 0-3, awans, playoffy.
 //
@@ -44,6 +54,14 @@ const ETYKIETY = {
   lower_final_b: "Lower Final B",
 };
 
+// Grupy double elim: klucz slotu + podpis, w dotychczasowej kolejności.
+const GRUPY_DOUBLE_ELIM = [
+  { klucz: "upperFinalA", label: ETYKIETY.upper_final_a },
+  { klucz: "lowerFinalA", label: ETYKIETY.lower_final_a },
+  { klucz: "upperFinalB", label: ETYKIETY.upper_final_b },
+  { klucz: "lowerFinalB", label: ETYKIETY.lower_final_b },
+];
+
 // Wpisy, które są zapisem BRAKU danych, a nie nazwą drużyny. W bazie siedzi
 // na przykład correct_third_place_winner = "—" dla turnieju, który nie miał
 // meczu o trzecie miejsce; bez tego myślnik trafiłby na ekran jako drużyna.
@@ -56,6 +74,18 @@ const PUSTE = /^[\s\-–—_.]*$/;
  * liczyły się identycznie jak punkty. Dane bywają zapisane jako CSV albo jako
  * tablica JSON - zależnie od tego, która wersja bota je zapisała.
  */
+/**
+ * Ta sama odsiewka co w splitTeamList, ale na gotowej liście nazw.
+ *
+ * `czytajTypy` oddaje już tablice, więc nie ma czego dzielić - zostaje samo
+ * wyrzucenie myślników i pustych wpisów.
+ */
+function oczyscListe(lista) {
+  return (Array.isArray(lista) ? lista : [])
+    .map((item) => String(item).trim())
+    .filter((item) => !PUSTE.test(item));
+}
+
 export function splitTeamList(value) {
   if (!value) return [];
 
@@ -85,8 +115,25 @@ export function splitTeamList(value) {
  * pod spodem wygląda jak awaria, a nie jak informacja, że ktoś tego nie
  * obstawiał.
  */
-export function buildGroups(kind, prediction, result) {
+export function buildGroups(kind, prediction, result, sloty) {
   if (!prediction) return [];
+
+  // DOUBLE ELIM IDZIE PO KLUCZU SLOTU, nie po nazwach kolumn (migracja 0018).
+  // Stała niżej lista czterech par `prediction.upper_final_a` i tak dalej -
+  // slot o nowym kluczu nie miał tam swojej pary i po cichu znikał z widoku,
+  // mimo że typ na niego się zapisuje i się liczy.
+  if (kind === "doubleelim") {
+    const wyniki = czytajTypy(result);
+
+    return grupyTypow(prediction, GRUPY_DOUBLE_ELIM, sloty)
+      .map((grupa) => ({
+        key: grupa.klucz,
+        label: grupa.label,
+        picked: oczyscListe(grupa.teams),
+        correct: oczyscListe(wyniki[grupa.klucz]),
+      }))
+      .filter((grupa) => grupa.picked.length > 0);
+  }
 
   const pary = {
     swiss: [
@@ -104,12 +151,6 @@ export function buildGroups(kind, prediction, result) {
         prediction.third_place_winner,
         result?.correct_third_place_winner,
       ],
-    ],
-    doubleelim: [
-      ["upper_final_a", prediction.upper_final_a, result?.upper_final_a],
-      ["lower_final_a", prediction.lower_final_a, result?.lower_final_a],
-      ["upper_final_b", prediction.upper_final_b, result?.upper_final_b],
-      ["lower_final_b", prediction.lower_final_b, result?.lower_final_b],
     ],
   };
 
@@ -177,10 +218,10 @@ const ZAPYTANIA = {
   },
 
   doubleelim: {
-    prediction: `SELECT upper_final_a, lower_final_a, upper_final_b, lower_final_b
+    prediction: `SELECT ${POLA_ODCZYTU}
                    FROM doubleelim_predictions
                   WHERE guild_id = ? AND event_id = ? AND user_id = ? LIMIT 1`,
-    result: `SELECT upper_final_a, lower_final_a, upper_final_b, lower_final_b
+    result: `SELECT ${POLA_ODCZYTU}
                FROM doubleelim_results
               WHERE guild_id = ? AND event_id = ? 
               ORDER BY active DESC, id DESC LIMIT 1`,

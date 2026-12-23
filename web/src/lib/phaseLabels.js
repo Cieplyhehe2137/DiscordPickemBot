@@ -103,6 +103,16 @@ const KLUCZE_GRUP = {
  * polskiego odpowiednika, którego ktokolwiek by użył.
  */
 const NAZWY_STALE = {
+  // Po kluczu slotu - tak nazywa grupy API od migracji 0018.
+  upperFinalA: "Upper Final A",
+  lowerFinalA: "Lower Final A",
+  upperFinalB: "Upper Final B",
+  lowerFinalB: "Lower Final B",
+
+  // Po nazwie kolumny - tak nazywało je API przed migracją. ZOSTAJĄ, bo
+  // strona wdraża się PRZED API (Cloudflare Pages z main, API ręcznie):
+  // przez chwilę nowa strona dostaje stare nazwy i bez tych czterech linii
+  // pokazałaby w panelu „upper_final_a" zamiast „Upper Final A".
   upper_final_a: "Upper Final A",
   lower_final_a: "Lower Final A",
   upper_final_b: "Upper Final B",

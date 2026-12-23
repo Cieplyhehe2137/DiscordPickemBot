@@ -50,12 +50,9 @@ import { PHASE_ORDER } from "./phasePoints.js";
 const PHASE_GROUPS = {
   playin: ["teams"],
   swiss: ["three_zero", "zero_three", "advancing"],
-  doubleelim: [
-    "upper_final_a",
-    "lower_final_a",
-    "upper_final_b",
-    "lower_final_b",
-  ],
+  // Double elim trzyma typ pod KLUCZEM SLOTU (migracja 0018), nie
+  // w kolumnie na slot - stad inny kształt nazw niż w pozostałych fazach.
+  doubleelim: ["upperFinalA", "lowerFinalA", "upperFinalB", "lowerFinalB"],
   playoffs: ["semifinalists", "finalists", "winner", "third_place"],
   mvp: ["mvp"],
 };
@@ -160,7 +157,16 @@ export function buildPhasePicks({ picks = [], results = [], scores = [] } = {}) 
   );
 
   const phases = uporzadkowane.map((s) => {
-    const groups = PHASE_GROUPS[s.phase]
+    // GRUPA SPOZA TABLICY DOPISUJE SIĘ NA KOŃCU. Tablica wyżej mówi
+    // o kolejności, a nie o tym, co istnieje: faza o slotach z deklaracji
+    // turnieju może przynieść grupę, której nikt tu nie wypisał, i audyt
+    // ma ją pokazać, a nie przemilczeć. Przemilczenie jest tu najgorsze
+    // z możliwych - audyt odpowiada na pytanie „czy on to obstawił".
+    const obce = [...s.typy.keys(), ...s.odpowiedzi.keys()].filter(
+      (kind) => !PHASE_GROUPS[s.phase].includes(kind),
+    );
+
+    const groups = [...PHASE_GROUPS[s.phase], ...new Set(obce)]
       .filter((kind) => s.typy.has(kind) || s.odpowiedzi.has(kind))
       .map((kind) => {
         const odpowiedz = s.odpowiedzi.get(kind) ?? [];

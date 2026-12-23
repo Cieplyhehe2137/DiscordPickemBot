@@ -15,6 +15,8 @@
 // dlatego wolno je wstawić w zapytanie.
 
 const { parseTeamList } = require("./teamList");
+const { POLA_ODCZYTU, czytajTypy, grupyTypow } = require("./doubleElimPicks");
+const { getPhaseSlots } = require("./eventPickemConfig");
 
 const PHASE_PICK_SOURCES = {
   SWISS_STAGE1: {
@@ -64,14 +66,47 @@ const PHASE_PICK_SOURCES = {
 
   DOUBLEELIM: {
     table: "doubleelim_predictions",
+
+    // TA FAZA TRZYMA TYP POD KLUCZEM SLOTU (migracja 0018), nie w kolumnie
+    // na slot. Grupy są więc wypisane kluczami, a odczyt idzie przez
+    // utils/doubleElimPicks.js - dzięki temu widać też slot, którego ta
+    // tablica nie zna. Podpisy i kolejność zostają takie, jak były.
+    sloty: "doubleelim",
     groups: [
-      { column: "upper_final_a", label: "Górna drabinka — A" },
-      { column: "upper_final_b", label: "Górna drabinka — B" },
-      { column: "lower_final_a", label: "Dolna drabinka — A" },
-      { column: "lower_final_b", label: "Dolna drabinka — B" },
+      { klucz: "upperFinalA", label: "Górna drabinka — A" },
+      { klucz: "upperFinalB", label: "Górna drabinka — B" },
+      { klucz: "lowerFinalA", label: "Dolna drabinka — A" },
+      { klucz: "lowerFinalB", label: "Dolna drabinka — B" },
     ],
   },
 };
+
+/**
+ * Grupy fazy, która trzyma typ pod kluczem slotu.
+ *
+ * Deklaracja turnieju jest dociągana TYLKO wtedy, gdy w wierszu stoi slot
+ * spoza tablicy wyżej - czyli dziś nigdy. Inaczej każde otwarcie "Moich
+ * typów" płaciłoby zapytaniem za podpis, którego nie ma komu użyć.
+ */
+async function grupyFazySlotow(pool, source, row, { guildId, eventId }) {
+  const znane = source.groups.map((g) => ({ klucz: g.klucz, label: g.label }));
+
+  const zadeklarowane = new Set(znane.map((g) => g.klucz));
+
+  const obce = Object.keys(czytajTypy(row)).some((k) => !zadeklarowane.has(k));
+
+  const sloty = obce
+    ? await getPhaseSlots(pool, guildId, eventId, source.sloty)
+    : null;
+
+  // Ksztalt grupy zostaje `{ label, teams }` - taki sam, jak w pozostalych
+  // fazach i taki, jaki opisuje naglowek. grupyTypow dodaje jeszcze `klucz`,
+  // ktory tu nie ma zastosowania: embed sklada sie z podpisu i nazw.
+  return grupyTypow(row, znane, sloty).map(({ label, teams }) => ({
+    label,
+    teams,
+  }));
+}
 
 /**
  * Konfiguracja typów drużyn dla fazy, albo null gdy faza ich nie ma.
@@ -97,7 +132,7 @@ async function loadUserPhasePicks(pool, { guildId, eventId, userId, phaseKey }) 
 
   if (!source) return null;
 
-  const columns = source.groups.map((g) => g.column);
+  const columns = source.sloty ? null : source.groups.map((g) => g.column);
 
   const warunekEtapu = source.stage ? " AND stage = ?" : "";
 
@@ -110,7 +145,7 @@ async function loadUserPhasePicks(pool, { guildId, eventId, userId, phaseKey }) 
   try {
     [rows] = await pool.query(
       `
-      SELECT ${columns.map((c) => `\`${c}\``).join(", ")}
+      SELECT ${columns ? columns.map((c) => `\`${c}\``).join(", ") : POLA_ODCZYTU}
       FROM \`${source.table}\`
       WHERE guild_id = ?
         AND event_id = ?
@@ -129,9 +164,14 @@ async function loadUserPhasePicks(pool, { guildId, eventId, userId, phaseKey }) 
 
   if (!row) return null;
 
-  const groups = source.groups
-    .map((g) => ({ label: g.label, teams: parseTeamList(row[g.column]) }))
-    .filter((g) => g.teams.length > 0);
+  const groups = (
+    source.sloty
+      ? await grupyFazySlotow(pool, source, row, { guildId, eventId })
+      : source.groups.map((g) => ({
+          label: g.label,
+          teams: parseTeamList(row[g.column]),
+        }))
+  ).filter((g) => g.teams.length > 0);
 
   if (!groups.length) return null;
 
