@@ -46,14 +46,38 @@ const OPCJONALNE = { playoffs: ["third"] };
 // odrzucałaby tam każdy poprawny typ. Same zależności drabinki (winner
 // należy do finalists itd.) sprawdza endpoint Playoffs, bo to reguła
 // formatu, a nie kwestia liczby drużyn.
-const UNIKALNE_MIEDZY_GRUPAMI = {
-  stage1: true,
-  stage2: true,
-  stage3: true,
-  playin: true,
-  playoffs: false,
-  doubleelim: true,
+//
+// DLACZEGO TO JEST NAZWA GRUPY, A NIE "TAK/NIE" (etap 2 z PLAN_DOUBLE_ELIM_BRACKET.md)
+//
+// Obie powyższe reguły są poprawne i obie są potrzebne. Problem w tym, że
+// były przypisane do CAŁEJ FAZY, więc faza musiała wybrać jedną. Format
+// IEM Kraków 2027 potrzebuje obu naraz: pozycje wejścia do playoffów są
+// rozłączne (jedna drużyna nie wchodzi dwiema drogami), ale dalsze rundy
+// nadal są hierarchią (finalista MUSI być półfinalistą). Dopóki unikalność
+// jest booleanem per faza, takiego formatu nie da się opisać - niezależnie
+// od tego, ile slotów dołożymy.
+//
+// Dlatego unikalność jest teraz NAZWĄ GRUPY na slocie: sloty o tej samej
+// nazwie muszą być wzajemnie rozłączne, a slot bez nazwy nie podlega
+// żadnemu ograniczeniu. Jedna faza może mieć kilka takich grup obok siebie.
+//
+// Poniższa tabela to już tylko DOMYŚLNA nazwa grupy dla fazy bez własnej
+// deklaracji i odwzorowuje dokładnie dawne booleany: jedna wspólna grupa
+// tam, gdzie było `true`, brak grupy tam, gdzie było `false`.
+const WSPOLNA = "wszystkie";
+
+const DOMYSLNA_UNIKALNOSC = {
+  stage1: WSPOLNA,
+  stage2: WSPOLNA,
+  stage3: WSPOLNA,
+  playin: WSPOLNA,
+  playoffs: null,
+  doubleelim: WSPOLNA,
 };
+
+function domyslnaUnikalnosc(phase) {
+  return DOMYSLNA_UNIKALNOSC[phase] ?? null;
+}
 
 const ETYKIETY_GRUP = {
   x3_0: "Drużyny 3-0",
@@ -105,6 +129,7 @@ function slotyDomyslne(phase) {
     etykieta: ETYKIETY_GRUP[klucz] || klucz,
     limit,
     opcjonalny: (OPCJONALNE[phase] || []).includes(klucz),
+    unikalnosc: domyslnaUnikalnosc(phase),
   }));
 }
 
@@ -117,7 +142,7 @@ function slotyDomyslne(phase) {
  * drabinki. Typy sprawdzamy już teraz, żeby błąd wyszedł przy zapisie
  * konfiguracji, a nie dopiero przy pierwszym liczeniu punktów.
  */
-function slotyZKonfiguracji(zapisane) {
+function slotyZKonfiguracji(zapisane, phase) {
   if (!zapisane || typeof zapisane !== "object") return null;
   if (!Array.isArray(zapisane.slots) || zapisane.slots.length === 0) return null;
 
@@ -162,10 +187,13 @@ function slotyZKonfiguracji(zapisane) {
       return null;
     }
 
+    // Pusty napis odrzucamy razem ze złym typem. `unikalnosc: ""` wyglądałoby
+    // na ustawione, a działało jak brak grupy - czyli cicho zdejmowałoby
+    // kontrolę rozłączności. Brak grupy trzeba napisać wprost jako null.
     if (
       surowy.unikalnosc !== undefined &&
       surowy.unikalnosc !== null &&
-      typeof surowy.unikalnosc !== "string"
+      (typeof surowy.unikalnosc !== "string" || surowy.unikalnosc === "")
     ) {
       return null;
     }
@@ -175,11 +203,19 @@ function slotyZKonfiguracji(zapisane) {
       etykieta: surowy.etykieta || ETYKIETY_GRUP[klucz] || klucz,
       limit,
       opcjonalny: surowy.opcjonalny === true,
+
+      // POMINIĘTA UNIKALNOŚĆ DZIEDZICZY PO FAZIE, nie znaczy "bez grupy".
+      // Gdyby brak klucza znaczył brak ograniczenia, literówka w deklaracji
+      // po cichu zdejmowałaby kontrolę rozłączności i wszystko nadal by się
+      // zapisywało. Zdjęcie jej trzeba napisać wprost jako `unikalnosc: null`.
+      unikalnosc:
+        surowy.unikalnosc !== undefined
+          ? surowy.unikalnosc
+          : domyslnaUnikalnosc(phase),
     };
 
     if (surowy.punkty !== undefined) slot.punkty = Number(surowy.punkty);
     if (surowy.wchodzi_do !== undefined) slot.wchodzi_do = surowy.wchodzi_do;
-    if (surowy.unikalnosc !== undefined) slot.unikalnosc = surowy.unikalnosc;
 
     wynik.push(slot);
   }
@@ -200,7 +236,7 @@ function slotyZKonfiguracji(zapisane) {
 function slotyFazy(phase, zapisane) {
   if (!jestFaza(phase)) return [];
 
-  const zadeklarowane = slotyZKonfiguracji(zapisane);
+  const zadeklarowane = slotyZKonfiguracji(zapisane, phase);
 
   if (zadeklarowane) return zadeklarowane;
 
@@ -369,7 +405,7 @@ async function setEventPickemConfig(pool, guildId, eventId, fazy) {
       }
     }
 
-    const sloty = slotyZKonfiguracji(zapisane);
+    const sloty = slotyZKonfiguracji(zapisane, row.phase);
 
     if (sloty) slotyWBazie.set(row.phase, sloty);
   }
@@ -379,7 +415,7 @@ async function setEventPickemConfig(pool, guildId, eventId, fazy) {
   for (const wpis of fazy || []) {
     if (!jestFaza(wpis?.phase)) continue;
 
-    const podane = slotyZKonfiguracji({ slots: wpis.sloty });
+    const podane = slotyZKonfiguracji({ slots: wpis.sloty }, wpis.phase);
     const sloty = podane || slotyWBazie.get(wpis.phase) || null;
 
     const config = scalLimity(
@@ -426,6 +462,62 @@ async function setEventPickemConfig(pool, guildId, eventId, fazy) {
  * null), zostaje stara droga, która dla nieznanej fazy daje pustą listę
  * i komunikat "Nieznana faza typowania.".
  */
+/**
+ * Sloty odpowiadające grupom, które faktycznie sprawdzamy.
+ *
+ * DLACZEGO NIE PO PROSTU `slotyFazy(phase)`. Zestaw grup pochodzi z kluczy
+ * `limity`, a te mogą opisywać format zadeklarowany w konfiguracji. Gdyby
+ * unikalność brać z domyślnych slotów fazy, ich klucze nie pasowałyby do
+ * sprawdzanych grup, nic by się nie zebrało i kontrola rozłączności
+ * zniknęłaby po cichu - dokładnie ten rodzaj błędu, który przechodzi przez
+ * testy, bo wszystko nadal "działa".
+ *
+ * Dlatego KAŻDA sprawdzana grupa dostaje tu swoją unikalność: zadeklarowaną,
+ * gdy wywołujący podał sloty, a w przeciwnym razie domyślną dla fazy. Nigdy
+ * brak. Dla sześciu dzisiejszych faz daje to jedną wspólną grupę albo jej
+ * brak w Playoffs, czyli dokładnie dawne booleany.
+ */
+function slotyDoSprawdzenia(phase, grupy, sloty) {
+  const podane = Array.isArray(sloty) ? sloty : [];
+
+  return grupy.map((klucz) => {
+    const slot = podane.find((s) => s.klucz === klucz);
+
+    if (slot) return slot;
+
+    return { klucz, unikalnosc: domyslnaUnikalnosc(phase) };
+  });
+}
+
+/**
+ * Komunikat o złamanej rozłączności albo null.
+ *
+ * Sloty o tej samej nazwie grupy muszą być wzajemnie rozłączne. Slot bez
+ * nazwy nie podlega niczemu. Kilka grup obok siebie sprawdza się niezależnie,
+ * więc jedna faza może mieć i część rozłączną, i część hierarchiczną.
+ */
+function bladUnikalnosci(sloty, wybory) {
+  const grupy = new Map();
+
+  for (const slot of sloty) {
+    if (!slot.unikalnosc) continue;
+
+    const lista = Array.isArray(wybory?.[slot.klucz]) ? wybory[slot.klucz] : [];
+    const zebrane = grupy.get(slot.unikalnosc);
+
+    if (zebrane) zebrane.push(...lista);
+    else grupy.set(slot.unikalnosc, [...lista]);
+  }
+
+  for (const zebrane of grupy.values()) {
+    if (new Set(zebrane).size !== zebrane.length) {
+      return "Drużyna nie może wystąpić w więcej niż jednej kategorii.";
+    }
+  }
+
+  return null;
+}
+
 function grupyDoSprawdzenia(phase, limity) {
   if (limity && typeof limity === "object") {
     const klucze = Object.keys(limity).filter((k) => k !== "slots");
@@ -452,8 +544,6 @@ function sprawdzTyp(phase, limity, wybory, sloty) {
     return { ok: false, blad: "Nieznana faza typowania." };
   }
 
-  const wszystkie = [];
-
   for (const grupa of grupy) {
     const lista = Array.isArray(wybory?.[grupa]) ? wybory[grupa] : [];
     const limit = Number(limity[grupa] ?? 0);
@@ -472,19 +562,14 @@ function sprawdzTyp(phase, limity, wybory, sloty) {
     if (new Set(lista).size !== lista.length) {
       return { ok: false, blad: `${etykieta}: drużyny nie mogą się powtarzać.` };
     }
-
-    wszystkie.push(...lista);
   }
 
-  if (
-    UNIKALNE_MIEDZY_GRUPAMI[phase] &&
-    new Set(wszystkie).size !== wszystkie.length
-  ) {
-    return {
-      ok: false,
-      blad: "Drużyna nie może wystąpić w więcej niż jednej kategorii.",
-    };
-  }
+  const bladGrup = bladUnikalnosci(
+    slotyDoSprawdzenia(phase, grupy, sloty),
+    wybory,
+  );
+
+  if (bladGrup) return { ok: false, blad: bladGrup };
 
   return { ok: true };
 }
@@ -504,8 +589,6 @@ function sprawdzWynik(phase, limity, wybory, sloty) {
     return { ok: false, blad: "Nieznana faza typowania." };
   }
 
-  const wszystkie = [];
-
   for (const grupa of grupy) {
     const lista = Array.isArray(wybory?.[grupa]) ? wybory[grupa] : [];
     const limit = Number(limity[grupa] ?? 0);
@@ -518,19 +601,14 @@ function sprawdzWynik(phase, limity, wybory, sloty) {
     if (new Set(lista).size !== lista.length) {
       return { ok: false, blad: `${etykieta}: drużyny nie mogą się powtarzać.` };
     }
-
-    wszystkie.push(...lista);
   }
 
-  if (
-    UNIKALNE_MIEDZY_GRUPAMI[phase] &&
-    new Set(wszystkie).size !== wszystkie.length
-  ) {
-    return {
-      ok: false,
-      blad: "Drużyna nie może wystąpić w więcej niż jednej kategorii.",
-    };
-  }
+  const bladGrup = bladUnikalnosci(
+    slotyDoSprawdzenia(phase, grupy, sloty),
+    wybory,
+  );
+
+  if (bladGrup) return { ok: false, blad: bladGrup };
 
   return { ok: true };
 }
