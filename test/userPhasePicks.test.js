@@ -53,6 +53,64 @@ const KONTEKST = {
   userId: "u1",
 };
 
+// DOUBLE ELIM - TYP POD KLUCZEM SLOTU (migracja 0018)
+
+test("Double Elim: podpisy i kolejnosc grup zostaja takie, jakie byly", async () => {
+  // PODPISY SA TU INNE NIZ NA STRONIE ("Gorna drabinka - A" kontra "Upper
+  // Final A") i maja takie zostac - przestawienie odczytu na klucz slotu
+  // nie jest zmiana tego, co gracz widzi na Discordzie.
+  //
+  // Kolejnosc tez: gorna A, gorna B, dolna A, dolna B - inna niz gdzie
+  // indziej w projekcie.
+  const pool = fakePool([
+    {
+      picks: null,
+      upper_final_a: "Spirit, G2",
+      lower_final_a: "FURIA",
+      upper_final_b: "Aurora",
+      lower_final_b: "MOUZ",
+    },
+  ]);
+
+  const typy = await loadUserPhasePicks(pool, {
+    ...KONTEKST,
+    phaseKey: "DOUBLEELIM",
+  });
+
+  assert.deepEqual(
+    typy.groups.map((g) => [g.label, g.teams]),
+    [
+      ["Górna drabinka — A", ["Spirit", "G2"]],
+      ["Górna drabinka — B", ["Aurora"]],
+      ["Dolna drabinka — A", ["FURIA"]],
+      ["Dolna drabinka — B", ["MOUZ"]],
+    ],
+  );
+});
+
+test("Double Elim: typ z kolumny picks wygrywa z kolumnami", async () => {
+  const pool = fakePool([
+    { picks: '{"upperFinalA":["Spirit"]}', upper_final_a: "StareDane" },
+  ]);
+
+  const typy = await loadUserPhasePicks(pool, {
+    ...KONTEKST,
+    phaseKey: "DOUBLEELIM",
+  });
+
+  assert.deepEqual(typy.groups, [
+    { label: "Górna drabinka — A", teams: ["Spirit"] },
+  ]);
+});
+
+test("Double Elim: zapytanie siega po picks, nie po same kolumny", async () => {
+  const pool = fakePool([{ picks: null, upper_final_a: "Spirit" }]);
+
+  await loadUserPhasePicks(pool, { ...KONTEKST, phaseKey: "DOUBLEELIM" });
+
+  assert.match(pool.wywolania[0].sql, /picks/);
+});
+
 // MAPOWANIE FAZY
 
 test("kazdy etap Swiss siega swojego etapu, nie cudzego", () => {

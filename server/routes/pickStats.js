@@ -15,6 +15,7 @@
 // drugiego.
 
 import { policzStatystykiTypow } from "../lib/pickStats.js";
+import { POLA_ODCZYTU } from "../lib/doubleElimPicks.js";
 import { teamKey } from "../lib/teamLogos.js";
 import { brakTurnieju } from "../lib/eventResponses.js";
 
@@ -144,8 +145,7 @@ export function registerPickStatsRoutes(app, { pool, requireGuildAdmin }) {
 
           zapytaj(
             `
-            SELECT user_id, upper_final_a, upper_final_b,
-                   lower_final_a, lower_final_b
+            SELECT user_id, ${POLA_ODCZYTU}
             FROM doubleelim_predictions
             WHERE event_id = ?
               AND guild_id = ?

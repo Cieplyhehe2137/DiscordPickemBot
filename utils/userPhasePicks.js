@@ -99,7 +99,13 @@ async function grupyFazySlotow(pool, source, row, { guildId, eventId }) {
     ? await getPhaseSlots(pool, guildId, eventId, source.sloty)
     : null;
 
-  return grupyTypow(row, znane, sloty);
+  // Ksztalt grupy zostaje `{ label, teams }` - taki sam, jak w pozostalych
+  // fazach i taki, jaki opisuje naglowek. grupyTypow dodaje jeszcze `klucz`,
+  // ktory tu nie ma zastosowania: embed sklada sie z podpisu i nazw.
+  return grupyTypow(row, znane, sloty).map(({ label, teams }) => ({
+    label,
+    teams,
+  }));
 }
 
 /**

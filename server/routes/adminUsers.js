@@ -1,4 +1,5 @@
 import { buildPhasePicks } from "../lib/phasePicks.js";
+import { POLA_ODCZYTU, czytajTypy } from "../lib/doubleElimPicks.js";
 import { buildUserAudit } from "../lib/userAudit.js";
 import { brakTurnieju } from "../lib/eventResponses.js";
 
@@ -110,27 +111,12 @@ const FAZY = [
       },
     },
   },
-  {
-    phase: "doubleelim",
-    typy: {
-      tabela: "doubleelim_predictions",
-      kolumny: {
-        upper_final_a: "upper_final_a",
-        lower_final_a: "lower_final_a",
-        upper_final_b: "upper_final_b",
-        lower_final_b: "lower_final_b",
-      },
-    },
-    wyniki: {
-      tabela: "doubleelim_results",
-      kolumny: {
-        upper_final_a: "upper_final_a",
-        lower_final_a: "lower_final_a",
-        upper_final_b: "upper_final_b",
-        lower_final_b: "lower_final_b",
-      },
-    },
-  },
+  // DOUBLE ELIM NIE STOI TU, i to jest decyzja, nie przeoczenie. Od
+  // migracji 0018 jej typ leży pod kluczem slotu w kolumnie `picks`, a nie
+  // w kolumnie na slot. Tablica wyżej umie tylko "grupa = kolumna", więc
+  // wyciągnięcie slotu wymagałoby JSON_EXTRACT po nazwie wpisanej w kod -
+  // czyli dokładnie tego ograniczenia, które migracja znosiła. Ta faza ma
+  // własny odczyt niżej: wierszeDoubleElim().
   {
     phase: "playoffs",
     typy: {
@@ -169,6 +155,42 @@ const FAZY = [
  * @param slug      turniej z adresu
  * @param userId    gracz - tylko dla typów, wyniki są wspólne dla turnieju
  */
+/**
+ * Wiersze audytu dla double elim - po jednym na slot, jak z UNION-a wyżej.
+ *
+ * Czyta `picks`, a przy jego braku cztery stare kolumny, więc wiersz sprzed
+ * migracji czyta się dokładnie tak, jak się czytał. `teams` idzie JSON-em,
+ * bo splitTeams w phasePicks.js rozpakowuje i JSON, i CSV - a JSON przechodzi
+ * bez zgadywania, czy przecinek dzieli nazwy, czy stoi w nazwie.
+ *
+ * userId === null znaczy "oficjalny wynik", tak samo jak w zapytanieFaz.
+ */
+async function wierszeDoubleElim(pool, { slug, userId }) {
+  const czyTypy = userId !== null;
+
+  const [wiersze] = await pool.query(
+    `
+    SELECT ${POLA_ODCZYTU}
+      FROM \`${czyTypy ? "doubleelim_predictions" : "doubleelim_results"}\`
+     WHERE event_id = ${ZDARZENIE}
+       ${czyTypy ? `AND ${UID} = ?` : "AND active = 1"}
+     LIMIT 1
+    `,
+    czyTypy ? [slug, String(userId)] : [slug],
+  );
+
+  const row = wiersze?.[0];
+
+  if (!row) return [];
+
+  return Object.entries(czytajTypy(row)).map(([klucz, lista]) => ({
+    phase: "doubleelim",
+    stage: null,
+    kind: klucz,
+    teams: JSON.stringify(lista),
+  }));
+}
+
 function zapytanieFaz(ktore, slug, userId) {
   const galezie = [];
   const parametry = [];
@@ -360,6 +382,8 @@ export function registerAdminUserRoutes(app, { pool, requireGuildAdmin, guildIdF
           [phasePicks],
           [phaseResults],
           [phaseScores],
+          typyDoubleElim,
+          wynikiDoubleElim,
         ] = await Promise.all([
           pool.query(
             "SELECT id, name, slug FROM events WHERE slug = ? LIMIT 1",
@@ -463,6 +487,10 @@ export function registerAdminUserRoutes(app, { pool, requireGuildAdmin, guildIdF
               String(userId),
             ],
           ),
+
+          wierszeDoubleElim(pool, { slug, userId: String(userId) }),
+
+          wierszeDoubleElim(pool, { slug, userId: null }),
         ]);
 
         if (!event) {
@@ -479,8 +507,10 @@ export function registerAdminUserRoutes(app, { pool, requireGuildAdmin, guildIdF
         });
 
         const fazy = buildPhasePicks({
-          picks: phasePicks,
-          results: phaseResults,
+          // Double elim dochodzi osobno - jej typ nie mieści się w UNION-ie
+          // "grupa = kolumna" (patrz komentarz przy FAZY).
+          picks: [...phasePicks, ...typyDoubleElim],
+          results: [...phaseResults, ...wynikiDoubleElim],
           scores: phaseScores,
         });
 

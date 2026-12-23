@@ -19,6 +19,7 @@
 //    o oba naraz ("ile typow" i "ilu ludzi").
 
 import { numberOrNull as liczbaAlboNull } from "./num.js";
+import { czytajTypy } from "./doubleElimPicks.js";
 
 /**
  * Nazwy druzyn z kolumny tekstowej.
@@ -278,11 +279,16 @@ export function policzStatystykiTypow({
     }
   }
 
+  // WSZYSTKIE SLOTY TEJ FAZY, nie cztery wypisane z nazwy.
+  //
+  // Liczenie i tak wrzuca je do jednego worka "final" - slot nie ma tu
+  // znaczenia, liczy się sama nazwa drużyny. Wypisanie czterech kolumn
+  // znaczyło więc tylko tyle, że slot o nowym kluczu w statystykach by
+  // nie istniał, choć typ na niego się zapisuje (migracja 0018).
   for (const t of typyDoubleElim) {
-    for (const n of rozbijNazwy(t.upper_final_a)) dodaj(n, "final");
-    for (const n of rozbijNazwy(t.upper_final_b)) dodaj(n, "final");
-    for (const n of rozbijNazwy(t.lower_final_a)) dodaj(n, "final");
-    for (const n of rozbijNazwy(t.lower_final_b)) dodaj(n, "final");
+    for (const lista of Object.values(czytajTypy(t))) {
+      for (const n of lista) dodaj(String(n).trim(), "final");
+    }
   }
 
   /* --- podsumowania --------------------------------------------------- */
