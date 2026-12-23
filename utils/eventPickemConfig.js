@@ -148,6 +148,11 @@ function slotyDomyslne(phase) {
     limit,
     opcjonalny: (OPCJONALNE[phase] || []).includes(klucz),
     unikalnosc: domyslnaUnikalnosc(phase),
+
+    // Zadna z szesciu dzisiejszych faz nie opisuje pozycji wejscia, wiec
+    // drabinka rysuje dla nich jedna kolumne slotow. Pole istnieje, zeby
+    // nie trzeba bylo sprawdzac jego obecnosci przy kazdym odczycie.
+    wchodzi_do: null,
   }));
 }
 
@@ -155,10 +160,10 @@ function slotyDomyslne(phase) {
  * Sloty zadeklarowane w konfiguracji - albo null, gdy deklaracji nie ma
  * lub jest niepoprawna.
  *
- * Pola `punkty`, `wchodzi_do` i `unikalnosc` są tu tylko PRZENOSZONE dalej.
- * Etap 1 ich nie używa; wejdą do gry przy stawkach per slot i przy rysowaniu
- * drabinki. Typy sprawdzamy już teraz, żeby błąd wyszedł przy zapisie
- * konfiguracji, a nie dopiero przy pierwszym liczeniu punktów.
+ * `punkty` czyta liczenie punktów (etap 3), `unikalnosc` - walidacja typu
+ * (etap 2), a `wchodzi_do` WYŁĄCZNIE rysowanie drabinki (etap 4).
+ * Punktacja `wchodzi_do` nie czyta i czyta go nie będzie: pozycja wejścia
+ * opisuje, gdzie drużyna trafia, a nie ile jest warta.
  */
 function slotyZKonfiguracji(zapisane, phase) {
   if (!zapisane || typeof zapisane !== "object") return null;
@@ -209,10 +214,12 @@ function slotyZKonfiguracji(zapisane, phase) {
       return null;
     }
 
+    // Pusty napis odrzucamy tak samo jak przy unikalnosci: `wchodzi_do: ""`
+    // wyglądałoby na ustawione, a drabinka traktowałaby je jak brak pozycji
+    // i cicho wrzucała slot do kolumny "bez przypisania".
     if (
-      surowy.wchodzi_do !== undefined &&
-      surowy.wchodzi_do !== null &&
-      typeof surowy.wchodzi_do !== "string"
+      !niePodano(surowy.wchodzi_do) &&
+      (typeof surowy.wchodzi_do !== "string" || surowy.wchodzi_do === "")
     ) {
       return null;
     }
@@ -245,7 +252,8 @@ function slotyZKonfiguracji(zapisane, phase) {
     };
 
     if (!niePodano(surowy.punkty)) slot.punkty = surowy.punkty;
-    if (surowy.wchodzi_do !== undefined) slot.wchodzi_do = surowy.wchodzi_do;
+    // Zawsze obecne, zeby drabinka nie musiala pytac, czy klucz istnieje.
+    slot.wchodzi_do = niePodano(surowy.wchodzi_do) ? null : surowy.wchodzi_do;
 
     wynik.push(slot);
   }

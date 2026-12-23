@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { getPhaseResults, getScoring } from "../lib/api.js";
 import { pointsForEvent } from "../lib/scoring.js";
 import { markHits } from "../lib/teamPickHits.js";
+import { KOLUMNY_DOUBLE_ELIM, maPozycjeWejscia } from "../lib/bracket.js";
+import PhaseBracket from "./PhaseBracket.jsx";
 import { useT } from "../i18n/useLanguage.js";
 
 // Po zamknięciu fazy gracz widział wyłącznie swój zapisany typ - nigdzie na
@@ -137,7 +139,7 @@ function PhaseResults({ slug, phase }) {
     return null;
   }
 
-  const { results, prediction, points, kind } = dane;
+  const { results, prediction, points, kind, sloty } = dane;
 
   return (
     <section className="ui-card ui-stack">
@@ -226,7 +228,25 @@ function PhaseResults({ slug, phase }) {
         />
       )}
 
-      {kind === "doubleelim" && (
+      {/* DRABINKA ALBO PLASKIE LISTY, nigdy oboje naraz.
+          Dla dzisiejszego formatu drabinka pokazuje DOKLADNIE to samo co
+          listy - sloty sa rownolegle, wiec wychodzi jedna kolumna z czterema
+          pozycjami - i strona wypisywala kazdy oficjalny wynik dwa razy pod
+          rzad. Zadnego testu to nie ruszalo, bo oba widoki byly osobno
+          poprawne; widac to bylo dopiero na ekranie IEM Krakow 2026.
+          Drabinka wchodzi wiec tam, gdzie wnosi informacje: gdy format
+          opisuje pozycje wejscia. Kazdy dzisiejszy turniej zostaje przy
+          listach i wyglada tak, jak wygladal. */}
+      {kind === "doubleelim" && maPozycjeWejscia(sloty) && (
+        <PhaseBracket
+          sloty={sloty}
+          results={results}
+          prediction={prediction}
+          kolumny={KOLUMNY_DOUBLE_ELIM}
+        />
+      )}
+
+      {kind === "doubleelim" && !maPozycjeWejscia(sloty) && (
         <>
           <Lista
             tytul="Upper Final A"

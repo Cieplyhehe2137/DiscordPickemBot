@@ -139,6 +139,7 @@ const {
   getEventPickemConfig,
   setEventPickemConfig,
   getPhaseLimits,
+  getPhaseSlots,
   sprawdzTyp,
   // sprawdzWynik bylo wolane w czterech trasach zapisu wynikow fazy, ale nigdy
   // nie zostalo zaimportowane - kazdy taki zapis konczyl sie ReferenceError.
@@ -596,6 +597,11 @@ registerPublicEventRoutes(app, {
   isGuildMember,
   pool,
   requireGuildAdmin,
+
+  // Wynik fazy niesie teraz takze sloty, bo drabinka musi wiedziec, ktory
+  // slot wchodzi do ktorej rundy. Wstrzykiwane, a nie importowane w trasie:
+  // utils/eventPickemConfig jest CommonJS, a trasy sa ESM.
+  getPhaseSlots,
 });
 
 // KONFIGURACJA TYPOWANIA DRUŻYN DLA EVENTU

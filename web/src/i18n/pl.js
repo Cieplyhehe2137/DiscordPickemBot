@@ -604,6 +604,10 @@ const pl = {
   "chart.empty": "Wykres pojawi się po pierwszym rozliczonym meczu.",
 
   // --- Wyniki fazy ---------------------------------------------------------
+  "bracket.entersInto": "Wchodzi do: {round}",
+  "bracket.noRound": "Sloty fazy",
+  "bracket.noStorage": "Ten slot nie ma jeszcze miejsca na zapisany wynik",
+
   "phaseResults.kicker": "Rozstrzygnięcie",
   "phaseResults.title": "Wyniki fazy",
   "phaseResults.noPick": "Nie masz zapisanego typu dla tej fazy — poniżej sam oficjalny wynik.",
