@@ -422,6 +422,27 @@ async function getPhaseSlots(pool, guildId, eventId, phase) {
 }
 
 /**
+ * Stawka za trafienie w danym slocie: zadeklarowana albo domyślna.
+ *
+ * DLACZEGO TO JEST TUTAJ, A NIE W LICZENIU PUNKTÓW. Pierwsza wersja etapu 3
+ * trzymała to rozstrzygnięcie jako domknięcie wewnątrz calculateScores,
+ * a test przepisywał tę samą logikę u siebie. Sabotaż pokazał, czym to
+ * naprawdę było: podmiana ciała na `return domyslna` - czyli zamiana całej
+ * funkcji tego etapu w atrapę - przechodziła przez komplet testów, bo testy
+ * sprawdzały SWOJĄ kopię, a nie kod, który liczy punkty.
+ *
+ * `domyslna` ma iść z SCORING.zasadyDlaTurnieju(eventId), nigdy z płaskich
+ * stawek na dziś - inaczej ponowne przeliczenie przepisuje zamknięty ranking.
+ */
+function stawkaSlotu(sloty, klucz, domyslna) {
+  const slot = (Array.isArray(sloty) ? sloty : []).find(
+    (s) => s?.klucz === klucz,
+  );
+
+  return Number.isFinite(slot?.punkty) ? slot.punkty : domyslna;
+}
+
+/**
  * Zapisuje konfigurację faz eventu.
  *
  * @param {Array<{phase:string, enabled:boolean, limity:object}>} fazy
@@ -670,6 +691,7 @@ module.exports = {
   getPhaseSlots,
   setEventPickemConfig,
   slotyFazy,
+  stawkaSlotu,
   sprawdzTyp,
   sprawdzWynik,
 };

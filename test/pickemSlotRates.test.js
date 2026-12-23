@@ -31,6 +31,7 @@ const {
   FAZY,
   getPhaseSlots,
   slotyFazy,
+  stawkaSlotu,
 } = require("../utils/eventPickemConfig");
 
 function zrodloLiczenia() {
@@ -70,12 +71,12 @@ function atrapaPuli(wiersze = []) {
 
 test("kazda kolumna pyta o stawke SWOJEGO slotu", () => {
   // TEGO NIE SPRAWDZA doubleElimRates. Jego regex paruje kolumne ze stawka
-  // domyslna, wiec `stawka("lowerFinalA", zasady.DOUBLE_ELIM.UPPER_FINAL)`
+  // domyslna, wiec `stawkaSlotu(sloty, "lowerFinalA", zasady.DOUBLE_ELIM.UPPER_FINAL)`
   // przy kolumnie upper_final_a przeszedlby u niego bez szemrania - a czytalby
   // zadeklarowana stawke nie tego slotu.
   const pary = [
     ...blokDoubleElim().matchAll(
-      /cleanList\(p\.(\w+)\)[\s\S]*?stawka\("(\w+)"/g,
+      /cleanList\(p\.(\w+)\)[\s\S]*?stawkaSlotu\(sloty, "(\w+)"/g,
     ),
   ].map((m) => [m[1], m[2]]);
 
@@ -93,7 +94,7 @@ test("klucze w liczeniu istnieja naprawde w slotach tej fazy", () => {
   // wraca do stawki domyslnej. Deklaracja przestaje wtedy cokolwiek znaczyc,
   // a wyglada na dzialajaca.
   const klucze = [
-    ...blokDoubleElim().matchAll(/stawka\("(\w+)"/g),
+    ...blokDoubleElim().matchAll(/stawkaSlotu\(sloty, "(\w+)"/g),
   ].map((m) => m[1]);
 
   const istniejace = slotyFazy("doubleelim").map((s) => s.klucz);
@@ -116,7 +117,7 @@ test("stawka domyslna nadal idzie z regulaminu TEGO turnieju", () => {
   const blok = blokDoubleElim();
 
   const domyslne = [
-    ...blok.matchAll(/stawka\("\w+", (zasady\.DOUBLE_ELIM\.\w+)\)/g),
+    ...blok.matchAll(/stawkaSlotu\(sloty, "\w+", (zasady\.DOUBLE_ELIM\.\w+)\)/g),
   ].map((m) => m[1]);
 
   assert.deepEqual(domyslne, [
@@ -347,6 +348,73 @@ test("getPhaseSlots pyta o TEN turniej, te gildie i te faze", async () => {
   assert.deepEqual(pula.zapytania[0].params, ["999", 77, "playoffs"]);
 });
 
+// SAMO ROZSTRZYGANIE STAWKI
+//
+// TE TESTY ISTNIEJA, BO SABOTAZ POKAZAL LUKE. Pierwsza wersja etapu trzymala
+// to rozstrzygniecie jako domkniecie wewnatrz calculateScores, a testy
+// przepisywaly te sama logike u siebie. Podmiana ciala na `return domyslna`,
+// czyli zamiana calej funkcji tego etapu w atrape, PRZECHODZILA przez komplet
+// testow - bo sprawdzaly swoja kopie, a nie kod liczacy punkty.
+
+test("zadeklarowana stawka wchodzi zamiast domyslnej", () => {
+  const sloty = [{ klucz: "a", limit: 1, punkty: 7 }];
+
+  assert.equal(stawkaSlotu(sloty, "a", 2), 7);
+});
+
+test("brak zadeklarowanej stawki siega po domyslna", () => {
+  const sloty = [{ klucz: "a", limit: 1 }];
+
+  assert.equal(stawkaSlotu(sloty, "a", 2), 2);
+});
+
+test("zadeklarowane ZERO to stawka, a nie brak stawki", () => {
+  // `slot?.punkty ?? domyslna` zdawaloby tu egzamin pozornie, ale zero jest
+  // falsy tylko dla ||; dla ?? przechodzi. Sedno: zero MUSI wygrac
+  // z domyslna, bo ktos je swiadomie wpisal.
+  const sloty = [{ klucz: "a", limit: 1, punkty: 0 }];
+
+  assert.equal(stawkaSlotu(sloty, "a", 2), 0, "zero zostalo potraktowane jak brak");
+});
+
+test("brak stawki NIE zapada na zero", () => {
+  // Odwrotny blad: `slot?.punkty ?? 0` daje zero kazdemu turniejowi bez
+  // deklaracji, czyli caly dzisiejszy ruch przestaje naliczac punkty.
+  const sloty = slotyFazy("doubleelim");
+
+  for (const slot of sloty) {
+    assert.equal(
+      stawkaSlotu(sloty, slot.klucz, 2),
+      2,
+      `slot ${slot.klucz} dostal zero zamiast stawki domyslnej`,
+    );
+  }
+});
+
+test("nieznany klucz slotu siega po domyslna", () => {
+  assert.equal(stawkaSlotu([{ klucz: "a", punkty: 7 }], "nie_ma", 2), 2);
+});
+
+test("brak slotow nie wywraca rozstrzygania", () => {
+  for (const sloty of [null, undefined, [], "nie tablica", [null], [{}]]) {
+    assert.equal(
+      stawkaSlotu(sloty, "a", 3),
+      3,
+      `sloty=${JSON.stringify(sloty)} wywrocily rozstrzyganie`,
+    );
+  }
+});
+
+test("liczy sie slot o TYM kluczu, a nie pierwszy z brzegu", () => {
+  const sloty = [
+    { klucz: "a", limit: 1, punkty: 7 },
+    { klucz: "b", limit: 1, punkty: 9 },
+  ];
+
+  assert.equal(stawkaSlotu(sloty, "b", 2), 9);
+  assert.equal(stawkaSlotu(sloty, "a", 2), 7);
+});
+
 // REGULAMIN KRAKOWA ZOSTAJE NIETKNIETY
 
 test("Krakow 2026 bez deklaracji nadal liczy oba finaly po 1 pkt", () => {
@@ -355,30 +423,18 @@ test("Krakow 2026 bez deklaracji nadal liczy oba finaly po 1 pkt", () => {
   const sloty = slotyFazy("doubleelim");
   const zasady = SCORING.zasadyDlaTurnieju(88);
 
-  const stawka = (klucz, domyslna) => {
-    const slot = sloty.find((s) => s.klucz === klucz);
-
-    return Number.isFinite(slot?.punkty) ? slot.punkty : domyslna;
-  };
-
-  assert.equal(stawka("upperFinalA", zasady.DOUBLE_ELIM.UPPER_FINAL), 1);
-  assert.equal(stawka("lowerFinalA", zasady.DOUBLE_ELIM.LOWER_FINAL), 1);
-  assert.equal(stawka("upperFinalB", zasady.DOUBLE_ELIM.UPPER_FINAL), 1);
-  assert.equal(stawka("lowerFinalB", zasady.DOUBLE_ELIM.LOWER_FINAL), 1);
+  assert.equal(stawkaSlotu(sloty, "upperFinalA", zasady.DOUBLE_ELIM.UPPER_FINAL), 1);
+  assert.equal(stawkaSlotu(sloty, "lowerFinalA", zasady.DOUBLE_ELIM.LOWER_FINAL), 1);
+  assert.equal(stawkaSlotu(sloty, "upperFinalB", zasady.DOUBLE_ELIM.UPPER_FINAL), 1);
+  assert.equal(stawkaSlotu(sloty, "lowerFinalB", zasady.DOUBLE_ELIM.LOWER_FINAL), 1);
 });
 
 test("turniej za progiem bez deklaracji dostaje nowe stawki regulaminu", () => {
   const sloty = slotyFazy("doubleelim");
   const zasady = SCORING.zasadyDlaTurnieju(103);
 
-  const stawka = (klucz, domyslna) => {
-    const slot = sloty.find((s) => s.klucz === klucz);
-
-    return Number.isFinite(slot?.punkty) ? slot.punkty : domyslna;
-  };
-
-  assert.equal(stawka("upperFinalA", zasady.DOUBLE_ELIM.UPPER_FINAL), 1);
-  assert.equal(stawka("lowerFinalA", zasady.DOUBLE_ELIM.LOWER_FINAL), 2);
+  assert.equal(stawkaSlotu(sloty, "upperFinalA", zasady.DOUBLE_ELIM.UPPER_FINAL), 1);
+  assert.equal(stawkaSlotu(sloty, "lowerFinalA", zasady.DOUBLE_ELIM.LOWER_FINAL), 2);
 });
 
 test("zadeklarowana stawka wygrywa z regulaminem", () => {
@@ -393,14 +449,8 @@ test("zadeklarowana stawka wygrywa z regulaminem", () => {
 
   const zasady = SCORING.zasadyDlaTurnieju(103);
 
-  const stawka = (klucz, domyslna) => {
-    const slot = sloty.find((s) => s.klucz === klucz);
-
-    return Number.isFinite(slot?.punkty) ? slot.punkty : domyslna;
-  };
-
-  assert.equal(stawka("upperFinalA", zasady.DOUBLE_ELIM.UPPER_FINAL), 5);
+  assert.equal(stawkaSlotu(sloty, "upperFinalA", zasady.DOUBLE_ELIM.UPPER_FINAL), 5);
 
   // Slot BEZ wlasnej stawki w tej samej deklaracji nadal bierze regulamin.
-  assert.equal(stawka("lowerFinalA", zasady.DOUBLE_ELIM.LOWER_FINAL), 2);
+  assert.equal(stawkaSlotu(sloty, "lowerFinalA", zasady.DOUBLE_ELIM.LOWER_FINAL), 2);
 });

@@ -16,7 +16,10 @@ const { getActiveEventId } = require("../../utils/getOpenEventId");
 const { parseTeamList } = require("../../utils/teamList");
 const rebuildEventLeaderboard = require("../../services/rebuildEventLeaderboard");
 const SCORING = require("../../rules/scoring");
-const { getPhaseSlots } = require("../../utils/eventPickemConfig");
+const {
+  getPhaseSlots,
+  stawkaSlotu,
+} = require("../../utils/eventPickemConfig");
 
 function logInfo(scope, message, meta = {}) {
   baseLogInfo(message, {
@@ -470,33 +473,27 @@ module.exports = async function calculateScores(guildId, eventId) {
         // konfiguracji - nie da się nią ruszyć cudzego wyniku.
         const sloty = await getPhaseSlots(pool, guildId, eventId, "doubleelim");
 
-        const stawka = (klucz, domyslna) => {
-          const slot = sloty.find((s) => s.klucz === klucz);
-
-          return Number.isFinite(slot?.punkty) ? slot.punkty : domyslna;
-        };
-
         for (const p of preds) {
           let score = 0;
 
           cleanList(p.upper_final_a).forEach((t) => {
             if (cleanList(correct.upper_final_a).includes(t))
-              score += stawka("upperFinalA", zasady.DOUBLE_ELIM.UPPER_FINAL);
+              score += stawkaSlotu(sloty, "upperFinalA", zasady.DOUBLE_ELIM.UPPER_FINAL);
           });
 
           cleanList(p.lower_final_a).forEach((t) => {
             if (cleanList(correct.lower_final_a).includes(t))
-              score += stawka("lowerFinalA", zasady.DOUBLE_ELIM.LOWER_FINAL);
+              score += stawkaSlotu(sloty, "lowerFinalA", zasady.DOUBLE_ELIM.LOWER_FINAL);
           });
 
           cleanList(p.upper_final_b).forEach((t) => {
             if (cleanList(correct.upper_final_b).includes(t))
-              score += stawka("upperFinalB", zasady.DOUBLE_ELIM.UPPER_FINAL);
+              score += stawkaSlotu(sloty, "upperFinalB", zasady.DOUBLE_ELIM.UPPER_FINAL);
           });
 
           cleanList(p.lower_final_b).forEach((t) => {
             if (cleanList(correct.lower_final_b).includes(t))
-              score += stawka("lowerFinalB", zasady.DOUBLE_ELIM.LOWER_FINAL);
+              score += stawkaSlotu(sloty, "lowerFinalB", zasady.DOUBLE_ELIM.LOWER_FINAL);
           });
 
           scoreRows.push([
