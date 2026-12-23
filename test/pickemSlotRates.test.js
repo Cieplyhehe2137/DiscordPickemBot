@@ -151,7 +151,7 @@ const ZLE_STAWKI = [-1, -0.5, 101, 1e9, Infinity, -Infinity, NaN, "duzo"];
 test("stawka spoza zakresu uniewaznia CALA deklaracje", () => {
   for (const punkty of ZLE_STAWKI) {
     const klucze = slotyFazy("doubleelim", {
-      slots: [{ klucz: "a", limit: 1, punkty }],
+      slots: [{ klucz: "upperFinalA", limit: 1, punkty }],
     }).map((s) => s.klucz);
 
     assert.deepEqual(
@@ -167,7 +167,7 @@ test("stawka null znaczy NIE PODANO, a nie zero", () => {
   // regulaminu - tak samo jak pominiecie klucza. Zamiana go na zero dawalaby
   // slot wart nic, mimo ze nikt zera nie wpisal.
   const sloty = slotyFazy("doubleelim", {
-    slots: [{ klucz: "a", limit: 1, punkty: null }],
+    slots: [{ klucz: "upperFinalA", limit: 1, punkty: null }],
   });
 
   assert.equal(sloty.length, 1, "null odrzucil cala deklaracje");
@@ -183,7 +183,7 @@ test("wartosci, ktore Number() zamienia na liczbe, sa ODRZUCANE", () => {
   for (const udawana of ["", "  ", [], [5], true, false, {}]) {
     assert.deepEqual(
       slotyFazy("doubleelim", {
-        slots: [{ klucz: "a", limit: 1, punkty: udawana }],
+        slots: [{ klucz: "upperFinalA", limit: 1, punkty: udawana }],
       }).map((s) => s.klucz),
       Object.keys(DOMYSLNE.doubleelim),
       `punkty=${JSON.stringify(udawana)} zostalo przyjete jako liczba`,
@@ -191,7 +191,7 @@ test("wartosci, ktore Number() zamienia na liczbe, sa ODRZUCANE", () => {
 
     assert.deepEqual(
       slotyFazy("doubleelim", {
-        slots: [{ klucz: "a", limit: udawana }],
+        slots: [{ klucz: "upperFinalA", limit: udawana }],
       }).map((s) => s.klucz),
       Object.keys(DOMYSLNE.doubleelim),
       `limit=${JSON.stringify(udawana)} zostalo przyjete jako liczba`,
@@ -200,7 +200,7 @@ test("wartosci, ktore Number() zamienia na liczbe, sa ODRZUCANE", () => {
 
   // Napis z liczba tez nie przechodzi - konfiguracja ma trzymac liczby.
   assert.deepEqual(
-    slotyFazy("doubleelim", { slots: [{ klucz: "a", limit: "2" }] }).map(
+    slotyFazy("doubleelim", { slots: [{ klucz: "upperFinalA", limit: "2" }] }).map(
       (s) => s.klucz,
     ),
     Object.keys(DOMYSLNE.doubleelim),
@@ -212,7 +212,7 @@ test("limit null nie staje sie zerem, tylko uniewaznia deklaracje", () => {
   // Limit MUSI byc podany - slot bez limitu nie ma sensu, wiec tu null nie
   // moze znaczyc "nie podano", inaczej dostalibysmy slot bez wyboru.
   assert.deepEqual(
-    slotyFazy("doubleelim", { slots: [{ klucz: "a", limit: null }] }).map(
+    slotyFazy("doubleelim", { slots: [{ klucz: "upperFinalA", limit: null }] }).map(
       (s) => s.klucz,
     ),
     Object.keys(DOMYSLNE.doubleelim),
@@ -223,7 +223,7 @@ test("stawka zero jest poprawna, bo to swiadoma decyzja", () => {
   // Slot wart zero punktow ma sens: pole pomocnicze, ktore sluzy rysowaniu
   // drabinki, a nie punktacji. Odrzucenie zera zmuszaloby do udawania.
   const sloty = slotyFazy("doubleelim", {
-    slots: [{ klucz: "pomocniczy", limit: 1, punkty: 0 }],
+    slots: [{ klucz: "upperFinalB", limit: 1, punkty: 0 }],
   });
 
   assert.equal(sloty.length, 1);
@@ -233,7 +233,7 @@ test("stawka zero jest poprawna, bo to swiadoma decyzja", () => {
 test("granice zakresu sa przyjmowane", () => {
   for (const punkty of [0, 1, 2, 100, 2.5]) {
     const sloty = slotyFazy("doubleelim", {
-      slots: [{ klucz: "a", limit: 1, punkty }],
+      slots: [{ klucz: "upperFinalA", limit: 1, punkty }],
     });
 
     assert.equal(sloty.length, 1, `punkty=${punkty} zostalo odrzucone`);
@@ -246,7 +246,7 @@ test("brak stawki NIE jest zerem - slot nie ma wtedy klucza punkty", () => {
   // a zero znaczy "nie placimy za to nic". Gdyby brak zapadal na zero,
   // kazdy turniej bez deklaracji przestalby naliczac cokolwiek.
   const sloty = slotyFazy("doubleelim", {
-    slots: [{ klucz: "a", limit: 1 }],
+    slots: [{ klucz: "upperFinalA", limit: 1 }],
   });
 
   assert.equal("punkty" in sloty[0], false);
@@ -275,8 +275,8 @@ test("getPhaseSlots oddaje sloty zadeklarowane w bazie", async () => {
     {
       config: {
         slots: [
-          { klucz: "wejscie_sf", limit: 1, punkty: 4 },
-          { klucz: "wejscie_qf", limit: 1, punkty: 3 },
+          { klucz: "upperFinalA", limit: 1, punkty: 4 },
+          { klucz: "lowerFinalA", limit: 1, punkty: 3 },
         ],
       },
     },
@@ -287,8 +287,8 @@ test("getPhaseSlots oddaje sloty zadeklarowane w bazie", async () => {
   assert.deepEqual(
     sloty.map((s) => [s.klucz, s.punkty]),
     [
-      ["wejscie_sf", 4],
-      ["wejscie_qf", 3],
+      ["upperFinalA", 4],
+      ["lowerFinalA", 3],
     ],
   );
 });
@@ -310,12 +310,12 @@ test("getPhaseSlots czyta config zapisany jako NAPIS", async () => {
   // Sterownik potrafi oddac kolumne JSON jako tekst. Bez parsowania
   // deklaracja po prostu znika i turniej cicho wraca do slotow domyslnych.
   const pula = atrapaPuli([
-    { config: JSON.stringify({ slots: [{ klucz: "a", limit: 2, punkty: 7 }] }) },
+    { config: JSON.stringify({ slots: [{ klucz: "upperFinalA", limit: 2, punkty: 7 }] }) },
   ]);
 
   const sloty = await getPhaseSlots(pula, "1", 1, "doubleelim");
 
-  assert.deepEqual(sloty.map((s) => [s.klucz, s.punkty]), [["a", 7]]);
+  assert.deepEqual(sloty.map((s) => [s.klucz, s.punkty]), [["upperFinalA", 7]]);
 });
 
 test("getPhaseSlots znosi popsuty JSON bez wywracania sie", async () => {
@@ -357,24 +357,24 @@ test("getPhaseSlots pyta o TEN turniej, te gildie i te faze", async () => {
 // testow - bo sprawdzaly swoja kopie, a nie kod liczacy punkty.
 
 test("zadeklarowana stawka wchodzi zamiast domyslnej", () => {
-  const sloty = [{ klucz: "a", limit: 1, punkty: 7 }];
+  const sloty = [{ klucz: "upperFinalA", limit: 1, punkty: 7 }];
 
-  assert.equal(stawkaSlotu(sloty, "a", 2), 7);
+  assert.equal(stawkaSlotu(sloty, "upperFinalA", 2), 7);
 });
 
 test("brak zadeklarowanej stawki siega po domyslna", () => {
-  const sloty = [{ klucz: "a", limit: 1 }];
+  const sloty = [{ klucz: "upperFinalA", limit: 1 }];
 
-  assert.equal(stawkaSlotu(sloty, "a", 2), 2);
+  assert.equal(stawkaSlotu(sloty, "upperFinalA", 2), 2);
 });
 
 test("zadeklarowane ZERO to stawka, a nie brak stawki", () => {
   // `slot?.punkty ?? domyslna` zdawaloby tu egzamin pozornie, ale zero jest
   // falsy tylko dla ||; dla ?? przechodzi. Sedno: zero MUSI wygrac
   // z domyslna, bo ktos je swiadomie wpisal.
-  const sloty = [{ klucz: "a", limit: 1, punkty: 0 }];
+  const sloty = [{ klucz: "upperFinalA", limit: 1, punkty: 0 }];
 
-  assert.equal(stawkaSlotu(sloty, "a", 2), 0, "zero zostalo potraktowane jak brak");
+  assert.equal(stawkaSlotu(sloty, "upperFinalA", 2), 0, "zero zostalo potraktowane jak brak");
 });
 
 test("brak stawki NIE zapada na zero", () => {
@@ -392,13 +392,13 @@ test("brak stawki NIE zapada na zero", () => {
 });
 
 test("nieznany klucz slotu siega po domyslna", () => {
-  assert.equal(stawkaSlotu([{ klucz: "a", punkty: 7 }], "nie_ma", 2), 2);
+  assert.equal(stawkaSlotu([{ klucz: "upperFinalA", punkty: 7 }], "nie_ma", 2), 2);
 });
 
 test("brak slotow nie wywraca rozstrzygania", () => {
   for (const sloty of [null, undefined, [], "nie tablica", [null], [{}]]) {
     assert.equal(
-      stawkaSlotu(sloty, "a", 3),
+      stawkaSlotu(sloty, "upperFinalA", 3),
       3,
       `sloty=${JSON.stringify(sloty)} wywrocily rozstrzyganie`,
     );
@@ -407,12 +407,12 @@ test("brak slotow nie wywraca rozstrzygania", () => {
 
 test("liczy sie slot o TYM kluczu, a nie pierwszy z brzegu", () => {
   const sloty = [
-    { klucz: "a", limit: 1, punkty: 7 },
-    { klucz: "b", limit: 1, punkty: 9 },
+    { klucz: "upperFinalA", limit: 1, punkty: 7 },
+    { klucz: "lowerFinalA", limit: 1, punkty: 9 },
   ];
 
-  assert.equal(stawkaSlotu(sloty, "b", 2), 9);
-  assert.equal(stawkaSlotu(sloty, "a", 2), 7);
+  assert.equal(stawkaSlotu(sloty, "lowerFinalA", 2), 9);
+  assert.equal(stawkaSlotu(sloty, "upperFinalA", 2), 7);
 });
 
 // REGULAMIN KRAKOWA ZOSTAJE NIETKNIETY

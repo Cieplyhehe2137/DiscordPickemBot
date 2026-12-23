@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 
 import { getDoubleElimPickem, saveDoubleElimPickem } from "../lib/api.js";
@@ -12,6 +12,8 @@ import PhaseFormat from "../components/PhaseFormat.jsx";
 import TeamPickGroup from "../components/TeamPickGroup.jsx";
 import DeadlineNotice from "../components/DeadlineNotice.jsx";
 import { apiUrl } from "../lib/apiUrl.js";
+import { KOLUMNY_DOUBLE_ELIM } from "../lib/bracket.js";
+import { blokadaSlotu, slotGotowy } from "../lib/phaseSlots.js";
 
 function DoubleElimPickemPage() {
   const t = useT();
@@ -22,29 +24,48 @@ function DoubleElimPickemPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [upperFinalA, setUpperFinalA] = useState([]);
-  const [lowerFinalA, setLowerFinalA] = useState([]);
-  const [upperFinalB, setUpperFinalB] = useState([]);
-  const [lowerFinalB, setLowerFinalB] = useState([]);
-  // Limity slotów z konfiguracji eventu; fallback = domyślne 2 na slot.
-  const limitUFA = Number(data?.limity?.upperFinalA ?? 2);
-  const limitLFA = Number(data?.limity?.lowerFinalA ?? 2);
-  const limitUFB = Number(data?.limity?.upperFinalB ?? 2);
-  const limitLFB = Number(data?.limity?.lowerFinalB ?? 2);
+  // TYPY TRZYMANE PO KLUCZU SLOTU, nie w czterech osobnych stanach.
+  //
+  // Formularz mial cztery pola wpisane w kod: cztery stany, cztery limity,
+  // cztery tytuly i lancuch blokad. Dzialalo, dopoki kazdy turniej mial
+  // dokladnie te cztery sloty. Format Krakowa 2027 ma trzy, o innych
+  // rozmiarach i innych nazwach - przy czterech polach na sztywno czwarte
+  // wyskakiwaloby z limitem 2 (bo `?? 2`), zadalo dwoch druzyn do zapisu
+  // i jeszcze dostawalo za nie punkty ze stawki domyslnej.
+  const [wybory, setWybory] = useState({});
 
-  const savedUpperFinalA = data?.prediction?.upper_final_a || [];
+  // Sloty z serwera. Brak - wracamy do czterech domyslnych, czyli do
+  // ksztaltu sprzed tej zmiany.
+  const sloty = useMemo(() => {
+    const podane = Array.isArray(data?.sloty) ? data.sloty : [];
 
-  const savedLowerFinalA = data?.prediction?.lower_final_a || [];
+    if (podane.length) return podane;
 
-  const savedUpperFinalB = data?.prediction?.upper_final_b || [];
+    return Object.keys(KOLUMNY_DOUBLE_ELIM).map((klucz) => ({
+      klucz,
+      etykieta: klucz,
+      limit: Number(data?.limity?.[klucz] ?? 2),
+      unikalnosc: "wszystkie",
+    }));
+  }, [data]);
 
-  const savedLowerFinalB = data?.prediction?.lower_final_b || [];
+  const zapisane = useMemo(() => {
+    const wynik = {};
 
-  const isDirty =
-    JSON.stringify(upperFinalA) !== JSON.stringify(savedUpperFinalA) ||
-    JSON.stringify(lowerFinalA) !== JSON.stringify(savedLowerFinalA) ||
-    JSON.stringify(upperFinalB) !== JSON.stringify(savedUpperFinalB) ||
-    JSON.stringify(lowerFinalB) !== JSON.stringify(savedLowerFinalB);
+    for (const slot of sloty) {
+      const kolumna = KOLUMNY_DOUBLE_ELIM[slot.klucz];
+
+      wynik[slot.klucz] = (kolumna && data?.prediction?.[kolumna]) || [];
+    }
+
+    return wynik;
+  }, [sloty, data]);
+
+  const isDirty = sloty.some(
+    (slot) =>
+      JSON.stringify(wybory[slot.klucz] || []) !==
+      JSON.stringify(zapisane[slot.klucz] || []),
+  );
   const [saving, setSaving] = useState(false);
   // Tylko błędy - potwierdzenie zapisu idzie powiadomieniem, żeby dało się
   // je zobaczyć także wtedy, gdy przycisk stoi na dole długiej listy.
@@ -65,17 +86,21 @@ function DoubleElimPickemPage() {
         if (anulowane) return;
 
         setData(response);
-        if (response.prediction) {
-          setUpperFinalA(response.prediction.upper_final_a || []);
-          setLowerFinalA(response.prediction.lower_final_a || []);
-          setUpperFinalB(response.prediction.upper_final_b || []);
-          setLowerFinalB(response.prediction.lower_final_b || []);
-        } else {
-          setUpperFinalA([]);
-          setLowerFinalA([]);
-          setUpperFinalB([]);
-          setLowerFinalB([]);
+
+        // Sloty biora sie z odpowiedzi, wiec zapisany typ rozpakowuje sie
+        // po NICH, a nie po czterech nazwach wpisanych w kod.
+        const wczytane = {};
+
+        for (const slot of response.sloty?.length
+          ? response.sloty
+          : Object.keys(KOLUMNY_DOUBLE_ELIM).map((klucz) => ({ klucz }))) {
+          const kolumna = KOLUMNY_DOUBLE_ELIM[slot.klucz];
+
+          wczytane[slot.klucz] =
+            (kolumna && response.prediction?.[kolumna]) || [];
         }
+
+        setWybory(wczytane);
       } catch (err) {
         console.error("DOUBLE ELIM PICKEM ERROR:", err);
 
@@ -103,12 +128,16 @@ function DoubleElimPickemPage() {
       setSaving(true);
       setSaveError("");
 
-      const prediction = {
-        upper_final_a: upperFinalA,
-        lower_final_a: lowerFinalA,
-        upper_final_b: upperFinalB,
-        lower_final_b: lowerFinalB,
-      };
+      // Typ wchodzi do kolumn, ktore slot wskazuje - nie do czterech nazw
+      // wpisanych w kod. Slot bez kolumny nie ma gdzie trafic i przycisk
+      // zapisu jest przy nim wylaczony, wiec tu takiego nie bedzie.
+      const prediction = {};
+
+      for (const slot of sloty) {
+        const kolumna = KOLUMNY_DOUBLE_ELIM[slot.klucz];
+
+        if (kolumna) prediction[kolumna] = wybory[slot.klucz] || [];
+      }
 
       await saveDoubleElimPickem(slug, prediction);
 
@@ -164,15 +193,25 @@ function DoubleElimPickemPage() {
   // Przełącza nazwę w liście. setSaveError stało wcześniej WEWNĄTRZ
   // funkcji aktualizującej stan - React może ją wywołać dwa razy, więc
   // efekt uboczny nie ma tam czego szukać.
-  const toggle = (setList) => (name) => {
+  const toggle = (klucz) => (name) => {
     setSaveError("");
 
-    setList((current) =>
-      current.includes(name)
-        ? current.filter((item) => item !== name)
-        : [...current, name],
-    );
+    setWybory((current) => {
+      const lista = current[klucz] || [];
+
+      return {
+        ...current,
+        [klucz]: lista.includes(name)
+          ? lista.filter((item) => item !== name)
+          : [...lista, name],
+      };
+    });
   };
+
+  // Slot bez kolumny w bazie nie ma gdzie trzymac typu. Konfiguracja od
+  // etapu 5 takiego nie wypusci, ale gdyby kiedys przyszedl z serwera,
+  // lepiej wylaczyc zapis niz przyjac typ, ktory przepadnie.
+  const brakMiejscaNaTyp = sloty.some((slot) => !KOLUMNY_DOUBLE_ELIM[slot.klucz]);
 
   return (
     <main className="ui-page">
@@ -200,7 +239,7 @@ function DoubleElimPickemPage() {
         )}
       </div>
 
-      <PhaseFormat faza="doubleelim" limity={data?.limity} />
+      <PhaseFormat faza="doubleelim" limity={data?.limity} sloty={data?.sloty} />
 
       {/* Do kiedy mozna typowac. Nad komunikatem blokady, bo przy
           otwartym typowaniu tamtego nie ma wcale - a wlasnie wtedy
@@ -227,50 +266,18 @@ function DoubleElimPickemPage() {
         </a>
       )}
 
-      <TeamPickGroup
-        title="Upper Final A"
-        teams={data?.teams}
-        selected={upperFinalA}
-        limit={limitUFA}
-        disabled={pickingLocked}
-        onToggle={toggle(setUpperFinalA)}
-      />
-
-      <TeamPickGroup
-        title="Lower Final A"
-        teams={data?.teams}
-        selected={lowerFinalA}
-        limit={limitLFA}
-        disabled={pickingLocked}
-        isBlocked={(name) => upperFinalA.includes(name)}
-        onToggle={toggle(setLowerFinalA)}
-      />
-
-      <TeamPickGroup
-        title="Upper Final B"
-        teams={data?.teams}
-        selected={upperFinalB}
-        limit={limitUFB}
-        disabled={pickingLocked}
-        isBlocked={(name) =>
-          upperFinalA.includes(name) || lowerFinalA.includes(name)
-        }
-        onToggle={toggle(setUpperFinalB)}
-      />
-
-      <TeamPickGroup
-        title="Lower Final B"
-        teams={data?.teams}
-        selected={lowerFinalB}
-        limit={limitLFB}
-        disabled={pickingLocked}
-        isBlocked={(name) =>
-          upperFinalA.includes(name) ||
-          lowerFinalA.includes(name) ||
-          upperFinalB.includes(name)
-        }
-        onToggle={toggle(setLowerFinalB)}
-      />
+      {sloty.map((slot) => (
+        <TeamPickGroup
+          key={slot.klucz}
+          title={slot.etykieta || slot.klucz}
+          teams={data?.teams}
+          selected={wybory[slot.klucz] || []}
+          limit={Number(slot.limit)}
+          disabled={pickingLocked || !KOLUMNY_DOUBLE_ELIM[slot.klucz]}
+          isBlocked={blokadaSlotu(sloty, wybory, slot)}
+          onToggle={toggle(slot.klucz)}
+        />
+      ))}
 
       {saveError && <p className="ui-note ui-note--danger">{saveError}</p>}
 
@@ -282,10 +289,8 @@ function DoubleElimPickemPage() {
           authLoading ||
           !user ||
           !data?.lock?.allowed ||
-          upperFinalA.length !== limitUFA ||
-          lowerFinalA.length !== limitLFA ||
-          upperFinalB.length !== limitUFB ||
-          lowerFinalB.length !== limitLFB ||
+          brakMiejscaNaTyp ||
+          !sloty.every((slot) => slotGotowy(slot, wybory)) ||
           !isDirty
         }
         onClick={handleSave}

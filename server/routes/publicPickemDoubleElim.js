@@ -19,6 +19,7 @@ export function registerPublicPickemDoubleElimRoutes(
     checkPickemGate,
     getOpenEventId,
     getPhaseLimits,
+    getPhaseSlots,
     isGuildMember,
     loadEventTeamNames,
     loadEventTeamRows,
@@ -34,6 +35,7 @@ export function registerPublicPickemDoubleElimRoutes(
   const phaseDeps = {
     pool,
     getPhaseLimits,
+    getPhaseSlots,
     isGuildMember,
     checkPickemGate,
     getOpenEventId,

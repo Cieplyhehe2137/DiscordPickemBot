@@ -134,19 +134,19 @@ test("duplikat WEWNATRZ jednej kategorii jest bledem zawsze", () => {
 // SLOT BEZ GRUPY
 
 const BEZ_GRUPY = [
-  { klucz: "rozlaczny_a", limit: 1, unikalnosc: "wejscia" },
-  { klucz: "rozlaczny_b", limit: 1, unikalnosc: "wejscia" },
-  { klucz: "luzny", limit: 1, unikalnosc: null },
+  { klucz: "upperFinalA", limit: 1, unikalnosc: "wejscia" },
+  { klucz: "lowerFinalA", limit: 1, unikalnosc: "wejscia" },
+  { klucz: "upperFinalB", limit: 1, unikalnosc: null },
 ];
 
 test("slot bez grupy nie podlega rozlacznosci", () => {
   const sloty = slotyFazy("doubleelim", { slots: BEZ_GRUPY });
-  const limity = { rozlaczny_a: 1, rozlaczny_b: 1, luzny: 1 };
+  const limity = { upperFinalA: 1, lowerFinalA: 1, upperFinalB: 1 };
 
   const wynik = sprawdzTyp(
     "doubleelim",
     limity,
-    { rozlaczny_a: ["A"], rozlaczny_b: ["B"], luzny: ["A"] },
+    { upperFinalA: ["A"], lowerFinalA: ["B"], upperFinalB: ["A"] },
     sloty,
   );
 
@@ -155,12 +155,12 @@ test("slot bez grupy nie podlega rozlacznosci", () => {
 
 test("sloty w TEJ SAMEJ grupie nadal musza byc rozlaczne", () => {
   const sloty = slotyFazy("doubleelim", { slots: BEZ_GRUPY });
-  const limity = { rozlaczny_a: 1, rozlaczny_b: 1, luzny: 1 };
+  const limity = { upperFinalA: 1, lowerFinalA: 1, upperFinalB: 1 };
 
   const wynik = sprawdzTyp(
     "doubleelim",
     limity,
-    { rozlaczny_a: ["A"], rozlaczny_b: ["A"], luzny: ["C"] },
+    { upperFinalA: ["A"], lowerFinalA: ["A"], upperFinalB: ["C"] },
     sloty,
   );
 
@@ -171,25 +171,25 @@ test("sloty w TEJ SAMEJ grupie nadal musza byc rozlaczne", () => {
 // DWIE GRUPY OBOK SIEBIE
 
 const DWIE_GRUPY = [
-  { klucz: "gora_a", limit: 1, unikalnosc: "gora" },
-  { klucz: "gora_b", limit: 1, unikalnosc: "gora" },
-  { klucz: "dol_a", limit: 1, unikalnosc: "dol" },
-  { klucz: "dol_b", limit: 1, unikalnosc: "dol" },
+  { klucz: "upperFinalA", limit: 1, unikalnosc: "gora" },
+  { klucz: "lowerFinalA", limit: 1, unikalnosc: "gora" },
+  { klucz: "upperFinalB", limit: 1, unikalnosc: "dol" },
+  { klucz: "lowerFinalB", limit: 1, unikalnosc: "dol" },
 ];
 
 function sprawdzDwieGrupy(wybory) {
   const sloty = slotyFazy("doubleelim", { slots: DWIE_GRUPY });
-  const limity = { gora_a: 1, gora_b: 1, dol_a: 1, dol_b: 1 };
+  const limity = { upperFinalA: 1, lowerFinalA: 1, upperFinalB: 1, lowerFinalB: 1 };
 
   return sprawdzTyp("doubleelim", limity, wybory, sloty);
 }
 
 test("powtorka MIEDZY dwiema grupami jest dozwolona", () => {
   const wynik = sprawdzDwieGrupy({
-    gora_a: ["A"],
-    gora_b: ["B"],
-    dol_a: ["A"],
-    dol_b: ["B"],
+    upperFinalA: ["A"],
+    lowerFinalA: ["B"],
+    upperFinalB: ["A"],
+    lowerFinalB: ["B"],
   });
 
   assert.equal(wynik.ok, true, wynik.blad);
@@ -197,10 +197,10 @@ test("powtorka MIEDZY dwiema grupami jest dozwolona", () => {
 
 test("powtorka WEWNATRZ pierwszej grupy jest bledem", () => {
   const wynik = sprawdzDwieGrupy({
-    gora_a: ["A"],
-    gora_b: ["A"],
-    dol_a: ["C"],
-    dol_b: ["D"],
+    upperFinalA: ["A"],
+    lowerFinalA: ["A"],
+    upperFinalB: ["C"],
+    lowerFinalB: ["D"],
   });
 
   assert.equal(wynik.ok, false);
@@ -210,10 +210,10 @@ test("powtorka WEWNATRZ pierwszej grupy jest bledem", () => {
 test("powtorka WEWNATRZ drugiej grupy tez jest bledem", () => {
   // Druga grupa nie moze byc sprawdzana slabiej tylko dlatego, ze jest druga.
   const wynik = sprawdzDwieGrupy({
-    gora_a: ["A"],
-    gora_b: ["B"],
-    dol_a: ["C"],
-    dol_b: ["C"],
+    upperFinalA: ["A"],
+    lowerFinalA: ["B"],
+    upperFinalB: ["C"],
+    lowerFinalB: ["C"],
   });
 
   assert.equal(wynik.ok, false);
@@ -229,14 +229,14 @@ test("jedna faza moze miec czesc rozlaczna I czesc hierarchiczna", () => {
   // booleanem na cala faze.
   const sloty = slotyFazy("doubleelim", {
     slots: [
-      { klucz: "wejscie_sf", limit: 1, unikalnosc: "wejscia" },
-      { klucz: "wejscie_qf", limit: 1, unikalnosc: "wejscia" },
-      { klucz: "finalisci", limit: 2, unikalnosc: null },
-      { klucz: "zwyciezca", limit: 1, unikalnosc: null },
+      { klucz: "upperFinalA", limit: 1, unikalnosc: "wejscia" },
+      { klucz: "lowerFinalA", limit: 1, unikalnosc: "wejscia" },
+      { klucz: "upperFinalB", limit: 2, unikalnosc: null },
+      { klucz: "lowerFinalB", limit: 1, unikalnosc: null },
     ],
   });
 
-  const limity = { wejscie_sf: 1, wejscie_qf: 1, finalisci: 2, zwyciezca: 1 };
+  const limity = { upperFinalA: 1, lowerFinalA: 1, upperFinalB: 2, lowerFinalB: 1 };
 
   // Hierarchia dziala: zwyciezca jest jednym z finalistow.
   assert.equal(
@@ -244,10 +244,10 @@ test("jedna faza moze miec czesc rozlaczna I czesc hierarchiczna", () => {
       "doubleelim",
       limity,
       {
-        wejscie_sf: ["A"],
-        wejscie_qf: ["B"],
-        finalisci: ["A", "B"],
-        zwyciezca: ["A"],
+        upperFinalA: ["A"],
+        lowerFinalA: ["B"],
+        upperFinalB: ["A", "B"],
+        lowerFinalB: ["A"],
       },
       sloty,
     ).ok,
@@ -260,10 +260,10 @@ test("jedna faza moze miec czesc rozlaczna I czesc hierarchiczna", () => {
     "doubleelim",
     limity,
     {
-      wejscie_sf: ["A"],
-      wejscie_qf: ["A"],
-      finalisci: ["A", "B"],
-      zwyciezca: ["A"],
+      upperFinalA: ["A"],
+      lowerFinalA: ["A"],
+      upperFinalB: ["A", "B"],
+      lowerFinalB: ["A"],
     },
     sloty,
   );
@@ -280,8 +280,8 @@ test("slot bez klucza unikalnosc dziedziczy domyslna grupe fazy", () => {
   // zapisywalo. Zdjecie trzeba napisac wprost jako `unikalnosc: null`.
   const sloty = slotyFazy("doubleelim", {
     slots: [
-      { klucz: "a", limit: 1 },
-      { klucz: "b", limit: 1 },
+      { klucz: "upperFinalA", limit: 1 },
+      { klucz: "lowerFinalA", limit: 1 },
     ],
   });
 
@@ -290,8 +290,8 @@ test("slot bez klucza unikalnosc dziedziczy domyslna grupe fazy", () => {
 
   const wynik = sprawdzTyp(
     "doubleelim",
-    { a: 1, b: 1 },
-    { a: ["A"], b: ["A"] },
+    { upperFinalA: 1, lowerFinalA: 1 },
+    { upperFinalA: ["A"], lowerFinalA: ["A"] },
     sloty,
   );
 
@@ -301,15 +301,15 @@ test("slot bez klucza unikalnosc dziedziczy domyslna grupe fazy", () => {
 test("w Playoffach pominieta unikalnosc dziedziczy BRAK grupy", () => {
   const sloty = slotyFazy("playoffs", {
     slots: [
-      { klucz: "a", limit: 1 },
-      { klucz: "b", limit: 1 },
+      { klucz: "upperFinalA", limit: 1 },
+      { klucz: "lowerFinalA", limit: 1 },
     ],
   });
 
   assert.equal(sloty[0].unikalnosc, null);
 
   assert.equal(
-    sprawdzTyp("playoffs", { a: 1, b: 1 }, { a: ["A"], b: ["A"] }, sloty).ok,
+    sprawdzTyp("playoffs", { upperFinalA: 1, lowerFinalA: 1 }, { upperFinalA: ["A"], lowerFinalA: ["A"] }, sloty).ok,
     true,
     "Playoffy przestaly byc hierarchia",
   );
@@ -318,7 +318,7 @@ test("w Playoffach pominieta unikalnosc dziedziczy BRAK grupy", () => {
 test("pusty napis jako unikalnosc uniewaznia CALA deklaracje", () => {
   // "" wygladaloby na ustawione, a dzialalo jak brak grupy.
   const klucze = slotyFazy("doubleelim", {
-    slots: [{ klucz: "a", limit: 1, unikalnosc: "" }],
+    slots: [{ klucz: "upperFinalA", limit: 1, unikalnosc: "" }],
   }).map((s) => s.klucz);
 
   assert.deepEqual(klucze, Object.keys(DOMYSLNE.doubleelim));
@@ -331,11 +331,11 @@ test("zadeklarowany format BEZ podanych slotow nadal jest sprawdzany", () => {
   // czwarty argument. Gdyby unikalnosc brac wtedy z domyslnych slotow fazy,
   // ich klucze nie pasowalyby do sprawdzanych grup, nic by sie nie zebralo
   // i kontrola rozlacznosci zniknelaby po cichu.
-  const limity = { ub_winner: 1, ub_final_loser: 1 };
+  const limity = { upperFinalA: 1, lowerFinalA: 1 };
 
   const wynik = sprawdzTyp("doubleelim", limity, {
-    ub_winner: ["A"],
-    ub_final_loser: ["A"],
+    upperFinalA: ["A"],
+    lowerFinalA: ["A"],
   });
 
   assert.equal(wynik.ok, false, "kontrola rozlacznosci zniknela po cichu");
@@ -343,11 +343,11 @@ test("zadeklarowany format BEZ podanych slotow nadal jest sprawdzany", () => {
 });
 
 test("to samo dla sprawdzWynik, czyli sciezki admina", () => {
-  const limity = { ub_winner: 1, ub_final_loser: 1 };
+  const limity = { upperFinalA: 1, lowerFinalA: 1 };
 
   const wynik = sprawdzWynik("doubleelim", limity, {
-    ub_winner: ["A"],
-    ub_final_loser: ["A"],
+    upperFinalA: ["A"],
+    lowerFinalA: ["A"],
   });
 
   assert.equal(wynik.ok, false);
@@ -356,13 +356,13 @@ test("to samo dla sprawdzWynik, czyli sciezki admina", () => {
 
 test("sprawdzWynik respektuje grupy z deklaracji", () => {
   const sloty = slotyFazy("doubleelim", { slots: DWIE_GRUPY });
-  const limity = { gora_a: 1, gora_b: 1, dol_a: 1, dol_b: 1 };
+  const limity = { upperFinalA: 1, lowerFinalA: 1, upperFinalB: 1, lowerFinalB: 1 };
 
   assert.equal(
     sprawdzWynik(
       "doubleelim",
       limity,
-      { gora_a: ["A"], gora_b: ["B"], dol_a: ["A"], dol_b: ["B"] },
+      { upperFinalA: ["A"], lowerFinalA: ["B"], upperFinalB: ["A"], lowerFinalB: ["B"] },
       sloty,
     ).ok,
     true,
@@ -373,7 +373,7 @@ test("sprawdzWynik respektuje grupy z deklaracji", () => {
     sprawdzWynik(
       "doubleelim",
       limity,
-      { gora_a: ["A"], gora_b: ["A"], dol_a: ["C"], dol_b: ["D"] },
+      { upperFinalA: ["A"], lowerFinalA: ["A"], upperFinalB: ["C"], lowerFinalB: ["D"] },
       sloty,
     ).ok,
     false,
@@ -387,8 +387,8 @@ test("czesciowy wynik admina nie wywraca sie na pustych kategoriach", () => {
 
   const wynik = sprawdzWynik(
     "doubleelim",
-    { gora_a: 1, gora_b: 1, dol_a: 1, dol_b: 1 },
-    { gora_a: ["A"] },
+    { upperFinalA: 1, lowerFinalA: 1, upperFinalB: 1, lowerFinalB: 1 },
+    { upperFinalA: ["A"] },
     sloty,
   );
 

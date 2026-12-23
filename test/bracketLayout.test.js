@@ -109,7 +109,7 @@ test("pusty napis jako wchodzi_do uniewaznia CALA deklaracje", async () => {
 
   assert.deepEqual(
     slotyFazy("doubleelim", {
-      slots: [{ klucz: "a", limit: 1, wchodzi_do: "" }],
+      slots: [{ klucz: "upperFinalA", limit: 1, wchodzi_do: "" }],
     }).map((s) => s.klucz),
     Object.keys(DOMYSLNE.doubleelim),
   );
@@ -251,18 +251,22 @@ test("brak typu to NIE to samo, co typ nietrafiony", async () => {
 // SLOT BEZ MIEJSCA W BAZIE
 
 test("slot bez odwzorowania jest oznaczony jako NIEZAPISYWALNY", async () => {
-  // Typy fazy siedza w czterech stalych kolumnach. Zadeklarowany slot
-  // o innym kluczu nie ma dzis gdzie trzymac wyniku - i ekran ma to
-  // pokazywac, a nie udawac pusta liste.
+  // Typy fazy siedza w czterech stalych kolumnach. Slot o innym kluczu nie
+  // ma gdzie trzymac wyniku - i ekran ma to pokazywac, a nie udawac pusta
+  // liste.
+  //
+  // SLOTY IDA TU WPROST, z pominieciem konfiguracji. Od etapu 5 konfiguracja
+  // takiego slotu nie wypusci (klucz musi byc jednym z tych, ktore faza zna),
+  // ale uklad drabinki dostaje sloty Z SERWERA i ma zostac odporny: gdyby
+  // kiedys doszla faza, ktorej kolumny nie pokrywaja sie z kluczami, albo
+  // odwzorowanie zostalo niekompletne, ekran ma o tym napisac.
   const { zbudujDrabinke, KOLUMNY_DOUBLE_ELIM } = await import(MODUL);
 
   const [kolumna] = zbudujDrabinke({
-    sloty: slotyFazy("doubleelim", {
-      slots: [
-        { klucz: "upperFinalA", limit: 2 },
-        { klucz: "ub_winner", limit: 1 },
-      ],
-    }),
+    sloty: [
+      { klucz: "upperFinalA", etykieta: "Upper Final A", limit: 2 },
+      { klucz: "ub_winner", etykieta: "Slot bez kolumny", limit: 1 },
+    ],
     results: WYNIK,
     prediction: TYP,
     kolumny: KOLUMNY_DOUBLE_ELIM,
@@ -485,8 +489,8 @@ test("format z choc jedna pozycja wejscia rysuje drabinke", async () => {
     maPozycjeWejscia(
       slotyFazy("doubleelim", {
         slots: [
-          { klucz: "a", limit: 1, wchodzi_do: "sf" },
-          { klucz: "b", limit: 1 },
+          { klucz: "upperFinalA", limit: 1, wchodzi_do: "sf" },
+          { klucz: "lowerFinalA", limit: 1 },
         ],
       }),
     ),

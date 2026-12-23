@@ -47,10 +47,29 @@ const DRABINKA = {
   lowerFinalB: "Lower Final B",
 };
 
-function PhaseFormat({ faza, limity }) {
+function PhaseFormat({ faza, limity, sloty }) {
   const t = useT();
 
-  const grupy = GRUPY[faza];
+  // SLOTY WYGRYWAJA Z TABLICA, gdy przyszly z serwera.
+  //
+  // GRUPY ustala kolejnosc, a KLUCZE i DRABINKA - nazwy. Dla szesciu
+  // dzisiejszych faz to jedyne zrodlo, jakie jest, i zostaje: nazwy z KLUCZE
+  // sa przetlumaczone na piec jezykow i odmienione przez liczbe mnoga,
+  // czego deklaracja nie zrobi.
+  //
+  // Format opisany w konfiguracji przynosi jednak wlasna kolejnosc i wlasne
+  // nazwy, ktorych kod znac nie moze. Bez tego wiersz nad formularzem mowil
+  // "Upper Final A: 1", a pole pod nim "Zwyciezca Upper Bracket" - dwie
+  // nazwy tej samej rzeczy na jednym ekranie.
+  const podane = Array.isArray(sloty) && sloty.length ? sloty : null;
+
+  const grupy = podane ? podane.map((s) => s.klucz) : GRUPY[faza];
+
+  const etykiety = new Map(
+    (podane || [])
+      .filter((s) => s.zadeklarowany && s.etykieta)
+      .map((s) => [s.klucz, s.etykieta]),
+  );
 
   if (!grupy || !limity) return null;
 
@@ -61,6 +80,9 @@ function PhaseFormat({ faza, limity }) {
       // Zero znaczy, że tej kategorii turniej nie ma - np. brak meczu
       // o 3. miejsce. Wtedy nie wymieniamy jej wcale.
       if (!Number.isFinite(liczba) || liczba <= 0) return null;
+
+      // Nazwa z deklaracji idzie przed tablica - to ona opisuje TEN format.
+      if (etykiety.has(grupa)) return `${etykiety.get(grupa)}: ${liczba}`;
 
       if (KLUCZE[grupa]) return t(KLUCZE[grupa], { count: liczba });
 

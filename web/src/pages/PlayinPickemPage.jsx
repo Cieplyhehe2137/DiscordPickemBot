@@ -122,7 +122,7 @@ function PlayinPickemPage() {
       </div>
 
       <section className="ui-card ui-stack">
-        <PhaseFormat faza="playin" limity={data?.limity} />
+        <PhaseFormat faza="playin" limity={data?.limity} sloty={data?.sloty} />
 
         <PickCounter selected={selectedTeams.length} limit={limitDruzyn} />
 
