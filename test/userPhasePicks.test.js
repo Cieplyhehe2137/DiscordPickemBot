@@ -138,8 +138,24 @@ test("kazde zrodlo ma tabele i co najmniej jedna grupe", () => {
     assert.ok(zrodlo.groups.length > 0, `${faza}: brak grup`);
 
     for (const g of zrodlo.groups) {
-      assert.ok(g.column, `${faza}: grupa bez kolumny`);
+      // DWA KSZTALTY ZRODLA. Fazy, ktorych typ lezy w kolumnie na grupe,
+      // wypisuja `column`. Double elim trzyma typ pod kluczem slotu
+      // (migracja 0018) i wypisuje `klucz`. Grupa musi miec DOKLADNIE
+      // jedno z dwoch: bez tego odczyt nie wie, skad brac typ, i oddaje
+      // puste grupy - czyli "Moje typy" bez polowy tego, co gracz zapisal.
+      assert.equal(
+        Boolean(g.column) !== Boolean(g.klucz),
+        true,
+        `${faza}: grupa ma miec albo column, albo klucz - nie oba i nie zadne`,
+      );
+
       assert.ok(g.label, `${faza}: grupa bez etykiety`);
+    }
+
+    // Zrodlo po kluczach slotow musi powiedziec, ktorej fazy sa te sloty -
+    // inaczej podpis slotu spoza tablicy nie ma skad przyjsc.
+    if (zrodlo.groups.some((g) => g.klucz)) {
+      assert.ok(zrodlo.sloty, `${faza}: grupy po kluczach, ale bez pola sloty`);
     }
   }
 });

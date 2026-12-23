@@ -53,6 +53,102 @@ test("nadmiarowe spacje i srednik tez sie licza", async () => {
   ]);
 });
 
+test("DOUBLE ELIM: cztery grupy z wiersza SPRZED migracji", async () => {
+  // Wiersz sprzed 0018 ma `picks` puste, a typ w czterech kolumnach. Tak
+  // wyglada kazdy z 67 typow Krakowa 2026 i tak ma sie dalej czytac.
+  const { buildGroups } = await import(TEAM_PICKS);
+
+  const grupy = buildGroups(
+    "doubleelim",
+    {
+      picks: null,
+      upper_final_a: "Spirit, G2",
+      lower_final_a: "FURIA, Astralis",
+      upper_final_b: "Aurora, Vitality",
+      lower_final_b: "MOUZ, Falcons",
+    },
+    {
+      picks: null,
+      upper_final_a: "Spirit, G2",
+      lower_final_a: "FURIA, NAVI",
+      upper_final_b: null,
+      lower_final_b: null,
+    },
+  );
+
+  assert.deepEqual(
+    grupy.map((g) => g.key),
+    ["upperFinalA", "lowerFinalA", "upperFinalB", "lowerFinalB"],
+  );
+
+  assert.deepEqual(grupy[0].label, "Upper Final A");
+  assert.deepEqual(grupy[0].picked, ["Spirit", "G2"]);
+  assert.deepEqual(grupy[0].correct, ["Spirit", "G2"]);
+  assert.deepEqual(grupy[1].correct, ["FURIA", "NAVI"]);
+  assert.deepEqual(grupy[2].correct, []);
+});
+
+test("DOUBLE ELIM: typ z kolumny picks wygrywa z kolumnami", async () => {
+  const { buildGroups } = await import(TEAM_PICKS);
+
+  const grupy = buildGroups(
+    "doubleelim",
+    { picks: '{"upperFinalA":["Spirit"]}', upper_final_a: "StareDane" },
+    { picks: '{"upperFinalA":["Spirit"]}' },
+  );
+
+  assert.deepEqual(grupy[0].picked, ["Spirit"]);
+  assert.deepEqual(grupy[0].correct, ["Spirit"]);
+});
+
+test("DOUBLE ELIM: SLOT SPOZA CZWORKI nie znika z widoku", async () => {
+  // To jest powod tej zmiany. Stala tu lista czterech par po nazwach kolumn;
+  // slot o nowym kluczu nie mial swojej pary i znikal bez sladu, mimo ze typ
+  // na niego sie zapisuje i sie liczy.
+  const { buildGroups } = await import(TEAM_PICKS);
+
+  const grupy = buildGroups(
+    "doubleelim",
+    { picks: '{"upperFinalA":["Spirit"],"lb_advancing":["MOUZ","B8"]}' },
+    { picks: '{"lb_advancing":["MOUZ"]}' },
+    [{ klucz: "lb_advancing", etykieta: "Awans z dolnej" }],
+  );
+
+  const nowy = grupy.find((g) => g.key === "lb_advancing");
+
+  assert.ok(nowy, "slot spoza czworki znikl z widoku");
+  assert.equal(nowy.label, "Awans z dolnej");
+  assert.deepEqual(nowy.picked, ["MOUZ", "B8"]);
+  assert.deepEqual(nowy.correct, ["MOUZ"]);
+});
+
+test("DOUBLE ELIM: grupa bez typu wypada, tak jak w pozostalych fazach", async () => {
+  const { buildGroups } = await import(TEAM_PICKS);
+
+  const grupy = buildGroups(
+    "doubleelim",
+    { picks: '{"upperFinalA":["Spirit"],"lowerFinalA":[]}' },
+    null,
+  );
+
+  assert.deepEqual(
+    grupy.map((g) => g.key),
+    ["upperFinalA"],
+  );
+});
+
+test("DOUBLE ELIM: myslnik w wyniku nie trafia na ekran jako druzyna", async () => {
+  const { buildGroups } = await import(TEAM_PICKS);
+
+  const grupy = buildGroups(
+    "doubleelim",
+    { picks: '{"upperFinalA":["Spirit"]}' },
+    { picks: '{"upperFinalA":["—"]}' },
+  );
+
+  assert.deepEqual(grupy[0].correct, []);
+});
+
 test("buduje trzy kategorie Swiss z typem i wynikiem", async () => {
   const { buildGroups } = await import(TEAM_PICKS);
 

@@ -23,6 +23,7 @@ const {
   KOLUMNY_SQL,
   POLA_ODCZYTU,
   czytajTypy,
+  grupyTypow,
   wartosciZapisu,
   parametryZapisu,
 } = require("../../utils/doubleElimPicks");
@@ -32,6 +33,7 @@ export {
   KOLUMNY_SQL,
   POLA_ODCZYTU,
   czytajTypy,
+  grupyTypow,
   wartosciZapisu,
   parametryZapisu,
 };

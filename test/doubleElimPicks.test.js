@@ -16,6 +16,7 @@ const {
   KOLUMNY_SQL,
   POLA_ODCZYTU,
   czytajTypy,
+  grupyTypow,
   wartosciZapisu,
   parametryZapisu,
 } = require("../utils/doubleElimPicks");
@@ -202,6 +203,83 @@ test("stary wiersz po odczycie i ponownym zapisie zachowuje typ", () => {
 
   assert.deepEqual(ponownie.upperFinalA, ["Spirit", "G2"]);
   assert.deepEqual(ponownie.lowerFinalA, ["FURIA"]);
+});
+
+// --- grupy z podpisami -----------------------------------------------------
+
+const ZNANE = [
+  { klucz: "upperFinalA", label: "Gorna A" },
+  { klucz: "lowerFinalA", label: "Dolna A" },
+];
+
+test("grupy ida w KOLEJNOSCI I Z PODPISAMI wolajacego", () => {
+  // Podpisy sa rozne w roznych miejscach ("Gorna drabinka - A" na Discordzie,
+  // "Upper Final A" na stronie) i maja takie zostac.
+  const grupy = grupyTypow(
+    { picks: '{"lowerFinalA":["FURIA"],"upperFinalA":["Spirit"]}' },
+    ZNANE,
+  );
+
+  assert.deepEqual(
+    grupy.map((g) => [g.label, g.teams]),
+    [
+      ["Gorna A", ["Spirit"]],
+      ["Dolna A", ["FURIA"]],
+    ],
+  );
+});
+
+test("SLOT SPOZA CZWORKI doklada sie z podpisem z deklaracji", () => {
+  // To jest cel tej funkcji. Bez niej slot o nowym kluczu nie mialby skad
+  // wziac podpisu i po cichu by znikal - a typ na niego juz sie zapisuje
+  // i juz sie liczy.
+  const grupy = grupyTypow(
+    { picks: '{"upperFinalA":["Spirit"],"lb_advancing":["MOUZ","B8"]}' },
+    ZNANE,
+    [{ klucz: "lb_advancing", etykieta: "Awans z dolnej" }],
+  );
+
+  assert.deepEqual(grupy.at(-1), {
+    klucz: "lb_advancing",
+    label: "Awans z dolnej",
+    teams: ["MOUZ", "B8"],
+  });
+});
+
+test("slot spoza czworki BEZ deklaracji dostaje podpis z klucza", () => {
+  // Gorsze niz podpis, lepsze niz zniknac bez sladu.
+  const grupy = grupyTypow(
+    { picks: '{"lb_advancing":["MOUZ"]}' },
+    ZNANE,
+  );
+
+  assert.equal(grupy.at(-1).label, "lb_advancing");
+});
+
+test("STARA CZWORKA POMINIETA przez wolajacego NIE doklada sie sama", () => {
+  // Odczyt wiersza sprzed migracji oddaje wszystkie cztery klucze, takze
+  // puste. Doklejanie ich dopisywaloby grupy, o ktore nikt nie prosil -
+  // z surowym kluczem zamiast podpisu.
+  const grupy = grupyTypow(
+    { picks: null, upper_final_a: "Spirit, G2", lower_final_a: "FURIA" },
+    ZNANE,
+  );
+
+  assert.deepEqual(grupy.map((g) => g.klucz), ["upperFinalA", "lowerFinalA"]);
+});
+
+test("grupa, ktorej w wierszu nie ma, jest pusta - nie znika", () => {
+  // Wolajacy sam decyduje, czy puste pokazac: userPhasePicks je odsiewa,
+  // widok typow na stronie pokazuje myslnik.
+  const grupy = grupyTypow({ picks: '{"upperFinalA":["Spirit"]}' }, ZNANE);
+
+  assert.deepEqual(grupy[1], { klucz: "lowerFinalA", label: "Dolna A", teams: [] });
+});
+
+test("pusty wiersz oddaje same grupy wolajacego, wszystkie puste", () => {
+  const grupy = grupyTypow(null, ZNANE);
+
+  assert.deepEqual(grupy.map((g) => g.teams), [[], []]);
 });
 
 // --- ksztalt modulu --------------------------------------------------------
