@@ -698,6 +698,7 @@ registerMatchOpsRoutes(app, {
   getLockBeforeSec,
   getOpenEventId,
   getPhaseLimits,
+  getPhaseSlots,
   guildIdFromEventSlug,
   guildIdFromMatchId,
   guildRegistry,

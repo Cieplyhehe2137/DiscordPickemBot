@@ -217,6 +217,7 @@ export async function readPhaseForm(
     isGuildMember,
     checkPickemGate,
     getPhaseLimits,
+    getPhaseSlots,
     toWebMessage,
     loadEventTeamRows,
   },
@@ -295,6 +296,17 @@ export async function readPhaseForm(
       event,
       teams: withPickedTeams(teams, ...picked),
       limity: await getPhaseLimits(pool, event.guild_id, event.id, phase),
+
+      // SLOTY, nie tylko limity. Z samych limitow formularz nie wyczyta
+      // etykiety slotu, jego grupy unikalnosci ani pozycji wejscia do
+      // drabinki - a wlasnie tym rozni sie format Krakowa 2027 od
+      // dzisiejszego. `typeof` dlatego, ze trasa dziala takze bez tej
+      // zaleznosci: wtedy formularz dostaje puste sloty i wraca do
+      // ksztaltu sprzed zmiany, zamiast sie wywalic.
+      sloty:
+        typeof getPhaseSlots === "function"
+          ? await getPhaseSlots(pool, event.guild_id, event.id, phase)
+          : [],
 
       prediction,
       lock: {

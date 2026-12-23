@@ -184,7 +184,7 @@ function PlayoffsPickemPage() {
         )}
       </div>
 
-      <PhaseFormat faza="playoffs" limity={data?.limity} />
+      <PhaseFormat faza="playoffs" limity={data?.limity} sloty={data?.sloty} />
 
       {/* Do kiedy mozna typowac. Nad komunikatem blokady, bo przy
           otwartym typowaniu tamtego nie ma wcale - a wlasnie wtedy

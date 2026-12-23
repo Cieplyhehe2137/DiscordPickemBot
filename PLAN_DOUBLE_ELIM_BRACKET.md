@@ -60,6 +60,17 @@ pole mówiące, **gdzie ten slot wchodzi do drabinki**:
 | `ub_final_loser` | 1 | ćwierćfinał |
 | `lb_advancing` | 4 | ćwierćfinał |
 
+> **Te nazwy kluczy są błędne — nie wpisuj ich do konfiguracji.** Sprawdzone
+> przy realizacji etapu 5: typy fazy siedzą w czterech **stałych kolumnach**
+> (`upper_final_a`, `lower_final_a`, `upper_final_b`, `lower_final_b`), po
+> jednej na klucz domyślny. Slot o nowym kluczu nie ma gdzie trzymać typu
+> i kończy się to źle na obie strony: gracz nie może nic zapisać (każdy zapis
+> leci błędem), a typ wpisany przez administratora **przepada bez błędu**.
+>
+> Klucz jest nazwą **miejsca w bazie**. Nazwa dla człowieka to `etykieta` —
+> i to ona stoi na ekranie, więc format opisuje się w całości na kluczach,
+> które faza zna. Patrz: etap 5 niżej.
+
 `wchodzi_do` **nie bierze udziału w liczeniu punktów**. Służy wyłącznie do
 narysowania drabinki i do walidacji. Dzięki temu „system sam przenosi drużyny"
 dostajemy bez ryzyka dla rankingu.
@@ -186,7 +197,32 @@ Po tym etapie nic się nie zmienia dla nikogo — żaden turniej nie ma `slots`.
 
 ### Etap 5 — Kraków 2027 jako konfiguracja
 
-- Sam wiersz konfiguracji dla turnieju. **Zero zmian w kodzie.**
+- Sam wiersz konfiguracji dla turnieju. ~~**Zero zmian w kodzie.**~~
+
+> **Ta obietnica okazała się nieprawdziwa** i etap 5 wyszedł inaczej, niż tu
+> stało. Zapis poniżej jest tym, co faktycznie zrobiono.
+>
+> **Przywrócony niezmiennik.** Sekcja 3 nazywa „celową ochroną" to, że
+> `scalLimity` ignorowało nieznane klucze z bazy. Etap 1 zrobił z limitów
+> pochodną slotów i ochrona przestała działać — a była nośna (patrz
+> ostrzeżenie przy tabelce w sekcji 1). Klucz zadeklarowanego slotu musi więc
+> być kluczem, który faza zna. Nie wymaga to żadnej nowej tablicy: klucze
+> domyślne **pokrywają się z kolumnami zapisu co do jednego we wszystkich
+> sześciu fazach**, a test to przypina, bo na tej równoważności stoi cała
+> ochrona.
+>
+> **Formularz musiał pójść za konfiguracją.** Miał cztery pola wpisane w kod:
+> cztery stany, cztery limity, cztery tytuły i łańcuch blokad. Przy formacie
+> o trzech slotach czwarte pole wyskakiwało z limitem 2 (bo `?? 2`), żądało
+> dwóch drużyn do zapisu i jeszcze liczyło za nie punkty. Teraz rysuje się ze
+> slotów, które trasa formularza oddaje obok limitów, a blokowanie drużyn
+> idzie z `unikalnosc`, nie z łańcucha — reguła stoi w
+> `web/src/lib/phaseSlots.js` i jest w teście zestawiona z serwerową.
+>
+> **Ograniczenie, które zostaje.** Format może mieć **najwyżej cztery sloty**
+> fazy `doubleelim` i musi używać jej kluczy. Kraków 2027 ma trzy, więc się
+> mieści. Format o pięciu slotach wymagałby migracji zapisu (kolumny → JSON),
+> i to jest praca na osobny etap, nie konfiguracja.
 
 ---
 

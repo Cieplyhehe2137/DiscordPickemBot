@@ -221,9 +221,9 @@ test("nieznana faza i brak limitow nadal daja ten sam komunikat", () => {
 // NOWE: DEKLARACJA SLOTOW
 
 const SLOTY_KRAKOW = [
-  { klucz: "ub_winner", etykieta: "Zwyciezca Upper Bracket", limit: 1 },
-  { klucz: "ub_final_loser", etykieta: "Przegrany finalu UB", limit: 1 },
-  { klucz: "lb_advancing", etykieta: "Awansujace z Lower Bracket", limit: 4 },
+  { klucz: "upperFinalA", etykieta: "Zwyciezca Upper Bracket", limit: 1 },
+  { klucz: "lowerFinalA", etykieta: "Przegrany finalu UB", limit: 1 },
+  { klucz: "upperFinalB", etykieta: "Awansujace z Lower Bracket", limit: 4 },
 ];
 
 test("zadeklarowane sloty zastepuja domyslne", () => {
@@ -231,7 +231,7 @@ test("zadeklarowane sloty zastepuja domyslne", () => {
 
   assert.deepEqual(
     sloty.map((s) => s.klucz),
-    ["ub_winner", "ub_final_loser", "lb_advancing"],
+    ["upperFinalA", "lowerFinalA", "upperFinalB"],
   );
   assert.equal(sloty[2].limit, 4);
   assert.equal(sloty[0].etykieta, "Zwyciezca Upper Bracket");
@@ -239,39 +239,45 @@ test("zadeklarowane sloty zastepuja domyslne", () => {
 
 test("limity ida z deklaracji, plaskie klucze obok niej sa pomijane", async () => {
   const pula = atrapaPuli([
-    { config: { slots: SLOTY_KRAKOW, upperFinalA: 2, lb_advancing: 99 } },
+    { config: { slots: SLOTY_KRAKOW, upperFinalA: 2, upperFinalB: 99 } },
   ]);
 
   const limity = await getPhaseLimits(pula, "1", 1, "doubleelim");
 
   assert.deepEqual(limity, {
-    ub_winner: 1,
-    ub_final_loser: 1,
-    lb_advancing: 4,
+    upperFinalA: 1,
+    lowerFinalA: 1,
+    upperFinalB: 4,
   });
-  assert.equal(limity.upperFinalA, undefined, "stary slot przetrwal deklaracje");
+  // Slot domyslny, ktorego deklaracja NIE wymienia, ma zniknac - inaczej
+  // formularz pokazalby czwarte pole, ktorego format Krakowa 2027 nie ma.
+  assert.equal(
+    limity.lowerFinalB,
+    undefined,
+    "slot domyslny przetrwal deklaracje, ktora go nie wymienia",
+  );
 });
 
 test("sprawdzTyp widzi zadeklarowane sloty BEZ zmiany sygnatury", () => {
   // To jest sedno etapu 1: grupy biora sie z kluczy `limity`, a te zawsze
   // pochodza ze scalLimity. Dzieki temu 21 plikow wolajacych sprawdzTyp
   // nie wymaga zadnej zmiany.
-  const limity = { ub_winner: 1, ub_final_loser: 1, lb_advancing: 4 };
+  const limity = { upperFinalA: 1, lowerFinalA: 1, upperFinalB: 4 };
 
   assert.equal(
     sprawdzTyp("doubleelim", limity, {
-      ub_winner: ["A"],
-      ub_final_loser: ["B"],
-      lb_advancing: ["C", "D", "E", "F"],
+      upperFinalA: ["A"],
+      lowerFinalA: ["B"],
+      upperFinalB: ["C", "D", "E", "F"],
     }).ok,
     true,
   );
 
   assert.equal(
     sprawdzTyp("doubleelim", limity, {
-      ub_winner: ["A"],
-      ub_final_loser: ["A"],
-      lb_advancing: ["C", "D", "E", "F"],
+      upperFinalA: ["A"],
+      lowerFinalA: ["A"],
+      upperFinalB: ["C", "D", "E", "F"],
     }).ok,
     false,
     "powtorzona druzyna miedzy zadeklarowanymi slotami przeszla",
@@ -280,12 +286,12 @@ test("sprawdzTyp widzi zadeklarowane sloty BEZ zmiany sygnatury", () => {
 
 test("podane sloty daja etykiete z deklaracji w komunikacie bledu", () => {
   const sloty = slotyFazy("doubleelim", { slots: SLOTY_KRAKOW });
-  const limity = { ub_winner: 1, ub_final_loser: 1, lb_advancing: 4 };
+  const limity = { upperFinalA: 1, lowerFinalA: 1, upperFinalB: 4 };
 
   const wynik = sprawdzTyp(
     "doubleelim",
     limity,
-    { ub_winner: [], ub_final_loser: ["B"], lb_advancing: ["C", "D", "E", "F"] },
+    { upperFinalA: [], lowerFinalA: ["B"], upperFinalB: ["C", "D", "E", "F"] },
     sloty,
   );
 
@@ -295,10 +301,10 @@ test("podane sloty daja etykiete z deklaracji w komunikacie bledu", () => {
 
 test("slot opcjonalny z deklaracji przepuszcza pusta liste", () => {
   const sloty = slotyFazy("doubleelim", {
-    slots: [{ klucz: "bonus", limit: 2, opcjonalny: true }],
+    slots: [{ klucz: "lowerFinalB", limit: 2, opcjonalny: true }],
   });
 
-  const wynik = sprawdzTyp("doubleelim", { bonus: 2 }, { bonus: [] }, sloty);
+  const wynik = sprawdzTyp("doubleelim", { lowerFinalB: 2 }, { lowerFinalB: [] }, sloty);
 
   assert.equal(wynik.ok, true, "opcjonalnosc z deklaracji nie zadzialala");
 });
@@ -307,7 +313,7 @@ test("punkty, wchodzi_do i unikalnosc sa przenoszone dalej", () => {
   const sloty = slotyFazy("doubleelim", {
     slots: [
       {
-        klucz: "ub_winner",
+        klucz: "upperFinalA",
         limit: 1,
         punkty: 4,
         wchodzi_do: "sf",
@@ -326,23 +332,23 @@ test("punkty, wchodzi_do i unikalnosc sa przenoszone dalej", () => {
 const ZLE_DEKLARACJE = [
   ["pusta tablica", []],
   ["nie tablica", { slots: "duzo" }],
-  ["slot nie jest obiektem", [{ klucz: "a", limit: 1 }, "druga"]],
+  ["slot nie jest obiektem", [{ klucz: "upperFinalA", limit: 1 }, "druga"]],
   ["brak klucza", [{ limit: 1 }]],
   ["klucz nie jest napisem", [{ klucz: 7, limit: 1 }]],
   ["klucz zaczyna sie od cyfry", [{ klucz: "1slot", limit: 1 }]],
   ["klucz ma spacje", [{ klucz: "ub winner", limit: 1 }]],
-  ["klucz powtorzony", [{ klucz: "a", limit: 1 }, { klucz: "a", limit: 2 }]],
+  ["klucz powtorzony", [{ klucz: "upperFinalA", limit: 1 }, { klucz: "upperFinalA", limit: 2 }]],
   ["klucz o nazwie slots", [{ klucz: "slots", limit: 1 }]],
-  ["limit ujemny", [{ klucz: "a", limit: -1 }]],
-  ["limit ponad 64", [{ klucz: "a", limit: 65 }]],
-  ["limit ulamkowy", [{ klucz: "a", limit: 1.5 }]],
-  ["limit nieliczbowy", [{ klucz: "a", limit: "dwa" }]],
-  ["brak limitu", [{ klucz: "a" }]],
-  ["etykieta nie jest napisem", [{ klucz: "a", limit: 1, etykieta: 5 }]],
-  ["opcjonalny nie jest logiczny", [{ klucz: "a", limit: 1, opcjonalny: "tak" }]],
-  ["punkty nieliczbowe", [{ klucz: "a", limit: 1, punkty: "duzo" }]],
-  ["wchodzi_do nie jest napisem", [{ klucz: "a", limit: 1, wchodzi_do: 3 }]],
-  ["unikalnosc nie jest napisem", [{ klucz: "a", limit: 1, unikalnosc: true }]],
+  ["limit ujemny", [{ klucz: "upperFinalA", limit: -1 }]],
+  ["limit ponad 64", [{ klucz: "upperFinalA", limit: 65 }]],
+  ["limit ulamkowy", [{ klucz: "upperFinalA", limit: 1.5 }]],
+  ["limit nieliczbowy", [{ klucz: "upperFinalA", limit: "dwa" }]],
+  ["brak limitu", [{ klucz: "upperFinalA" }]],
+  ["etykieta nie jest napisem", [{ klucz: "upperFinalA", limit: 1, etykieta: 5 }]],
+  ["opcjonalny nie jest logiczny", [{ klucz: "upperFinalA", limit: 1, opcjonalny: "tak" }]],
+  ["punkty nieliczbowe", [{ klucz: "upperFinalA", limit: 1, punkty: "duzo" }]],
+  ["wchodzi_do nie jest napisem", [{ klucz: "upperFinalA", limit: 1, wchodzi_do: 3 }]],
+  ["unikalnosc nie jest napisem", [{ klucz: "upperFinalA", limit: 1, unikalnosc: true }]],
 ];
 
 test("kazda bledna deklaracja wraca do slotow domyslnych", () => {
@@ -360,9 +366,9 @@ test("kazda bledna deklaracja wraca do slotow domyslnych", () => {
 test("jeden zly slot uniewaznia CALA deklaracje, nie tylko siebie", () => {
   const klucze = slotyFazy("doubleelim", {
     slots: [
-      { klucz: "dobry_a", limit: 1 },
-      { klucz: "dobry_b", limit: 1 },
-      { klucz: "zly", limit: 999 },
+      { klucz: "upperFinalA", limit: 1 },
+      { klucz: "lowerFinalA", limit: 1 },
+      { klucz: "upperFinalB", limit: 999 },
     ],
   }).map((s) => s.klucz);
 
@@ -378,8 +384,8 @@ test("klucz `slots` nie jest traktowany jak grupa do sprawdzenia", () => {
   // tam inna droga, nie moze udawac grupy wyboru.
   const wynik = sprawdzTyp(
     "doubleelim",
-    { ub_winner: 1, slots: [{ klucz: "ub_winner", limit: 1 }] },
-    { ub_winner: ["A"] },
+    { upperFinalA: 1, slots: [{ klucz: "upperFinalA", limit: 1 }] },
+    { upperFinalA: ["A"] },
   );
 
   assert.equal(wynik.ok, true, "`slots` zostal policzony jako grupa");
@@ -405,9 +411,9 @@ test("zapis z panelu zachowuje sloty, o ktorych panel nie wie", async () => {
   assert.ok(Array.isArray(config.slots), "deklaracja slotow zniknela przy zapisie");
   assert.deepEqual(
     config.slots.map((s) => s.klucz),
-    ["ub_winner", "ub_final_loser", "lb_advancing"],
+    ["upperFinalA", "lowerFinalA", "upperFinalB"],
   );
-  assert.equal(config.lb_advancing, 4, "limity nie poszly za deklaracja");
+  assert.equal(config.upperFinalB, 4, "limity nie poszly za deklaracja");
 });
 
 test("zapis bez slotow w bazie nadal zapisuje same limity", async () => {
@@ -437,7 +443,7 @@ test("wywolujacy moze podac sloty wprost", async () => {
 
   assert.deepEqual(
     config.slots.map((s) => s.klucz),
-    ["ub_winner", "ub_final_loser", "lb_advancing"],
+    ["upperFinalA", "lowerFinalA", "upperFinalB"],
   );
 });
 
@@ -445,7 +451,7 @@ test("bledna deklaracja podana przez wywolujacego nie trafia do bazy", async () 
   const pula = atrapaPuli([]);
 
   await setEventPickemConfig(pula, "1", 1, [
-    { phase: "doubleelim", enabled: true, sloty: [{ klucz: "a", limit: 999 }] },
+    { phase: "doubleelim", enabled: true, sloty: [{ klucz: "upperFinalA", limit: 999 }] },
   ]);
 
   const insert = pula.zapytania.find((z) => /INSERT/i.test(z.sql));
@@ -453,4 +459,67 @@ test("bledna deklaracja podana przez wywolujacego nie trafia do bazy", async () 
 
   assert.equal(config.slots, undefined, "bledna deklaracja zostala zapisana");
   assert.equal(config.upperFinalA, 2, "nie wrocily limity domyslne");
+});
+
+// ETAP 5: KLUCZ SLOTU MUSI MIEC GDZIE ZAPISAC TYP
+//
+// Niezmiennik przywrocony w etapie 5. Przed etapem 1 pilnowalo go scalLimity,
+// ktore iterowalo po `Object.keys(domyslne)` i nieznane klucze ignorowalo.
+// Etap 1 zrobil z limitow pochodna slotow i ochrona zniknela - a byla nosna,
+// bo typy fazy siedza w stalych kolumnach, po jednej na klucz domyslny.
+
+test("deklaracja z nieznanym kluczem jest odrzucana W CALOSCI", () => {
+  // Tabelka z planu (ub_winner / ub_final_loser / lb_advancing) wlasnie tu
+  // sie zatrzymuje. Zadnej z tych kolumn nie ma w bazie.
+  const sloty = slotyFazy("doubleelim", {
+    slots: [
+      { klucz: "upperFinalA", limit: 1 },
+      { klucz: "ub_winner", limit: 1 },
+    ],
+  });
+
+  assert.deepEqual(
+    sloty.map((s) => s.klucz),
+    ["upperFinalA", "lowerFinalA", "upperFinalB", "lowerFinalB"],
+    "nieznany klucz nie cofnal deklaracji do slotow domyslnych",
+  );
+});
+
+test("nieznany klucz nie przeciska sie przez limity", async () => {
+  const pula = atrapaPuli([
+    { config: { slots: [{ klucz: "lb_advancing", limit: 4 }] } },
+  ]);
+
+  const limity = await getPhaseLimits(pula, "1", 1, "doubleelim");
+
+  assert.equal(limity.lb_advancing, undefined, "nieznana grupa weszla w limity");
+  assert.deepEqual(Object.keys(limity).sort(), [
+    "lowerFinalA",
+    "lowerFinalB",
+    "upperFinalA",
+    "upperFinalB",
+  ]);
+});
+
+test("kazdy klucz domyslny ma kolumne w bazie, i odwrotnie", async () => {
+  // Na tej rownowaznosci stoi caly niezmiennik: "klucz, ktory faza zna"
+  // znaczy to samo, co "klucz, ktory ma gdzie trzymac typ" - ale tylko
+  // dopoki obie listy sa identyczne. Gdyby ktos dolozyl slot domyslny bez
+  // kolumny, sprawdzenie klucza przestaloby chronic przed utrata typu,
+  // nie dajac po sobie znac.
+  const { FAZY_TYPOW } = await import(
+    "../server/lib/phasePredictionStore.js"
+  );
+
+  for (const faza of FAZY) {
+    const opis = FAZY_TYPOW[faza];
+
+    assert.ok(opis, `faza ${faza} nie ma gdzie zapisac typu`);
+
+    assert.deepEqual(
+      Object.keys(DOMYSLNE[faza]).sort(),
+      Object.keys(opis.kolumny).sort(),
+      `faza ${faza}: klucze slotow rozjechaly sie z kolumnami zapisu`,
+    );
+  }
 });

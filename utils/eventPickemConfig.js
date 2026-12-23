@@ -153,6 +153,15 @@ function slotyDomyslne(phase) {
     // drabinka rysuje dla nich jedna kolumne slotow. Pole istnieje, zeby
     // nie trzeba bylo sprawdzac jego obecnosci przy kazdym odczycie.
     wchodzi_do: null,
+
+    // SLOT DOMYSLNY, NIE Z DEKLARACJI. Rozroznienie jest potrzebne na
+    // ekranie: wiersz "format tej fazy" ma wlasna tablice nazw ("Upper
+    // Final A", "1 druzyna awansujaca") i dla slotow domyslnych ma przy
+    // niej zostac, bo to ona jest przetlumaczona na piec jezykow. Dopiero
+    // slot Z DEKLARACJI przynosi nazwe, ktorej kod znac nie moze - i ta
+    // nazwa musi wygrac, inaczej pole nazywaloby sie "Zwyciezca Upper
+    // Bracket", a wiersz nad nim "Upper Final A".
+    zadeklarowany: false,
   }));
 }
 
@@ -180,6 +189,32 @@ function slotyZKonfiguracji(zapisane, phase) {
     if (typeof klucz !== "string" || !SLOT_KLUCZ.test(klucz)) return null;
     if (widziane.has(klucz)) return null;
     if (klucz === "slots") return null;
+
+    // KLUCZ MUSI BYC JEDNYM Z TYCH, KTORE FAZA ZNA.
+    //
+    // To niezmiennik, ktory stal tu przed etapem 1: `scalLimity` iterowalo po
+    // `Object.keys(domyslne)` i nieznane klucze z bazy ignorowalo, "bo
+    // konfiguracja nie moze wprowadzic grupy, ktorej dana faza nie zna".
+    // Etap 1 zrobil z limitow pochodna slotow i ochrona przestala dzialac -
+    // deklaracja mogla wprowadzic dowolny klucz pasujacy do SLOT_KLUCZ.
+    //
+    // Okazalo sie, ze byla nosna. Typy fazy siedza w STALYCH KOLUMNACH, po
+    // jednej na klucz domyslny, a klucze domyslne pokrywaja sie z kolumnami
+    // co do jednego we wszystkich szesciu fazach. Slot o nowym kluczu nie ma
+    // wiec gdzie trzymac typu i konczy sie to zle na obie strony:
+    //
+    //   - gracz: `sprawdzTyp` pyta o grupe, ktorej formularz nie przysyla,
+    //     wiec KAZDY zapis leci bledem i fazy nie da sie wytypowac,
+    //   - administrator: `savePhasePrediction` iteruje po kolumnach, wiec typ
+    //     wpisany za gracza wchodzi jako puste napisy i PRZEPADA BEZ BLEDU.
+    //
+    // Odrzucenie przy odczycie konfiguracji jest najwczesniejszym miejscem,
+    // w ktorym da sie to zlapac - i jedynym, w ktorym nikt jeszcze nie stracil
+    // typu. Reszta deklaracji (etykieta, limit, punkty, unikalnosc,
+    // wchodzi_do) zostaje w pelni dowolna.
+    if (!Object.prototype.hasOwnProperty.call(DOMYSLNE[phase] || {}, klucz)) {
+      return null;
+    }
 
     widziane.add(klucz);
 
@@ -254,6 +289,9 @@ function slotyZKonfiguracji(zapisane, phase) {
     if (!niePodano(surowy.punkty)) slot.punkty = surowy.punkty;
     // Zawsze obecne, zeby drabinka nie musiala pytac, czy klucz istnieje.
     slot.wchodzi_do = niePodano(surowy.wchodzi_do) ? null : surowy.wchodzi_do;
+
+    // Z DEKLARACJI, nie domyslny - patrz komentarz przy slotyDomyslne.
+    slot.zadeklarowany = true;
 
     wynik.push(slot);
   }

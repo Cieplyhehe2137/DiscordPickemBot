@@ -18,6 +18,7 @@ export function registerPublicPickemPlayinRoutes(
     checkPickemGate,
     getOpenEventId,
     getPhaseLimits,
+    getPhaseSlots,
     isGuildMember,
     loadEventTeamNames,
     loadEventTeamRows,
@@ -33,6 +34,7 @@ export function registerPublicPickemPlayinRoutes(
   const phaseDeps = {
     pool,
     getPhaseLimits,
+    getPhaseSlots,
     isGuildMember,
     checkPickemGate,
     getOpenEventId,
