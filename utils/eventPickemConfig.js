@@ -123,6 +123,24 @@ function limitPoprawny(wartosc) {
   return Number.isInteger(wartosc) && wartosc >= 0 && wartosc <= 64;
 }
 
+// LICZBA Z DEKLARACJI MUSI BYĆ LICZBĄ, a nie czymś, co Number() na liczbę
+// zamieni. `Number(null)`, `Number("")`, `Number([])` dają 0, a `Number(true)`
+// daje 1 - wszystkie przechodziły przez sprawdzenie zakresu i stawały się
+// cichą wartością, której nikt nie wpisał. Dla stawki punktowej znaczyło to
+// slot wart zero zamiast sięgnięcia po regulamin.
+//
+// Złapał to dopiero test na `punkty: null`. Ta sama dziura była w `limit`
+// od etapu 1: `limit: null` dawało limit 0, czyli slot bez wyboru, bez błędu.
+function liczbaZDeklaracji(wartosc) {
+  return typeof wartosc === "number" && Number.isFinite(wartosc);
+}
+
+// `undefined` i `null` znaczą "nie podano" - w JSON-ie oba są naturalnym
+// sposobem na brak wartości i oba mają wrócić do źródła domyślnego.
+function niePodano(wartosc) {
+  return wartosc === undefined || wartosc === null;
+}
+
 function slotyDomyslne(phase) {
   return Object.entries(DOMYSLNE[phase] || {}).map(([klucz, limit]) => ({
     klucz,
@@ -160,9 +178,9 @@ function slotyZKonfiguracji(zapisane, phase) {
 
     widziane.add(klucz);
 
-    const limit = Number(surowy.limit);
+    const limit = surowy.limit;
 
-    if (!limitPoprawny(limit)) return null;
+    if (!liczbaZDeklaracji(limit) || !limitPoprawny(limit)) return null;
 
     if (surowy.etykieta !== undefined && typeof surowy.etykieta !== "string") {
       return null;
@@ -175,7 +193,19 @@ function slotyZKonfiguracji(zapisane, phase) {
       return null;
     }
 
-    if (surowy.punkty !== undefined && !Number.isFinite(Number(surowy.punkty))) {
+    // STAWKA MUSI MIESCIC SIE W ROZSADNYM ZAKRESIE. Etap 1 przepuszczał tu
+    // każdą skończoną liczbę, bo nikt jeszcze punktów nie czytał. Od etapu 3
+    // czyta je liczenie punktów, więc `punkty: -5` odejmowałoby punkty za
+    // TRAFIONY typ, a `punkty: 1e9` wywracałoby ranking jedną literówką -
+    // i jedno, i drugie bez błędu, bo obie są poprawnymi liczbami.
+    if (
+      !niePodano(surowy.punkty) &&
+      !(
+        liczbaZDeklaracji(surowy.punkty) &&
+        surowy.punkty >= 0 &&
+        surowy.punkty <= 100
+      )
+    ) {
       return null;
     }
 
@@ -214,7 +244,7 @@ function slotyZKonfiguracji(zapisane, phase) {
           : domyslnaUnikalnosc(phase),
     };
 
-    if (surowy.punkty !== undefined) slot.punkty = Number(surowy.punkty);
+    if (!niePodano(surowy.punkty)) slot.punkty = surowy.punkty;
     if (surowy.wchodzi_do !== undefined) slot.wchodzi_do = surowy.wchodzi_do;
 
     wynik.push(slot);
@@ -343,16 +373,9 @@ async function getEventPickemConfig(pool, guildId, eventId) {
   return { skonfigurowany: rows.length > 0, fazy };
 }
 
-/**
- * Limity jednej fazy - to woła walidacja przy zapisie typu.
- *
- * Świadomie NIE sprawdza `enabled`: o tym, czy w danej fazie wolno teraz
- * typować, decyduje assertPredictionsAllowed (faza eventu) i deadline.
- * Tutaj chodzi wyłącznie o to, ile drużyn ma mieć poprawny typ.
- */
-async function getPhaseLimits(pool, guildId, eventId, phase) {
-  if (!jestFaza(phase)) return null;
-
+// Surowa konfiguracja fazy z bazy, już sparsowana. Wspólna dla limitów
+// i slotów, żeby parsowanie JSON-a nie stało w dwóch miejscach.
+async function odczytajConfig(pool, guildId, eventId, phase) {
   const [[row]] = await pool.query(
     `SELECT config FROM event_pickem_phases
       WHERE guild_id = ? AND event_id = ? AND phase = ? LIMIT 1`,
@@ -369,7 +392,33 @@ async function getPhaseLimits(pool, guildId, eventId, phase) {
     }
   }
 
-  return scalLimity(phase, zapisane);
+  return zapisane ?? null;
+}
+
+/**
+ * Limity jednej fazy - to woła walidacja przy zapisie typu.
+ *
+ * Świadomie NIE sprawdza `enabled`: o tym, czy w danej fazie wolno teraz
+ * typować, decyduje assertPredictionsAllowed (faza eventu) i deadline.
+ * Tutaj chodzi wyłącznie o to, ile drużyn ma mieć poprawny typ.
+ */
+async function getPhaseLimits(pool, guildId, eventId, phase) {
+  if (!jestFaza(phase)) return null;
+
+  return scalLimity(phase, await odczytajConfig(pool, guildId, eventId, phase));
+}
+
+/**
+ * Sloty jednej fazy prosto z bazy - odpowiednik getPhaseLimits.
+ *
+ * Potrzebne liczeniu punktów, które musi znać stawkę slotu, a nie tylko jego
+ * limit. Nieznana faza daje pustą listę, więc wywołujący nie musi pytać
+ * osobno, czy ta faza w ogóle istnieje.
+ */
+async function getPhaseSlots(pool, guildId, eventId, phase) {
+  if (!jestFaza(phase)) return [];
+
+  return slotyFazy(phase, await odczytajConfig(pool, guildId, eventId, phase));
 }
 
 /**
@@ -618,6 +667,7 @@ module.exports = {
   DOMYSLNE,
   getEventPickemConfig,
   getPhaseLimits,
+  getPhaseSlots,
   setEventPickemConfig,
   slotyFazy,
   sprawdzTyp,
