@@ -16,6 +16,10 @@ const { getActiveEventId } = require("../../utils/getOpenEventId");
 const { parseTeamList } = require("../../utils/teamList");
 const rebuildEventLeaderboard = require("../../services/rebuildEventLeaderboard");
 const SCORING = require("../../rules/scoring");
+const {
+  getPhaseSlots,
+  stawkaSlotu,
+} = require("../../utils/eventPickemConfig");
 
 function logInfo(scope, message, meta = {}) {
   baseLogInfo(message, {
@@ -455,27 +459,41 @@ module.exports = async function calculateScores(guildId, eventId) {
         // nie zmieniły. Gdy któraś się zmieni, pójdzie tą samą drogą.
         const zasady = SCORING.zasadyDlaTurnieju(eventId);
 
+        // STAWKA SLOTU: z konfiguracji turnieju, a w jej braku z regulaminu.
+        //
+        // Drugi argument każdego wywołania to stawka domyślna i to ona
+        // decyduje w KAŻDYM dzisiejszym turnieju - żaden nie deklaruje
+        // własnych punktów, więc ta linia niczego nie zmienia, dopóki ktoś
+        // czegoś nie zadeklaruje.
+        //
+        // Wersjonowanie zostaje nietknięte: domyślna nadal idzie z
+        // zasadyDlaTurnieju, więc IEM Kraków 2026 dalej liczy się po 1 pkt
+        // za oba finały i daje te same 157 pkt. Zadeklarowana stawka jest
+        // z natury przypisana do JEDNEGO turnieju, bo siedzi w jego własnej
+        // konfiguracji - nie da się nią ruszyć cudzego wyniku.
+        const sloty = await getPhaseSlots(pool, guildId, eventId, "doubleelim");
+
         for (const p of preds) {
           let score = 0;
 
           cleanList(p.upper_final_a).forEach((t) => {
             if (cleanList(correct.upper_final_a).includes(t))
-              score += zasady.DOUBLE_ELIM.UPPER_FINAL;
+              score += stawkaSlotu(sloty, "upperFinalA", zasady.DOUBLE_ELIM.UPPER_FINAL);
           });
 
           cleanList(p.lower_final_a).forEach((t) => {
             if (cleanList(correct.lower_final_a).includes(t))
-              score += zasady.DOUBLE_ELIM.LOWER_FINAL;
+              score += stawkaSlotu(sloty, "lowerFinalA", zasady.DOUBLE_ELIM.LOWER_FINAL);
           });
 
           cleanList(p.upper_final_b).forEach((t) => {
             if (cleanList(correct.upper_final_b).includes(t))
-              score += zasady.DOUBLE_ELIM.UPPER_FINAL;
+              score += stawkaSlotu(sloty, "upperFinalB", zasady.DOUBLE_ELIM.UPPER_FINAL);
           });
 
           cleanList(p.lower_final_b).forEach((t) => {
             if (cleanList(correct.lower_final_b).includes(t))
-              score += zasady.DOUBLE_ELIM.LOWER_FINAL;
+              score += stawkaSlotu(sloty, "lowerFinalB", zasady.DOUBLE_ELIM.LOWER_FINAL);
           });
 
           scoreRows.push([
