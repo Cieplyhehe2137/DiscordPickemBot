@@ -121,6 +121,11 @@ const ZAPISY = [
     },
     handler: "handlers/doubleelim/submitDoubleElimResultsDropdown.js",
     repozytorium: "utils/doubleelimRepository.js",
+
+    // Od migracji 0018 pierwszy parametr po guild_id / event_id to kolumna
+    // JSON z typem pod kluczem slotu. Nie jest lista nazw i nie podlega
+    // regule "pusta lista idzie NULL-em" - sprawdzana jest osobno.
+    kolumnaJson: true,
   },
 ];
 
@@ -182,10 +187,56 @@ for (const z of ZAPISY) {
     const pula = pulaNaSucho();
     await z.fn(pula, z.puste);
 
-    const listy = pula.zapytania[0].params.slice(2);
+    const wszystkie = pula.zapytania[0].params.slice(2);
+
+    if (z.kolumnaJson) {
+      // Kolumna JSON ma byc poprawnym JSON-em i miec komplet kluczy, takze
+      // gdy wszystkie listy sa puste - inaczej odczyt spadlby na kolumny
+      // tekstowe i pusty typ czytalby sie jak brak zapisu.
+      const dane = JSON.parse(wszystkie[0]);
+
+      assert.deepEqual(Object.values(dane), [[], [], [], []]);
+    }
+
+    const listy = z.kolumnaJson ? wszystkie.slice(1) : wszystkie;
+
     for (const wartosc of listy) {
       assert.notEqual(wartosc, "", "pusta lista poszla jako pusty napis");
       assert.equal(wartosc, null);
+    }
+  });
+
+  test(`${z.nazwa}: KAZDA zapisywana kolumna jest tez nadpisywana`, async () => {
+    // Kolumna wymieniona w INSERT, ale pominieta w ON DUPLICATE KEY UPDATE,
+    // zapisuje sie TYLKO za pierwszym razem. Druga poprawka wyniku zostawia
+    // w niej stara wartosc - bez bledu, bez sladu. Tak wlasnie dalo sie
+    // dolozyc `picks` do wstawienia i zapomniec o nadpisaniu.
+    const pula = pulaNaSucho();
+    await z.fn(pula, z.dane);
+
+    const { sql } = pula.zapytania[0];
+
+    const wstawiane = sql
+      .slice(sql.indexOf("(") + 1, sql.indexOf(")"))
+      .split(",")
+      .map((k) => k.trim().replace(/`/g, ""))
+      .filter(Boolean);
+
+    const klauzula = sql.slice(
+      sql.indexOf("ON DUPLICATE KEY UPDATE") + "ON DUPLICATE KEY UPDATE".length,
+    );
+
+    // guild_id i event_id to klucz - ich sie nie nadpisuje.
+    const klucz = ["guild_id", "event_id", "user_id", "stage"];
+
+    for (const kolumna of wstawiane) {
+      if (klucz.includes(kolumna)) continue;
+
+      assert.match(
+        klauzula,
+        new RegExp(`\\b${kolumna}\\s*=`),
+        `${kolumna} zapisuje sie, ale nie nadpisuje - druga poprawka ja pominie`,
+      );
     }
   });
 

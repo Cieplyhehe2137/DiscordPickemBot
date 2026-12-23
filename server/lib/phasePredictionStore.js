@@ -27,6 +27,8 @@
  * o wartości "stage1" / "stage2" / "stage3" (sprawdzone na produkcji:
  * dokładnie te trzy wartości, 1674 wiersze).
  */
+import { czytajTypy, wartosciZapisu } from "./doubleElimPicks.js";
+
 export const FAZY_TYPOW = {
   stage1: {
     tabela: "swiss_predictions",
@@ -71,6 +73,12 @@ export const FAZY_TYPOW = {
       upperFinalB: "upper_final_b",
       lowerFinalB: "lower_final_b",
     },
+
+    // OBOWIAZUJACY ZAPIS TEJ FAZY (migracja 0018). Typ stoi pod kluczem
+    // slotu, wiec format nie jest ograniczony do czterech kolumn wyzej.
+    // Te cztery sa dalej wypelniane dla zgodnosci - dlaczego, mowi
+    // naglowek utils/doubleElimPicks.js.
+    kolumnaJson: "picks",
   },
 };
 
@@ -168,6 +176,37 @@ export async function savePhasePrediction({
 
   const kolumny = grupy.map((g) => opis.kolumny[g]);
 
+  // Faza moze miec kolumne JSON z typem pod kluczem slotu. Dla faz, ktore
+  // jej nie maja, nizej nie zmienia sie nic.
+  const kolumnaJson = opis.kolumnaJson || null;
+
+  // TYP SLOTU, KTOREGO FORMULARZ NIE POKAZAL, MA PRZETRWAC.
+  //
+  // Panel buduje `wybory` z `opis.kolumny`, czyli z czterech starych
+  // kluczow. Gdyby zapis bral tylko je, poprawka jednego typu przez
+  // administratora ZASTEPOWALA calego `picks` i kasowala slot, o ktory
+  // formularz nie pytal - cicho, bo w kolumnach i tak go nie bylo.
+  let doJsona = wybory;
+
+  if (kolumnaJson) {
+    const [[poprzedni]] = await pool.query(
+      `
+      SELECT \`${kolumnaJson}\`
+      FROM \`${opis.tabela}\`
+      WHERE guild_id = ?
+        AND event_id = ?
+        AND user_id = ?
+        ${opis.stage ? "AND stage = ?" : ""}
+      LIMIT 1
+      `,
+      [guildId, eventId, userId, ...(opis.stage ? [opis.stage] : [])],
+    );
+
+    doJsona = { ...czytajTypy(poprzedni || {}), ...wybory };
+  }
+
+  const jsonTypow = kolumnaJson ? wartosciZapisu(doJsona).picks : null;
+
   const zeStage = Boolean(opis.stage);
 
   const naglowek = [
@@ -177,13 +216,16 @@ export async function savePhasePrediction({
     "username",
     "displayname",
     ...(zeStage ? ["stage"] : []),
+    ...(kolumnaJson ? [kolumnaJson] : []),
     ...kolumny,
     "active",
     "submitted_at",
   ];
 
   const znaki = [
-    ...Array(5 + (zeStage ? 1 : 0) + kolumny.length).fill("?"),
+    ...Array(
+      5 + (zeStage ? 1 : 0) + (kolumnaJson ? 1 : 0) + kolumny.length,
+    ).fill("?"),
     "1",
     "CURRENT_TIMESTAMP",
   ];
@@ -192,6 +234,7 @@ export async function savePhasePrediction({
     "event_id = VALUES(event_id)",
     "username = VALUES(username)",
     "displayname = VALUES(displayname)",
+    ...(kolumnaJson ? [`${kolumnaJson} = VALUES(${kolumnaJson})`] : []),
     ...kolumny.map((k) => `${k} = VALUES(${k})`),
     "active = 1",
     "submitted_at = CURRENT_TIMESTAMP",
@@ -210,6 +253,7 @@ export async function savePhasePrediction({
       username,
       displayname,
       ...(zeStage ? [opis.stage] : []),
+      ...(kolumnaJson ? [jsonTypow] : []),
       ...wartosci,
     ],
   );

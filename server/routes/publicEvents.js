@@ -1,5 +1,6 @@
 import { createArchiveCache } from "../lib/archiveCache.js";
 import { buildOutcomeByEvent } from "../lib/outcome.js";
+import { POLA_ODCZYTU, czytajTypy } from "../lib/doubleElimPicks.js";
 import { brakTurnieju } from "../lib/eventResponses.js";
 
 // Publiczna lista eventow i wyniki pojedynczej fazy.
@@ -194,6 +195,11 @@ export function registerPublicEventRoutes(
 
       let results = null;
       let prediction = null;
+
+      // Te same dane po KLUCZU SLOTU - jedyna postac, ktora uniesie slot
+      // bez wlasnej kolumny w bazie. Puste dla faz innych niz doubleelim.
+      let resultsSloty = null;
+      let predictionSloty = null;
       let points = null;
 
       if (kind === "swiss") {
@@ -318,7 +324,7 @@ export function registerPublicEventRoutes(
 
       if (kind === "doubleelim") {
         const [[row]] = await pool.query(
-          `SELECT upper_final_a, lower_final_a, upper_final_b, lower_final_b
+          `SELECT ${POLA_ODCZYTU}
              FROM doubleelim_results
             WHERE guild_id = ? AND event_id = ? AND active = 1
             ORDER BY id DESC LIMIT 1`,
@@ -326,28 +332,38 @@ export function registerPublicEventRoutes(
         );
 
         if (row) {
+          // DWIE POSTACI TEJ SAMEJ RZECZY, celowo.
+          //
+          // `results` jest po NAZWACH KOLUMN i zostaje bez zmian, bo czytaja
+          // je plaskie listy na stronie wyniku - kazdy zamkniety turniej ma
+          // wygladac tak, jak wygladal. `resultsSloty` jest po KLUCZACH
+          // SLOTOW i tylko ono uniesie slot, ktory wlasnej kolumny nie ma.
+          resultsSloty = czytajTypy(row);
+
           results = {
-            upper_final_a: splitTeamList(row.upper_final_a),
-            lower_final_a: splitTeamList(row.lower_final_a),
-            upper_final_b: splitTeamList(row.upper_final_b),
-            lower_final_b: splitTeamList(row.lower_final_b),
+            upper_final_a: resultsSloty.upperFinalA || [],
+            lower_final_a: resultsSloty.lowerFinalA || [],
+            upper_final_b: resultsSloty.upperFinalB || [],
+            lower_final_b: resultsSloty.lowerFinalB || [],
           };
         }
 
         if (czlonek) {
           const [[pred]] = await pool.query(
-            `SELECT upper_final_a, lower_final_a, upper_final_b, lower_final_b
+            `SELECT ${POLA_ODCZYTU}
                FROM doubleelim_predictions
               WHERE guild_id = ? AND event_id = ? AND user_id = ? LIMIT 1`,
             [event.guild_id, event.id, userId],
           );
 
           if (pred) {
+            predictionSloty = czytajTypy(pred);
+
             prediction = {
-              upper_final_a: splitTeamList(pred.upper_final_a),
-              lower_final_a: splitTeamList(pred.lower_final_a),
-              upper_final_b: splitTeamList(pred.upper_final_b),
-              lower_final_b: splitTeamList(pred.lower_final_b),
+              upper_final_a: predictionSloty.upperFinalA || [],
+              lower_final_a: predictionSloty.lowerFinalA || [],
+              upper_final_b: predictionSloty.upperFinalB || [],
+              lower_final_b: predictionSloty.lowerFinalB || [],
             };
           }
 
@@ -384,6 +400,12 @@ export function registerPublicEventRoutes(
         prediction,
         points,
         sloty,
+
+        // Po kluczu slotu - drabinka czyta to, bo slot moze nie miec
+        // wlasnej kolumny. `results` i `prediction` zostaja dla plaskich
+        // list, ktore czytaja nazwy kolumn.
+        resultsSloty,
+        predictionSloty,
       });
     } catch (err) {
       console.error("PHASE RESULTS ERROR:", err);

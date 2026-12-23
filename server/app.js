@@ -132,6 +132,7 @@ const { getCurrentSwissResults } = require("../utils/swissRepository");
 const { getCurrentPlayoffs } = require("../utils/playoffsRepository");
 const {
   getCurrentDoubleElimResults,
+  saveDoubleElimResults,
 } = require("../utils/doubleelimRepository");
 const { getCurrentPlayinResults } = require("../utils/playinRepository");
 const { maxMapsFromBo } = require("../utils/mapLabels");
@@ -692,6 +693,7 @@ registerMatchOpsRoutes(app, {
   exportClassification,
   fs,
   getCurrentDoubleElimResults,
+  saveDoubleElimResults,
   getCurrentPlayinResults,
   getCurrentPlayoffs,
   getCurrentSwissResults,

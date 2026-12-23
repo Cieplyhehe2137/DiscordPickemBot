@@ -547,7 +547,6 @@ const de = {
   // --- Wyniki fazy ---------------------------------------------------------
   "bracket.entersInto": "Geht in: {round}",
   "bracket.noRound": "Phasen-Slots",
-  "bracket.noStorage": "Dieser Slot hat noch keinen Platz für ein Ergebnis",
 
   "phaseResults.kicker": "Entscheidung",
   "phaseResults.title": "Ergebnisse der Phase",

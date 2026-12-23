@@ -7,6 +7,7 @@
 // Wydzielone z publicPickem.js - tam stoi wywolanie i tam opisana jest
 // umowa o kolejnosci rejestracji.
 
+import { parametryZapisu } from "../lib/doubleElimPicks.js";
 import {
   preparePhaseSave,
   readPhaseForm,
@@ -105,8 +106,18 @@ export function registerPublicPickemDoubleElimRoutes(
 
   app.post("/api/public/events/:slug/doubleelim-pickem", async (req, res) => {
     try {
-      const { upper_final_a, lower_final_a, upper_final_b, lower_final_b } =
-        req.body;
+      // DWA KSZTALTY ZADANIA, celowo.
+      //
+      // `wybory` jest po KLUCZU SLOTU i tylko ono uniesie format o innych
+      // slotach niz cztery. Cztery stare pola zostaja, bo front wdraza sie
+      // niezalezne od API: przez chwile dziala nowe API ze stara strona.
+      const {
+        upper_final_a,
+        lower_final_a,
+        upper_final_b,
+        lower_final_b,
+        wybory,
+      } = req.body;
 
       const prepared = await preparePhaseSave(req, phaseDeps, {
         phase: "doubleelim",
@@ -123,10 +134,21 @@ export function registerPublicPickemDoubleElimRoutes(
           ? value.map((team) => String(team).trim()).filter(Boolean)
           : [];
 
-      const ufa = normalizeTeams(upper_final_a);
-      const lfa = normalizeTeams(lower_final_a);
-      const ufb = normalizeTeams(upper_final_b);
-      const lfb = normalizeTeams(lower_final_b);
+      // Typ pod kluczem slotu - jedna postac dla calej dalszej trasy.
+      const typy =
+        wybory && typeof wybory === "object" && !Array.isArray(wybory)
+          ? Object.fromEntries(
+              Object.entries(wybory).map(([klucz, lista]) => [
+                klucz,
+                normalizeTeams(lista),
+              ]),
+            )
+          : {
+              upperFinalA: normalizeTeams(upper_final_a),
+              lowerFinalA: normalizeTeams(lower_final_a),
+              upperFinalB: normalizeTeams(upper_final_b),
+              lowerFinalB: normalizeTeams(lower_final_b),
+            };
 
       // KAŻDY SLOT = DOKŁADNIE 2 DRUŻYNY
 
@@ -139,18 +161,13 @@ export function registerPublicPickemDoubleElimRoutes(
         "doubleelim",
       );
 
-      const walidacja = sprawdzTyp(limity && "doubleelim", limity, {
-        upperFinalA: ufa,
-        lowerFinalA: lfa,
-        upperFinalB: ufb,
-        lowerFinalB: lfb,
-      });
+      const walidacja = sprawdzTyp(limity && "doubleelim", limity, typy);
 
       if (!walidacja.ok) {
         return res.status(400).json({ error: walidacja.blad });
       }
 
-      const allTeams = [...ufa, ...lfa, ...ufb, ...lfb];
+      const allTeams = Object.values(typy).flat();
 
       // TYLKO AKTYWNE DRUŻYNY
 
@@ -183,6 +200,7 @@ export function registerPublicPickemDoubleElimRoutes(
           user_id,
           username,
           displayname,
+          picks,
           upper_final_a,
           lower_final_a,
           upper_final_b,
@@ -190,12 +208,13 @@ export function registerPublicPickemDoubleElimRoutes(
           active,
           submitted_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
 
         ON DUPLICATE KEY UPDATE
           event_id = VALUES(event_id),
           username = VALUES(username),
           displayname = VALUES(displayname),
+          picks = VALUES(picks),
           upper_final_a = VALUES(upper_final_a),
           lower_final_a = VALUES(lower_final_a),
           upper_final_b = VALUES(upper_final_b),
@@ -209,21 +228,24 @@ export function registerPublicPickemDoubleElimRoutes(
           userId,
           req.session.user?.username || userId,
           req.session.user?.global_name || req.session.user?.username || userId,
-          ufa.join(", "),
-          lfa.join(", "),
-          ufb.join(", "),
-          lfb.join(", "),
+          // Typ idzie do `picks` pod kluczem slotu; cztery stare kolumny
+          // sa wypelniane dalej - patrz utils/doubleElimPicks.js.
+          ...parametryZapisu(typy),
         ],
       );
 
       res.json({
         ok: true,
 
+        // Po kluczu slotu - komplet tego, co zapisano.
+        wybory: typy,
+
+        // Po nazwach kolumn - dla strony sprzed tej zmiany.
         prediction: {
-          upper_final_a: ufa,
-          lower_final_a: lfa,
-          upper_final_b: ufb,
-          lower_final_b: lfb,
+          upper_final_a: typy.upperFinalA || [],
+          lower_final_a: typy.lowerFinalA || [],
+          upper_final_b: typy.upperFinalB || [],
+          lower_final_b: typy.lowerFinalB || [],
         },
       });
     } catch (err) {

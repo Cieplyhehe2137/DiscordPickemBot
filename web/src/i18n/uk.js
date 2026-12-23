@@ -574,7 +574,6 @@ const uk = {
   // --- Wyniki fazy ---------------------------------------------------------
   "bracket.entersInto": "Проходить до: {round}",
   "bracket.noRound": "Слоти етапу",
-  "bracket.noStorage": "Для цього слота поки немає де зберігати результат",
 
   "phaseResults.kicker": "Підсумок",
   "phaseResults.title": "Результати стадії",

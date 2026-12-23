@@ -606,7 +606,6 @@ const pl = {
   // --- Wyniki fazy ---------------------------------------------------------
   "bracket.entersInto": "Wchodzi do: {round}",
   "bracket.noRound": "Sloty fazy",
-  "bracket.noStorage": "Ten slot nie ma jeszcze miejsca na zapisany wynik",
 
   "phaseResults.kicker": "Rozstrzygnięcie",
   "phaseResults.title": "Wyniki fazy",

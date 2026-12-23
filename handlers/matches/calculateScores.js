@@ -20,6 +20,7 @@ const {
   getPhaseSlots,
   stawkaSlotu,
 } = require("../../utils/eventPickemConfig");
+const { czytajTypy } = require("../../utils/doubleElimPicks");
 
 function logInfo(scope, message, meta = {}) {
   baseLogInfo(message, {
@@ -473,28 +474,48 @@ module.exports = async function calculateScores(guildId, eventId) {
         // konfiguracji - nie da się nią ruszyć cudzego wyniku.
         const sloty = await getPhaseSlots(pool, guildId, eventId, "doubleelim");
 
+        // STAWKA DOMYSLNA CZTERECH STARYCH SLOTOW. Regulamin nazywa tylko
+        // je - gorne finaly po UPPER_FINAL, dolne po LOWER_FINAL - bo tylko
+        // one istnialy, gdy go pisano. Slot o nowym kluczu swojej stawki
+        // w regulaminie nie ma i musi ja zadeklarowac.
+        const domyslneStawki = {
+          upperFinalA: zasady.DOUBLE_ELIM.UPPER_FINAL,
+          lowerFinalA: zasady.DOUBLE_ELIM.LOWER_FINAL,
+          upperFinalB: zasady.DOUBLE_ELIM.UPPER_FINAL,
+          lowerFinalB: zasady.DOUBLE_ELIM.LOWER_FINAL,
+        };
+
+        // Oficjalny wynik czytany RAZ, po kluczu slotu - `picks`, gdy jest,
+        // a stare kolumny jako zapas (utils/doubleElimPicks.js).
+        const wynikFazy = czytajTypy(correct);
+
         for (const p of preds) {
           let score = 0;
 
-          cleanList(p.upper_final_a).forEach((t) => {
-            if (cleanList(correct.upper_final_a).includes(t))
-              score += stawkaSlotu(sloty, "upperFinalA", zasady.DOUBLE_ELIM.UPPER_FINAL);
-          });
+          const typ = czytajTypy(p);
 
-          cleanList(p.lower_final_a).forEach((t) => {
-            if (cleanList(correct.lower_final_a).includes(t))
-              score += stawkaSlotu(sloty, "lowerFinalA", zasady.DOUBLE_ELIM.LOWER_FINAL);
-          });
+          for (const slot of sloty) {
+            const trafione = cleanList(wynikFazy[slot.klucz]);
 
-          cleanList(p.upper_final_b).forEach((t) => {
-            if (cleanList(correct.upper_final_b).includes(t))
-              score += stawkaSlotu(sloty, "upperFinalB", zasady.DOUBLE_ELIM.UPPER_FINAL);
-          });
+            // Slot bez stawki w regulaminie i bez zadeklarowanej nie ma jak
+            // byc wyceniony. Zero jest tu jedyna uczciwa odpowiedzia, ale
+            // MUSI byc glosne: cicho przyznane zero wyglada dokladnie tak
+            // samo, jak uczciwie nietrafiony typ.
+            const domyslna = domyslneStawki[slot.klucz];
 
-          cleanList(p.lower_final_b).forEach((t) => {
-            if (cleanList(correct.lower_final_b).includes(t))
-              score += stawkaSlotu(sloty, "lowerFinalB", zasady.DOUBLE_ELIM.LOWER_FINAL);
-          });
+            if (domyslna === undefined && !Number.isFinite(slot.punkty)) {
+              logWarn("doubleelim_scores", "slot bez stawki - liczony po 0", {
+                eventId,
+                slot: slot.klucz,
+              });
+            }
+
+            const stawka = stawkaSlotu(sloty, slot.klucz, domyslna ?? 0);
+
+            cleanList(typ[slot.klucz]).forEach((t) => {
+              if (trafione.includes(t)) score += stawka;
+            });
+          }
 
           scoreRows.push([
             guildId,

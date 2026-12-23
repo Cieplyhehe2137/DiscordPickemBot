@@ -545,7 +545,6 @@ const en = {
   // --- Wyniki fazy ---------------------------------------------------------
   "bracket.entersInto": "Enters: {round}",
   "bracket.noRound": "Phase slots",
-  "bracket.noStorage": "This slot has nowhere to store a result yet",
 
   "phaseResults.kicker": "Settled",
   "phaseResults.title": "Stage results",

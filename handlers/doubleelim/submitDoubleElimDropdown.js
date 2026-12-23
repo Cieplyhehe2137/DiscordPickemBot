@@ -16,6 +16,7 @@ const {
 
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
+const { parametryZapisu } = require("../../utils/doubleElimPicks");
 
 const {
   getPhaseLimits,
@@ -342,16 +343,18 @@ module.exports = async (interaction) => {
           user_id,
           username,
           displayname,
+          picks,
           upper_final_a,
           lower_final_a,
           upper_final_b,
           lower_final_b,
           active
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
 
         ON DUPLICATE KEY UPDATE
           event_id      = VALUES(event_id),
+          picks         = VALUES(picks),
           upper_final_a = VALUES(upper_final_a),
           lower_final_a = VALUES(lower_final_a),
           upper_final_b = VALUES(upper_final_b),
@@ -366,10 +369,14 @@ module.exports = async (interaction) => {
         userId,
         username,
         displayName,
-        picks.upper_final_a.join(", "),
-        picks.lower_final_a.join(", "),
-        picks.upper_final_b.join(", "),
-        picks.lower_final_b.join(", "),
+        // Typ idzie do kolumny `picks` pod KLUCZEM SLOTU, a cztery stare
+        // kolumny sa wypelniane dalej - patrz utils/doubleElimPicks.js.
+        ...parametryZapisu({
+          upperFinalA: picks.upper_final_a,
+          lowerFinalA: picks.lower_final_a,
+          upperFinalB: picks.upper_final_b,
+          lowerFinalB: picks.lower_final_b,
+        }),
       ],
     );
 

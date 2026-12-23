@@ -16,6 +16,7 @@ export function registerMatchExactRoutes(
     exportClassification,
     fs,
     getCurrentDoubleElimResults,
+    saveDoubleElimResults,
     getCurrentPlayinResults,
     getCurrentPlayoffs,
     getCurrentSwissResults,
@@ -426,6 +427,7 @@ export function registerMatchExactRoutes(
   registerPhaseResultRoutes(app, {
     calculateScores,
     getCurrentDoubleElimResults,
+    saveDoubleElimResults,
     getCurrentPlayinResults,
     getCurrentPlayoffs,
     getCurrentSwissResults,

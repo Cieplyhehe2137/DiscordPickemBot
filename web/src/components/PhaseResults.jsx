@@ -141,6 +141,10 @@ function PhaseResults({ slug, phase }) {
 
   const { results, prediction, points, kind, sloty } = dane;
 
+  // Te same dane po KLUCZU SLOTU (migracja 0018). Odpowiedz sprzed migracji
+  // ich nie ma - drabinka wraca wtedy do nazw kolumn.
+  const { resultsSloty, predictionSloty } = dane;
+
   return (
     <section className="ui-card ui-stack">
       <div className="ui-section-head">
@@ -243,6 +247,8 @@ function PhaseResults({ slug, phase }) {
           results={results}
           prediction={prediction}
           kolumny={KOLUMNY_DOUBLE_ELIM}
+          resultsSloty={resultsSloty}
+          predictionSloty={predictionSloty}
         />
       )}
 

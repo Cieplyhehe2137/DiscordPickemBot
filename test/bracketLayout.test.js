@@ -250,16 +250,14 @@ test("brak typu to NIE to samo, co typ nietrafiony", async () => {
 
 // SLOT BEZ MIEJSCA W BAZIE
 
-test("slot bez odwzorowania jest oznaczony jako NIEZAPISYWALNY", async () => {
-  // Typy fazy siedza w czterech stalych kolumnach. Slot o innym kluczu nie
-  // ma gdzie trzymac wyniku - i ekran ma to pokazywac, a nie udawac pusta
-  // liste.
+test("slot bez wlasnej kolumny czyta swoj wynik z postaci po kluczach", async () => {
+  // DAWNIEJ BYLO ODWROTNIE. Typy fazy siedzialy w czterech stalych
+  // kolumnach, wiec slot o innym kluczu nie mial gdzie trzymac wyniku -
+  // dostawal flage `zapisywalny: false`, a ekran o tym pisal.
   //
-  // SLOTY IDA TU WPROST, z pominieciem konfiguracji. Od etapu 5 konfiguracja
-  // takiego slotu nie wypusci (klucz musi byc jednym z tych, ktore faza zna),
-  // ale uklad drabinki dostaje sloty Z SERWERA i ma zostac odporny: gdyby
-  // kiedys doszla faza, ktorej kolumny nie pokrywaja sie z kluczami, albo
-  // odwzorowanie zostalo niekompletne, ekran ma o tym napisac.
+  // Migracja 0018 dala kolumne `picks` z typem pod kluczem slotu. Miejsce
+  // ma juz kazdy slot, flaga zniknela, a dane takiego slotu przychodza
+  // POSTACIA PO KLUCZACH - i stad maja byc czytane.
   const { zbudujDrabinke, KOLUMNY_DOUBLE_ELIM } = await import(MODUL);
 
   const [kolumna] = zbudujDrabinke({
@@ -270,14 +268,39 @@ test("slot bez odwzorowania jest oznaczony jako NIEZAPISYWALNY", async () => {
     results: WYNIK,
     prediction: TYP,
     kolumny: KOLUMNY_DOUBLE_ELIM,
+    resultsSloty: { ub_winner: ["Spirit"] },
+    predictionSloty: { ub_winner: ["Spirit"] },
   });
 
   const wg = Object.fromEntries(kolumna.pozycje.map((p) => [p.klucz, p]));
 
-  assert.equal(wg.upperFinalA.zapisywalny, true);
-  assert.equal(wg.ub_winner.zapisywalny, false);
-  assert.deepEqual(wg.ub_winner.poprawne, []);
-  assert.deepEqual(wg.ub_winner.wybrane, []);
+  assert.equal(
+    "zapisywalny" in wg.upperFinalA,
+    false,
+    "flaga zapisywalnosci wrocila, a nie ma juz slotu bez miejsca",
+  );
+
+  assert.deepEqual(wg.ub_winner.poprawne, ["Spirit"]);
+  assert.deepEqual(wg.ub_winner.wybrane, [{ team: "Spirit", hit: true }]);
+  assert.equal(wg.ub_winner.trafienia, 1);
+});
+
+test("postac po kluczach WYGRYWA z nazwami kolumn", async () => {
+  // Oba zrodla przychodza naraz przez caly czas, odkad API je oddaje.
+  // Gdyby wygrywaly kolumny, poprawka zapisana po migracji byla by
+  // przykrywana stara zawartoscia kolumny - bez bledu.
+  const { zbudujDrabinke, KOLUMNY_DOUBLE_ELIM } = await import(MODUL);
+
+  const [kolumna] = zbudujDrabinke({
+    sloty: [{ klucz: "upperFinalA", limit: 2 }],
+    results: { upper_final_a: ["StareDane"] },
+    prediction: { upper_final_a: ["StareDane"] },
+    kolumny: KOLUMNY_DOUBLE_ELIM,
+    resultsSloty: { upperFinalA: ["Spirit"] },
+    predictionSloty: { upperFinalA: ["Spirit"] },
+  });
+
+  assert.deepEqual(kolumna.pozycje[0].poprawne, ["Spirit"]);
 });
 
 test("slot bez odwzorowania NIE czyta pola o zgadnietej nazwie", async () => {
@@ -293,7 +316,6 @@ test("slot bez odwzorowania NIE czyta pola o zgadnietej nazwie", async () => {
     kolumny: {},
   });
 
-  assert.equal(kolumna.pozycje[0].zapisywalny, false);
   assert.deepEqual(
     kolumna.pozycje[0].poprawne,
     [],

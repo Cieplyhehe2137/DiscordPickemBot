@@ -17,6 +17,7 @@ export function registerPhaseResultRoutes(
   {
     calculateScores,
     getCurrentDoubleElimResults,
+    saveDoubleElimResults,
     getCurrentPlayinResults,
     getCurrentPlayoffs,
     getCurrentSwissResults,
@@ -512,32 +513,20 @@ export function registerPhaseResultRoutes(
           });
         }
 
-        // Ta sama poprawka co w playoffach: tabela ma UNIQUE
-        // (guild_id, event_id), wiec drugi zapis tej samej fazy wywalal sie
-        // na ER_DUP_ENTRY. Tutaj nikt tego jeszcze nie zglosil tylko
-        // dlatego, ze double elim ma w bazie jeden jedyny wiersz.
-        await pool.query(
-          `
-              INSERT INTO doubleelim_results
-                (guild_id, event_id, upper_final_a, lower_final_a, upper_final_b, lower_final_b, active, created_at)
-              VALUES (?, ?, ?, ?, ?, ?, 1, NOW())
-              ON DUPLICATE KEY UPDATE
-                upper_final_a = VALUES(upper_final_a),
-                lower_final_a = VALUES(lower_final_a),
-                upper_final_b = VALUES(upper_final_b),
-                lower_final_b = VALUES(lower_final_b),
-                active = 1,
-                created_at = NOW()
-              `,
-          [
-            guildId,
-            event.id,
-            upperFinalA.join(", ") || null,
-            lowerFinalA.join(", ") || null,
-            upperFinalB.join(", ") || null,
-            lowerFinalB.join(", ") || null,
-          ],
-        );
+        // ZAPIS IDZIE PRZEZ REPOZYTORIUM, nie przez wlasny INSERT.
+        //
+        // Stal tu drugi, co do znaku taki sam zapis do doubleelim_results
+        // jak w utils/doubleelimRepository.js - a to repozytorium powstalo
+        // wlasnie po to, zeby zapis byl w jednym miejscu (mowi to jego
+        // naglowek). Dwie kopie jednego zapisu rozjezdzaja sie po cichu
+        // i wlasnie zaczely: od migracji 0018 typ idzie takze do kolumny
+        // `picks`, a kopia, ktorej ktos nie poprawi, zapisywalaby wiersz
+        // bez niej.
+        await saveDoubleElimResults(pool, {
+          guildId,
+          eventId: event.id,
+          wybory: { upperFinalA, lowerFinalA, upperFinalB, lowerFinalB },
+        });
 
         res.json({
           ok: true,
