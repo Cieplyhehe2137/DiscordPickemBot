@@ -107,8 +107,15 @@ test("czwarty slot domyslny ZNIKA, skoro deklaracja go nie wymienia", () => {
   assert.equal(SLOTY.length, 3);
 });
 
-test("TEN SAM format na kluczach z planu jest ODRZUCANY", () => {
-  // Tabelka z sekcji 1 planu, co do znaku. Zadna z tych kolumn nie istnieje.
+test("TEN SAM format na kluczach z planu jest juz PRZYJMOWANY", () => {
+  // Tabelka z sekcji 1 planu, co do znaku.
+  //
+  // DO ETAPU 2 TEN TEST GLOSIL COS ODWROTNEGO i mial racje: zadnej z tych
+  // kolumn nie bylo w bazie, wiec typ nie mial gdzie usiasc i przepadalby
+  // bez bledu. Migracja 0018 przeniosla typy tej fazy do kolumny `picks`
+  // jako JSON pod kluczem slotu - powod odrzucania zniknal, wiec zniknelo
+  // odrzucanie. Dla pozostalych pieciu faz, ktore nadal pisza do wypisanych
+  // kolumn, pilnuje tego "FAZA NA KOLUMNACH nadal odrzuca nowy klucz".
   const sloty = slotyFazy("doubleelim", {
     slots: [
       { klucz: "ub_winner", etykieta: "Zwycięzca UB", limit: 1 },
@@ -119,9 +126,17 @@ test("TEN SAM format na kluczach z planu jest ODRZUCANY", () => {
 
   assert.deepEqual(
     sloty.map((s) => s.klucz),
-    ["upperFinalA", "lowerFinalA", "upperFinalB", "lowerFinalB"],
-    "format bez miejsca w bazie zostal przyjety",
+    ["ub_winner", "ub_final_loser", "lb_advancing"],
+    "format z planu nadal jest odrzucany",
   );
+
+  assert.deepEqual(
+    sloty.map((s) => s.etykieta),
+    ["Zwycięzca UB", "Przegrany finału UB", "Awans z LB"],
+    "etykiety z deklaracji nie przeszly",
+  );
+
+  assert.deepEqual(sloty.map((s) => s.limit), [1, 1, 4]);
 });
 
 // TYPOWANIE

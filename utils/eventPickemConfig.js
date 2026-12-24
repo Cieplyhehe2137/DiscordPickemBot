@@ -64,6 +64,22 @@ const OPCJONALNE = { playoffs: ["third"] };
 // Poniższa tabela to już tylko DOMYŚLNA nazwa grupy dla fazy bez własnej
 // deklaracji i odwzorowuje dokładnie dawne booleany: jedna wspólna grupa
 // tam, gdzie było `true`, brak grupy tam, gdzie było `false`.
+// FAZY, KTORE TRZYMAJA TYPY PO KLUCZU SLOTU, A NIE W STALEJ KOLUMNIE.
+//
+// Tylko one moga zadeklarowac slot o kluczu, ktorego kod nie zna. Dla reszty
+// klucz spoza DOMYSLNE nie ma gdzie trzymac typu i konczy sie to utrata typu
+// bez bledu - patrz strażnik w slotyZKonfiguracji.
+//
+// Double elimination wyszlo z tej grupy migracja 0018: typy fazy leza
+// w kolumnie `picks` jako JSON z kluczem slotu, a zapis, odczyt i liczenie
+// punktow chodza po slotach, nie po czterech wypisanych nazwach.
+//
+// LISTY PILNUJE TEST. Pole `kolumnaJson` w FAZY_TYPOW (server/lib/
+// phasePredictionStore.js) jest tym, co naprawde decyduje o ksztalcie zapisu,
+// wiec rozjazd miedzy nim a ta stala przywrocilby dokladnie ten blad, przed
+// ktorym strażnik chroni.
+const FAZY_PO_KLUCZU = ["doubleelim"];
+
 const WSPOLNA = "wszystkie";
 
 const DOMYSLNA_UNIKALNOSC = {
@@ -202,7 +218,7 @@ function slotyZKonfiguracji(zapisane, phase) {
     if (widziane.has(klucz)) return null;
     if (klucz === "slots") return null;
 
-    // KLUCZ MUSI BYC JEDNYM Z TYCH, KTORE FAZA ZNA.
+    // KLUCZ MUSI MIEC GDZIE TRZYMAC TYP.
     //
     // To niezmiennik, ktory stal tu przed etapem 1: `scalLimity` iterowalo po
     // `Object.keys(domyslne)` i nieznane klucze z bazy ignorowalo, "bo
@@ -223,8 +239,17 @@ function slotyZKonfiguracji(zapisane, phase) {
     // Odrzucenie przy odczycie konfiguracji jest najwczesniejszym miejscem,
     // w ktorym da sie to zlapac - i jedynym, w ktorym nikt jeszcze nie stracil
     // typu. Reszta deklaracji (etykieta, limit, punkty, unikalnosc,
-    // wchodzi_do) zostaje w pelni dowolna.
-    if (!Object.prototype.hasOwnProperty.call(DOMYSLNE[phase] || {}, klucz)) {
+    // wchodzi_do, zrodla) zostaje w pelni dowolna.
+    //
+    // ETAP 2 ZWOLNIL Z TEGO FAZY Z FAZY_PO_KLUCZU. Powyzsze opisuje zapis
+    // w stalych kolumnach i dla double elimination przestalo byc prawda przy
+    // migracji 0018: typ siedzi tam w JSON-ie pod kluczem slotu, wiec slot
+    // o nowym kluczu MA gdzie trzymac typ. Dla pozostalych pieciu faz nic sie
+    // nie zmienia, bo nic sie nie zmienilo w tym, jak zapisuja.
+    if (
+      !FAZY_PO_KLUCZU.includes(phase) &&
+      !Object.prototype.hasOwnProperty.call(DOMYSLNE[phase] || {}, klucz)
+    ) {
       return null;
     }
 
@@ -856,6 +881,7 @@ function sprawdzWynik(phase, limity, wybory, sloty) {
 
 module.exports = {
   FAZY,
+  FAZY_PO_KLUCZU,
   DOMYSLNE,
   getEventPickemConfig,
   getPhaseLimits,

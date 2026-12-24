@@ -23,6 +23,7 @@ const assert = require("node:assert/strict");
 const {
   DOMYSLNE,
   FAZY,
+  FAZY_PO_KLUCZU,
   getPhaseLimits,
   setEventPickemConfig,
   slotyFazy,
@@ -702,44 +703,146 @@ test("bledna deklaracja podana przez wywolujacego nie trafia do bazy", async () 
   assert.equal(config.upperFinalA, 2, "nie wrocily limity domyslne");
 });
 
-// ETAP 5: KLUCZ SLOTU MUSI MIEC GDZIE ZAPISAC TYP
+// KLUCZ SLOTU MUSI MIEC GDZIE ZAPISAC TYP
 //
-// Niezmiennik przywrocony w etapie 5. Przed etapem 1 pilnowalo go scalLimity,
-// ktore iterowalo po `Object.keys(domyslne)` i nieznane klucze ignorowalo.
-// Etap 1 zrobil z limitow pochodna slotow i ochrona zniknela - a byla nosna,
-// bo typy fazy siedza w stalych kolumnach, po jednej na klucz domyslny.
+// Niezmiennik przywrocony w etapie 5 planu drabinki. Przed etapem 1 pilnowalo
+// go scalLimity, ktore iterowalo po `Object.keys(domyslne)` i nieznane klucze
+// ignorowalo. Etap 1 zrobil z limitow pochodna slotow i ochrona zniknela -
+// a byla nosna, bo typy faz siedza w stalych kolumnach.
+//
+// ETAP 2 ZDJAL GO WYBIORCZO. Dla double elimination powod zniknal przy
+// migracji 0018: typ lezy w kolumnie `picks` jako JSON pod kluczem slotu,
+// wiec slot o nowym kluczu MA gdzie trzymac typ. Dla pozostalych pieciu faz
+// niezmiennik stoi dokladnie tak, jak stal.
 
-test("deklaracja z nieznanym kluczem jest odrzucana W CALOSCI", () => {
+test("FAZA PO KLUCZU przyjmuje slot o nowym kluczu", () => {
   // Tabelka z planu (ub_winner / ub_final_loser / lb_advancing) wlasnie tu
-  // sie zatrzymuje. Zadnej z tych kolumn nie ma w bazie.
+  // przestaje sie zatrzymywac.
   const sloty = slotyFazy("doubleelim", {
     slots: [
-      { klucz: "upperFinalA", limit: 1 },
       { klucz: "ub_winner", limit: 1 },
+      { klucz: "lb_advancing", limit: 4 },
     ],
   });
 
   assert.deepEqual(
     sloty.map((s) => s.klucz),
-    ["upperFinalA", "lowerFinalA", "upperFinalB", "lowerFinalB"],
-    "nieznany klucz nie cofnal deklaracji do slotow domyslnych",
+    ["ub_winner", "lb_advancing"],
+    "nowy klucz zostal odrzucony mimo zapisu po kluczu",
+  );
+  assert.ok(sloty.every((s) => s.zadeklarowany));
+});
+
+test("FAZA NA KOLUMNACH nadal odrzuca nowy klucz, W CALOSCI", () => {
+  for (const faza of FAZY) {
+    if (FAZY_PO_KLUCZU.includes(faza)) continue;
+
+    const sloty = slotyFazy(faza, {
+      slots: [
+        { klucz: Object.keys(DOMYSLNE[faza])[0], limit: 1 },
+        { klucz: "ub_winner", limit: 1 },
+      ],
+    });
+
+    assert.deepEqual(
+      sloty.map((s) => s.klucz),
+      Object.keys(DOMYSLNE[faza]),
+      `${faza}: nieznany klucz nie cofnal deklaracji do slotow domyslnych`,
+    );
+  }
+});
+
+test("LISTA FAZ PO KLUCZU zgadza sie z ksztaltem zapisu", async () => {
+  // To jest cala podstawa zwolnienia: faza moze przyjac nowy klucz WTEDY
+  // I TYLKO WTEDY, gdy jej zapis idzie po kluczu slotu, a nie po wypisanych
+  // kolumnach. O ksztalcie zapisu decyduje `kolumnaJson` w FAZY_TYPOW, wiec
+  // rozjazd miedzy tamtym polem a ta lista przywrocilby dokladnie ten blad,
+  // przed ktorym straznik chroni - i to po cichu.
+  const { FAZY_TYPOW } = await import(
+    "../server/lib/phasePredictionStore.js"
+  );
+
+  const zJsonem = FAZY.filter((faza) => FAZY_TYPOW[faza]?.kolumnaJson);
+
+  assert.deepEqual(
+    [...FAZY_PO_KLUCZU].sort(),
+    zJsonem.sort(),
+    "FAZY_PO_KLUCZU rozjechalo sie z kolumnaJson w FAZY_TYPOW",
   );
 });
 
-test("nieznany klucz nie przeciska sie przez limity", async () => {
+test("nowy klucz WCHODZI w limity fazy po kluczu", async () => {
   const pula = atrapaPuli([
     { config: { slots: [{ klucz: "lb_advancing", limit: 4 }] } },
   ]);
 
   const limity = await getPhaseLimits(pula, "1", 1, "doubleelim");
 
-  assert.equal(limity.lb_advancing, undefined, "nieznana grupa weszla w limity");
-  assert.deepEqual(Object.keys(limity).sort(), [
-    "lowerFinalA",
-    "lowerFinalB",
-    "upperFinalA",
-    "upperFinalB",
+  assert.equal(limity.lb_advancing, 4, "nowa grupa nie weszla w limity");
+  assert.deepEqual(Object.keys(limity), ["lb_advancing"]);
+});
+
+test("nieznany klucz nie przeciska sie przez limity fazy na kolumnach", async () => {
+  const pula = atrapaPuli([
+    { config: { slots: [{ klucz: "lb_advancing", limit: 4 }] } },
   ]);
+
+  const limity = await getPhaseLimits(pula, "1", 1, "playoffs");
+
+  assert.equal(limity.lb_advancing, undefined, "nieznana grupa weszla w limity");
+  assert.deepEqual(
+    Object.keys(limity).sort(),
+    Object.keys(DOMYSLNE.playoffs).sort(),
+  );
+});
+
+test("zrodlo moze wskazywac NOWY klucz", () => {
+  // Bez tego etap 2 nie dawalby nic nowego: caly przeplyw z pytania
+  // (zwyciezca finalu UB -> polfinal) stoi na slotach, ktorych dzis nie ma.
+  const sloty = slotyFazy("doubleelim", {
+    slots: [
+      { klucz: "upperFinal", limit: 2 },
+      {
+        klucz: "semifinalA",
+        limit: 2,
+        zrodla: [{ z: "upperFinal", bierze: "zwyciezca" }],
+      },
+    ],
+  });
+
+  assert.equal(sloty.length, 2, "deklaracja nowego przeplywu zostala odrzucona");
+  assert.deepEqual(sloty[1].zrodla, [{ z: "upperFinal", bierze: "zwyciezca" }]);
+});
+
+test("nowy klucz NIE omija pozostalych sprawdzen", () => {
+  // Zwolnienie dotyczy wylacznie tego, czy kod zna klucz. Reszta walidacji
+  // ma dzialac tak samo, inaczej "nowy klucz" bylby furtka na wszystko.
+  const zle = [
+    ["klucz ze spacja", [{ klucz: "ub winner", limit: 1 }]],
+    ["klucz o nazwie slots", [{ klucz: "slots", limit: 1 }]],
+    ["brak limitu", [{ klucz: "ub_winner" }]],
+    ["limit ponad 64", [{ klucz: "ub_winner", limit: 65 }]],
+    ["punkty ujemne", [{ klucz: "ub_winner", limit: 1, punkty: -5 }]],
+    [
+      "zrodlo do nieistniejacego slotu",
+      [{ klucz: "ub_winner", limit: 1, zrodla: [{ z: "ub_loser", bierze: "zwyciezca" }] }],
+    ],
+    [
+      "cykl na nowych kluczach",
+      [
+        { klucz: "ub_winner", limit: 1, zrodla: [{ z: "lb_winner", bierze: "zwyciezca" }] },
+        { klucz: "lb_winner", limit: 1, zrodla: [{ z: "ub_winner", bierze: "zwyciezca" }] },
+      ],
+    ],
+  ];
+
+  for (const [opis, slots] of zle) {
+    assert.deepEqual(
+      slotyFazy("doubleelim", { slots }).map((s) => s.klucz),
+      Object.keys(DOMYSLNE.doubleelim),
+      `${opis}: deklaracja zostala przyjeta, a nie powinna`,
+    );
+  }
 });
 
 test("kazdy klucz domyslny ma kolumne w bazie, i odwrotnie", async () => {
