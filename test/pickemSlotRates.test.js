@@ -109,10 +109,29 @@ test("liczenie przechodzi po WSZYSTKICH slotach fazy, nie po czterech", () => {
     "petla chodzi po liscie wpisanej w kod, a nie po slotach fazy",
   );
 
+  // Lista bierze sie z konfiguracji turnieju - wszystko jedno, czy
+  // wywolanie stoi w jednej linii, czy jest zlamane. Z pelnej listy
+  // odpada POTEM dokladnie jedna rzecz: sloty POCHODNE, ktorych gracz nie
+  // ma jak wytypowac (patrz derivedSlotsPicking).
   assert.match(
     blok,
-    /const sloty = await getPhaseSlots\(pool, guildId, eventId, "doubleelim"\);/,
+    /await getPhaseSlots\(\s*pool,\s*guildId,\s*eventId,\s*"doubleelim",?\s*\)/,
     "sloty nie pochodza z konfiguracji tego turnieju",
+  );
+
+  // ZADEKLAROWANY SLOT, KTORY NIE JEST POCHODNY, MUSI SIE LICZYC. To jest
+  // sedno tego testu: odsiew ma zabierac tylko pola wyliczane, a nie
+  // wszystko, czego nie ma wsrod czterech starych kluczy.
+  assert.equal(
+    /pickableSlots\(zadeklarowane\)/.test(blok),
+    true,
+    "odsiew nie jest tym, o ktorym mowa w derivedSlotsPicking",
+  );
+
+  assert.equal(
+    /\bslotyFazy\b|\bDOMYSLNE\b/.test(blok),
+    false,
+    "liczenie wrocilo do slotow domyslnych zamiast konfiguracji turnieju",
   );
 });
 
@@ -146,7 +165,7 @@ test("liczenie pyta o sloty TEGO turnieju i TEJ fazy", () => {
   // nikt tu nie zadeklarowal - znowu bez bledu, za to z innym rankingiem.
   assert.match(
     blokDoubleElim(),
-    /getPhaseSlots\(pool, guildId, eventId, "doubleelim"\)/,
+    /getPhaseSlots\(\s*pool,\s*guildId,\s*eventId,\s*"doubleelim",?\s*\)/,
     "blok nie pobiera slotow tego turnieju",
   );
 });

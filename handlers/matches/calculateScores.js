@@ -18,6 +18,7 @@ const rebuildEventLeaderboard = require("../../services/rebuildEventLeaderboard"
 const SCORING = require("../../rules/scoring");
 const {
   getPhaseSlots,
+  pickableSlots,
   stawkaSlotu,
 } = require("../../utils/eventPickemConfig");
 const { czytajTypy } = require("../../utils/doubleElimPicks");
@@ -472,7 +473,31 @@ module.exports = async function calculateScores(guildId, eventId) {
         // za oba finały i daje te same 157 pkt. Zadeklarowana stawka jest
         // z natury przypisana do JEDNEGO turnieju, bo siedzi w jego własnej
         // konfiguracji - nie da się nią ruszyć cudzego wyniku.
-        const sloty = await getPhaseSlots(pool, guildId, eventId, "doubleelim");
+        const zadeklarowane = await getPhaseSlots(
+          pool,
+          guildId,
+          eventId,
+          "doubleelim",
+        );
+
+        // SLOT POCHODNY NIE JEST PUNKTOWANY.
+        //
+        // Jego wartosc wynika z typow gracza w slotach zrodlowych, wiec
+        // gracz nie ma go jak wytypowac - formularz go nie pokazuje, a zapis
+        // odrzuca. Liczenie go tutaj nie dodaloby nikomu punktu (typu tam
+        // nie ma), ale robiloby dwie szkody:
+        //
+        //   1. KAZDY GRACZ, KAZDE PRZELICZENIE - ostrzezenie "slot bez
+        //      stawki" leci w petli po typujacych, wiec przy 67 graczach
+        //      daje 67 wpisow w logu na jeden przebieg. Log ostrzezen, ktory
+        //      zawsze cos wypisuje, przestaje cokolwiek znaczyc.
+        //   2. STAWKA, KTORA NIGDY NIE PLACI - gdyby ktos zadeklarowal
+        //      slotowi pochodnemu `punkty`, liczenie wzieloby ja pod uwage
+        //      i nie wyplacilo NIGDY, bo nikt nie ma jak tam trafic. Cicho,
+        //      bez sladu, ze stawka jest nieosiagalna.
+        //
+        // Ta sama regula co w formularzu i w zapisie: pickableSlots.
+        const sloty = pickableSlots(zadeklarowane);
 
         // STAWKA DOMYSLNA CZTERECH STARYCH SLOTOW. Regulamin nazywa tylko
         // je - gorne finaly po UPPER_FINAL, dolne po LOWER_FINAL - bo tylko
