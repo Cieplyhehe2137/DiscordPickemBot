@@ -489,7 +489,6 @@ const ukAdmin = {
   "admin.maps.saved": "Карти збережено.",
   "admin.maps.error": "Не вдалося зберегти карти.",
   "admin.maps.unknown": "Невідомі назви: {names}. Збережено — перевірте опечатку.",
-  "admin.maps.pick": "Пік {team}",
 
   // --- Roster turnieju: ktore druzyny w nim graja ---
   "adminPage.tile.roster": "Ростер",

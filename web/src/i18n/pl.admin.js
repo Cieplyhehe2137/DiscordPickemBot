@@ -489,7 +489,6 @@ const plAdmin = {
   "admin.maps.saved": "Mapy zapisane.",
   "admin.maps.error": "Nie udało się zapisać map.",
   "admin.maps.unknown": "Nieznane nazwy map: {names}. Zapisane — sprawdź, czy to nie literówka.",
-  "admin.maps.pick": "Pick {team}",
 
   // --- Roster turnieju: ktore druzyny w nim graja ---
   "adminPage.tile.roster": "Roster",

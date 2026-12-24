@@ -489,7 +489,6 @@ const ruAdmin = {
   "admin.maps.saved": "Карты сохранены.",
   "admin.maps.error": "Не удалось сохранить карты.",
   "admin.maps.unknown": "Неизвестные названия: {names}. Сохранено — проверьте опечатку.",
-  "admin.maps.pick": "Пик {team}",
 
   // --- Roster turnieju: ktore druzyny w nim graja ---
   "adminPage.tile.roster": "Ростер",

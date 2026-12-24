@@ -55,7 +55,6 @@ const uk = {
   "common.loadingMatches": "Завантаження матчів",
   "common.all": "Усі",
   "common.save": "Зберегти",
-  "common.retry": "Спробувати ще раз",
   "common.searchPlayer": "Шукати гравця за ніком...",
   "common.searchPlayerLabel": "Шукати гравця",
   "common.picksPercent": "{percent}% прогнозів",
@@ -1144,7 +1143,6 @@ const uk = {
     many: "{count} гравців із зіставним доробком",
   },
   "allTime.head.player": "Гравець",
-  "allTime.head.starts": "Старти",
   "allTime.head.best": "Найкращий старт",
   "allTime.head.average": "У середньому",
   "allTime.starts": {
@@ -1708,7 +1706,6 @@ const uk = {
     few: "У заліку {count} людини — ті, хто дав прогноз щонайменше на {threshold} з {all} матчів.",
     many: "У заліку {count} людей — ті, хто дав прогноз щонайменше на {threshold} з {all} матчів.",
   },
-  "leaderboard.accuracy.empty": "Замало зіграних матчів, щоб порівнювати влучність.",
   "leaderboard.accuracy.outside": "Вас немає в цій таблиці — не вистачає прогнозів до порога. Перемкніться на очки, щоб побачити своє місце.",
   "leaderboard.order.earned": "Зароблені",
   "leaderboard.head.earned": "Зароблено",

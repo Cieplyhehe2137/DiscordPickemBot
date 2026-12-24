@@ -60,7 +60,7 @@ export const LADDER = ["earned_hits", "exact_maps", "accuracy"];
  * Drabina turniejow ROZLICZONYCH PO STAREMU - dokladnie ta, ktora stala
  * w sortowaniu wczesniej.
  */
-export const LEGACY_LADDER = ["correct_winners", "correct_maps", "exact_maps"];
+const LEGACY_LADDER = ["correct_winners", "correct_maps", "exact_maps"];
 
 /**
  * Turnieje, ktore zostaja przy starej drabinie.
