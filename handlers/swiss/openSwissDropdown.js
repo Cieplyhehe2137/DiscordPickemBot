@@ -21,6 +21,8 @@ const { getPhaseSlots } = require("../../utils/eventPickemConfig");
 const {
   phaseFormSlots,
   slotCustomId,
+  slotLabel,
+  slotWording,
   unsupportedNote,
 } = require("../../utils/phaseFormRows");
 const { druzyny } = require("../../utils/odmiana");
@@ -45,11 +47,9 @@ const PLACEHOLDERS = {
 };
 
 function placeholderSlotu(slot, n) {
-  const wlasna = PLACEHOLDERS[slot.klucz];
-
-  if (wlasna) return wlasna(n);
-
-  return `${slot.etykieta || slot.klucz} (wybierz ${n})`;
+  return (
+    slotWording(slot, PLACEHOLDERS, n) ?? `${slotLabel(slot)} (wybierz ${n})`
+  );
 }
 
 async function loadTeams(pool, guildId) {

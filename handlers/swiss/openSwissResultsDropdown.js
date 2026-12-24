@@ -9,7 +9,15 @@ const {
 const { withGuild } = require("../../utils/guildContext");
 const { logError } = require("../../utils/logger");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
-const { getPhaseLimits } = require("../../utils/eventPickemConfig");
+const { getPhaseSlots } = require("../../utils/eventPickemConfig");
+const {
+  MAX_SELECT_ROWS,
+  resultFormSlots,
+  resultSlotCustomId,
+  resultUnsupportedNote,
+  slotLabel,
+  slotWording,
+} = require("../../utils/phaseFormRows");
 const { getCurrentSwissResults } = require("../../utils/swissRepository");
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const {
@@ -28,15 +36,53 @@ function chunk(array, size = 25) {
 
 // UI BUILDER
 
-// `limity` pochodzą z konfiguracji eventu. Przy wynikach limit działa jak
+// GDZIE W `cur` LEZY STAN DANEGO SLOTU. getCurrentSwissResults oddaje pola
+// `x3_0`, `x0_3` i `adv` - ostatnie pod skrocona nazwa, wiec klucza slotu nie
+// da sie uzyc wprost. Mapa jest tu po to, zeby to jedno rozjechanie nazw
+// stalo w jednym miejscu, a nie w trzech odwolaniach rozsypanych po funkcji.
+// Tego, ze kazdy slot formularza ma tu swoje pole, pilnuje test.
+const STATE_FIELDS = {
+  x3_0: "x3_0",
+  x0_3: "x0_3",
+  advancing: "adv",
+};
+
+// NAPISY SLOTOW DOMYSLNYCH - co do znaku te same, co przed przejsciem na
+// sloty. Admin oglada ten formularz przy kazdym etapie i deklaracja nie jest
+// powodem, zeby mu zmieniac napisy. Slot ZADEKLAROWANY mowi wlasna etykieta.
+const PLACEHOLDERS = {
+  x3_0: "3-0",
+  x0_3: "0-3",
+  advancing: "Awans",
+};
+
+const LINIE = {
+  x3_0: "🔥 3-0",
+  x0_3: "💀 0-3",
+  advancing: "🚀 Awans",
+};
+
+// `sloty` pochodzą z konfiguracji eventu. Przy wynikach limit działa jak
 // maksimum, nie jak liczba wymagana - admin wpisuje wynik etapami.
-function buildSwissComponents(stageLabel, stageDb, teams, cur, limity) {
-  const left30 = Math.max(0, limity.x3_0 - cur.x3_0.length);
-  const left03 = Math.max(0, limity.x0_3 - cur.x0_3.length);
-  const leftA = Math.max(0, limity.advancing - cur.adv.length);
+function buildSwissComponents(stageLabel, stageDb, teams, cur, sloty) {
+  const { doFormularza, bezObslugi } = resultFormSlots(sloty, "swiss");
+
+  const wpisane = doFormularza.map((slot) => {
+    const stan = cur[STATE_FIELDS[slot.klucz]] || [];
+    const limit = Number(slot.limit);
+
+    return {
+      slot,
+      stan,
+      limit,
+      zostalo: Math.max(0, limit - stan.length),
+    };
+  });
 
   const used = new Set(
-    [...cur.x3_0, ...cur.x0_3, ...cur.adv].map((t) => String(t).toLowerCase()),
+    wpisane
+      .flatMap((w) => w.stan)
+      .map((t) => String(t).toLowerCase()),
   );
 
   const baseOptions = teams
@@ -44,49 +90,78 @@ function buildSwissComponents(stageLabel, stageDb, teams, cur, limity) {
     .map((t) => ({ label: t, value: t }));
 
   const optionChunks = chunk(baseOptions, 25);
+
+  const przyciskZatwierdz = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId(`confirm_official_swiss_results:${stageDb}`)
+      .setLabel("✅ Zatwierdź (dopisz)")
+      .setStyle(ButtonStyle.Success),
+  );
+
+  // ILE WIERSZY TO NAPRAWDE JEST. Ten formularz jako jedyny STRONICUJE opcje:
+  // przy wiecej niz 25 druzynach kazdy slot dostaje po wierszu na strone,
+  // wiec wierszy jest tyle, co slotow RAZY strony. Dotad nikt tego nie
+  // liczyl - przy 26 druzynach wychodzilo 3x2+1 = 7 wierszy, Discord odrzucal
+  // cala wiadomosc i admin dostawal goly komunikat "Blad podczas otwierania".
+  // Dzis zaden roster nie ma tylu druzyn, ale jeden import dzieli nas od tego
+  // stanu, a formularz ma wtedy POWIEDZIEC, co jest nie tak.
+  if (doFormularza.length * optionChunks.length > MAX_SELECT_ROWS) {
+    const embed = new EmbedBuilder()
+      .setTitle(`📌 Oficjalne wyniki – SWISS ${stageLabel.toUpperCase()}`)
+      .setDescription(
+        `⚠️ Tego etapu nie da się wpisać na Discordzie: **${teams.length}** ` +
+          `drużyn to **${optionChunks.length}** strony opcji na każdy ` +
+          `z **${doFormularza.length}** slotów, a Discord przyjmuje ` +
+          `najwyżej **${MAX_SELECT_ROWS}** listy wyboru w wiadomości.\n\n` +
+          "Wynik wpiszesz w panelu administratora na stronie.",
+      )
+      .setColor("#ff4d4d");
+
+    return { embed, components: [] };
+  }
+
   const components = [];
 
-  function makeSelectRows(type, left, label) {
+  for (const { slot, zostalo } of wpisane) {
+    const label = slotWording(slot, PLACEHOLDERS) ?? slotLabel(slot);
+    const customId = resultSlotCustomId("swiss", slot.klucz);
+
     optionChunks.forEach((opts, idx) => {
       components.push(
         new ActionRowBuilder().addComponents(
           new StringSelectMenuBuilder()
-            .setCustomId(`official_admin_swiss_${type}:${stageDb}:p${idx}`)
+            .setCustomId(`${customId}:${stageDb}:p${idx}`)
             .setPlaceholder(
-              left > 0 ? `${label} (część ${idx + 1})` : `${label} uzupełnione`,
+              zostalo > 0
+                ? `${label} (część ${idx + 1})`
+                : `${label} uzupełnione`,
             )
             .setMinValues(0)
-            .setMaxValues(left > 0 ? Math.min(left, opts.length) : 1)
-            .setDisabled(left === 0)
+            .setMaxValues(zostalo > 0 ? Math.min(zostalo, opts.length) : 1)
+            .setDisabled(zostalo === 0)
             .addOptions(opts),
         ),
       );
     });
   }
 
-  makeSelectRows("3_0", left30, "3-0");
-  makeSelectRows("0_3", left03, "0-3");
-  makeSelectRows("advancing", leftA, "Awans");
+  components.push(przyciskZatwierdz);
 
-  components.push(
-    new ActionRowBuilder().addComponents(
-      new ButtonBuilder()
-        .setCustomId(`confirm_official_swiss_results:${stageDb}`)
-        .setLabel("✅ Zatwierdź (dopisz)")
-        .setStyle(ButtonStyle.Success),
-    ),
-  );
+  const ostrzezenie = resultUnsupportedNote(bezObslugi);
 
   const embed = new EmbedBuilder()
     .setTitle(`📌 Oficjalne wyniki – SWISS ${stageLabel.toUpperCase()}`)
     .setDescription(
       [
         "Ustawiaj wyniki **inkrementalnie**:",
-        `• 🔥 3-0: ${cur.x3_0.length}/${limity.x3_0} – ${cur.x3_0.join(", ") || "—"}`,
-        `• 💀 0-3: ${cur.x0_3.length}/${limity.x0_3} – ${cur.x0_3.join(", ") || "—"}`,
-        `• 🚀 Awans: ${cur.adv.length}/${limity.advancing} – ${cur.adv.join(", ") || "—"}`,
+        ...wpisane.map(({ slot, stan, limit }) => {
+          const nazwa = slotWording(slot, LINIE) ?? slotLabel(slot);
+
+          return `• ${nazwa}: ${stan.length}/${limit} – ${stan.join(", ") || "—"}`;
+        }),
         "",
         "Po wyborze kliknij **Zatwierdź (dopisz)**.",
+        ...(ostrzezenie ? ["", ostrzezenie] : []),
       ].join("\n"),
     )
     .setColor("#ff4d4d");
@@ -143,14 +218,14 @@ module.exports = async function openSwissResultsDropdown(
       }
       const cur = await getCurrentSwissResults(pool, guildId, eventId, stageDb);
 
-      const limity = await getPhaseLimits(pool, guildId, eventId, stageDb);
+      const sloty = await getPhaseSlots(pool, guildId, eventId, stageDb);
 
       const { embed, components } = buildSwissComponents(
         stageLabel,
         stageDb,
         teams,
         cur,
-        limity,
+        sloty,
       );
 
       await interaction.editReply({

@@ -18,8 +18,14 @@ const {
 } = require("../../services/results/doubleElimResultService");
 
 const { getOpenEventId } = require("../../utils/getOpenEventId");
-const { getPhaseLimits } = require("../../utils/eventPickemConfig");
-const { druzyny } = require("../../utils/odmiana");
+const { getPhaseSlots } = require("../../utils/eventPickemConfig");
+const { druzyny, odmien } = require("../../utils/odmiana");
+const {
+  resultFormSlots,
+  resultSlotCustomId,
+  resultUnsupportedNote,
+  slotLabel,
+} = require("../../utils/phaseFormRows");
 const {
   GUILD_ONLY,
 } = require("../../utils/interactionGuards");
@@ -76,50 +82,44 @@ module.exports = async function openDoubleElimResultsDropdown(interaction) {
         });
       }
 
-      const limity = await getPhaseLimits(
-        pool,
-        guildId,
-        eventId,
-        "doubleelim",
-      );
+      // POLA BIERZEMY ZE SLOTOW TEGO TURNIEJU, w kolejnosci z deklaracji.
+      // Nazwy sa te same co dotad, bo slot domyslny niesie dokladnie te
+      // etykiete, ktora byla tu wpisana ("Upper Final A"). Rozni sie to, ze
+      // slot ZADEKLAROWANY przynosi wlasna nazwe - a cztery wypisane wiersze
+      // nie mialy jak jej pokazac.
+      //
+      // Identyfikator musi znac submitDoubleElimResultsDropdown. Wczesniej
+      // "Upper Final B" wskazywal na lower_final_b, a czwarty slot mial
+      // identyfikator nieznany routerowi - w efekcie wyniku Upper Final B nie
+      // dalo sie w ogole wprowadzic. Teraz obie strony czytaja jedna mape.
+      const sloty = await getPhaseSlots(pool, guildId, eventId, "doubleelim");
 
-      // Sloty muszą mieć customId, które zna submitDoubleElimResultsDropdown.
-      // Wcześniej "Upper Final B" wskazywał na lower_final_b, a czwarty slot
-      // miał identyfikator nieznany routerowi - w efekcie wyniku Upper Final B
-      // nie dało się w ogóle wprowadzić.
-      const slot = (customId, etykieta, ile) =>
-        new ActionRowBuilder().addComponents(
+      const { doFormularza, bezObslugi } = resultFormSlots(sloty, "doubleelim");
+
+      if (!doFormularza.length) {
+        return safeEditReply(interaction, {
+          content:
+            "❌ Ten turniej ma własny format Double Elimination, którego " +
+            "formularz wyniku nie obsługuje. Wynik wpiszesz w panelu " +
+            "administratora na stronie.",
+          components: [],
+        });
+      }
+
+      const selectRows = doFormularza.map((slot) => {
+        const ile = Number(slot.limit);
+
+        return new ActionRowBuilder().addComponents(
           new StringSelectMenuBuilder()
-            .setCustomId(customId)
-            .setPlaceholder(`${etykieta} — wybierz ${ile} ${druzyny(ile)}`)
+            .setCustomId(resultSlotCustomId("doubleelim", slot.klucz))
+            .setPlaceholder(
+              `${slotLabel(slot)} — wybierz ${ile} ${druzyny(ile)}`,
+            )
             .setMinValues(ile)
             .setMaxValues(ile)
             .addOptions(options),
         );
-
-      const row1 = slot(
-        "official_doubleelim_upper_final_a",
-        "Upper Final A",
-        limity.upperFinalA,
-      );
-
-      const row2 = slot(
-        "official_doubleelim_lower_final_a",
-        "Lower Final A",
-        limity.lowerFinalA,
-      );
-
-      const row3 = slot(
-        "official_doubleelim_upper_final_b",
-        "Upper Final B",
-        limity.upperFinalB,
-      );
-
-      const row4 = slot(
-        "official_doubleelim_lower_final_b",
-        "Lower Final B",
-        limity.lowerFinalB,
-      );
+      });
 
       // Przycisk zatwierdzania był routowany, ale nigdy nie renderowany -
       // bez niego nie dało się zapisać wpisanych wyników.
@@ -130,11 +130,15 @@ module.exports = async function openDoubleElimResultsDropdown(interaction) {
           .setStyle(ButtonStyle.Success),
       );
 
+      const ostrzezenie = resultUnsupportedNote(bezObslugi);
+
       return safeEditReply(interaction, {
         content:
           "🧾 Wprowadź oficjalne wyniki Double Elimination.\n\n" +
-          "Uzupełnij wszystkie 4 pola.",
-        components: [row1, row2, row3, row4, rowConfirm],
+          `Uzupełnij wszystkie ${doFormularza.length} ` +
+          `${odmien(doFormularza.length, "pole", "pola", "pól")}.` +
+          (ostrzezenie ? `\n\n${ostrzezenie}` : ""),
+        components: [...selectRows, rowConfirm],
       });
     });
   } catch (err) {

@@ -8,7 +8,7 @@ const {
 } = require("../../utils/predictionDraftCache");
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
-const { getPhaseLimits } = require("../../utils/eventPickemConfig");
+const { getPhaseSlots } = require("../../utils/eventPickemConfig");
 const { getCurrentSwissResults } = require("../../utils/swissRepository");
 
 const NAMESPACE = "swiss-results";
@@ -118,24 +118,30 @@ module.exports = async function submitSwissResultsDropdown(interaction) {
 
     const current = await getCurrentSwissResults(pool, guildId, eventId, stage);
 
-    // Sufity z konfiguracji eventu, nie wpisane na sztywno.
-    const limity = await getPhaseLimits(pool, guildId, eventId, stage);
+    // SLOTY, nie same limity: ten sam odczyt sluzy i sufitom, i formularzowi
+    // przerysowywanemu po zapisie (buildSwissComponents nizej). Dwa odczyty
+    // tego samego - raz po limity, raz po sloty - znaczylyby, ze liczba
+    // i nazwa pola moga przyjsc z dwoch roznych chwil.
+    const sloty = await getPhaseSlots(pool, guildId, eventId, stage);
 
-    const m3 = mergeWithCap(current.x3_0, sel.add3, limity.x3_0);
+    const limitSlotu = (klucz) =>
+      Number(sloty.find((slot) => slot?.klucz === klucz)?.limit);
+
+    const m3 = mergeWithCap(current.x3_0, sel.add3, limitSlotu("x3_0"));
     if (!m3.ok) {
       return interaction.editReply({
         content: `⚠️ 3-0: ${m3.err}`,
       });
     }
 
-    const m0 = mergeWithCap(current.x0_3, sel.add0, limity.x0_3);
+    const m0 = mergeWithCap(current.x0_3, sel.add0, limitSlotu("x0_3"));
     if (!m0.ok) {
       return interaction.editReply({
         content: `⚠️ 0-3: ${m0.err}`,
       });
     }
 
-    const mA = mergeWithCap(current.adv, sel.addA, limity.advancing);
+    const mA = mergeWithCap(current.adv, sel.addA, limitSlotu("advancing"));
     if (!mA.ok) {
       return interaction.editReply({
         content: `⚠️ Awans: ${mA.err}`,
@@ -195,7 +201,7 @@ module.exports = async function submitSwissResultsDropdown(interaction) {
         stage,
         teams,
         fresh,
-        limity,
+        sloty,
       );
 
       return interaction.editReply({

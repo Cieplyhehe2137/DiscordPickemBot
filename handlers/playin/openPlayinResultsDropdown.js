@@ -10,8 +10,13 @@ const { withGuild } = require("../../utils/guildContext");
 const { logError } = require("../../utils/logger");
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
-const { getPhaseLimits } = require("../../utils/eventPickemConfig");
+const { getPhaseSlots } = require("../../utils/eventPickemConfig");
 const { druzyny } = require("../../utils/odmiana");
+const {
+  resultFormSlots,
+  resultSlotCustomId,
+  resultUnsupportedNote,
+} = require("../../utils/phaseFormRows");
 const {
   replyGuildOnly,
 } = require("../../utils/interactionGuards");
@@ -62,24 +67,44 @@ module.exports = async (interaction) => {
         });
       }
 
-      // Ile drużyn awansuje - z konfiguracji tego eventu.
-      const limity = await getPhaseLimits(pool, guildId, eventId, "playin");
+      // POLA BIERZEMY ZE SLOTOW TEGO TURNIEJU, nie spod wpisanego klucza.
+      // Limit to nadal ta sama liczba (limity sa pochodna slotow), ale slot
+      // niesie przy niej takze nazwe i to, czy w ogole istnieje - a odczyt
+      // spod wpisanego klucza milczal, gdy turniej opisal Play-In inaczej.
+      const sloty = await getPhaseSlots(pool, guildId, eventId, "playin");
+
+      const { doFormularza, bezObslugi } = resultFormSlots(sloty, "playin");
+
+      const slotDruzyn = doFormularza[0];
+
+      if (!slotDruzyn) {
+        return interaction.editReply({
+          content:
+            "❌ Ten turniej ma własny format Play-In, którego formularz " +
+            "wyniku nie obsługuje. Wynik wpiszesz w panelu administratora " +
+            "na stronie.",
+        });
+      }
+
+      const limitDruzyn = Number(slotDruzyn.limit);
+      const ostrzezenie = resultUnsupportedNote(bezObslugi);
 
       const embed = new EmbedBuilder()
         .setTitle("📌 Oficjalne wyniki – Play-In")
         .setDescription(
-          `Wybierz **${limity.teams} ${druzyny(limity.teams)}**, które awansowały z fazy **Play-In**.\n\n` +
-            "Po wyborze kliknij **Zatwierdź wyniki**.",
+          `Wybierz **${limitDruzyn} ${druzyny(limitDruzyn)}**, które awansowały z fazy **Play-In**.\n\n` +
+            "Po wyborze kliknij **Zatwierdź wyniki**." +
+            (ostrzezenie ? `\n\n${ostrzezenie}` : ""),
         )
         .setColor("#32CD32");
 
       const select = new StringSelectMenuBuilder()
-        .setCustomId("official_playin_teams")
+        .setCustomId(resultSlotCustomId("playin", slotDruzyn.klucz))
         .setPlaceholder(
-          `Wybierz ${limity.teams} ${druzyny(limity.teams)} awansujących`,
+          `Wybierz ${limitDruzyn} ${druzyny(limitDruzyn)} awansujących`,
         )
-        .setMinValues(limity.teams)
-        .setMaxValues(limity.teams)
+        .setMinValues(limitDruzyn)
+        .setMaxValues(limitDruzyn)
         .addOptions(
           teams.map((team) => ({
             label: team,
