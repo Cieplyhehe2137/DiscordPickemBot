@@ -103,10 +103,13 @@ export function grupyPanelu(klucz, sloty) {
  */
 export function grupyWyniku(klucz, sloty) {
   if (Array.isArray(sloty) && sloty.length) {
+    const ordered = orderedSlotKeys(sloty);
+
     return sloty.map((s) =>
       grupaZKlucza(s.klucz, s.etykieta || null, {
         limit: Number(s.limit),
         opcjonalny: s.opcjonalny === true,
+        ordered: ordered.has(s.klucz),
       }),
     );
   }
@@ -117,9 +120,32 @@ export function grupyWyniku(klucz, sloty) {
 
   const opcjonalne = OPCJONALNE_ZAPASOWE[klucz] || [];
 
+  // Zapas nie niesie zrodel, wiec zaden slot domyslny nie jest uporzadkowany.
   return Object.entries(zapas).map(([k, limit]) =>
-    grupaZKlucza(k, null, { limit, opcjonalny: opcjonalne.includes(k) }),
+    grupaZKlucza(k, null, {
+      limit,
+      opcjonalny: opcjonalne.includes(k),
+      ordered: false,
+    }),
   );
+}
+
+/**
+ * Klucze slotow, ktorych wynik trzeba wpisac PO KOLEI: te, z ktorych
+ * jakikolwiek inny slot bierze druzyne.
+ *
+ * KOPIA orderedSlotKeys z utils/eventPickemConfig.js - front nie moze
+ * zaimportowac modulu rozmawiajacego z baza. Zgodnosci pilnuje test, ktory
+ * wczytuje oba pliki naraz i porownuje odpowiedzi na tym samym wejsciu.
+ */
+export function orderedSlotKeys(slots) {
+  const keys = new Set();
+
+  for (const slot of Array.isArray(slots) ? slots : []) {
+    for (const source of slot?.zrodla || []) keys.add(source.z);
+  }
+
+  return keys;
 }
 
 /**
