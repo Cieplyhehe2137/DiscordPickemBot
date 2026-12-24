@@ -789,6 +789,12 @@ const ru = {
   "pickem.swiss.group30": "Баланс 3-0",
   "pickem.swiss.group03": "Баланс 0-3",
   "pickem.swiss.groupAdvancing": "Выход дальше",
+  "pickem.slotsWithoutStorage": "⚠️ В этой стадии есть слоты, которые форма пока не поддерживает: {slots}. Здесь их выбрать нельзя — остальное сохраняется как обычно.",
+  "pickem.slotPick": {
+    one: "Выбери ровно {count} команду.",
+    few: "Выбери ровно {count} команды.",
+    many: "Выбери ровно {count} команд.",
+  },
   "pickem.swiss.desc30": {
     one: "Выбери ровно {count} команду с балансом 3-0.",
     few: "Выбери ровно {count} команды с балансом 3-0.",

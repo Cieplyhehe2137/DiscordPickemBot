@@ -754,6 +754,11 @@ const en = {
   "pickem.swiss.group30": "3-0 record",
   "pickem.swiss.group03": "0-3 record",
   "pickem.swiss.groupAdvancing": "Advancing",
+  "pickem.slotsWithoutStorage": "⚠️ This phase declares slots the form does not support yet: {slots}. They cannot be picked here — everything else saves normally.",
+  "pickem.slotPick": {
+    one: "Pick exactly {count} team.",
+    other: "Pick exactly {count} teams.",
+  },
   "pickem.swiss.desc30": {
     one: "Pick exactly {count} team with a 3-0 record.",
     other: "Pick exactly {count} teams with a 3-0 record.",

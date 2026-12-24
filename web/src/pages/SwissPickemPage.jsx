@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { getSwissPickem, saveSwissPickem } from "../lib/api.js";
@@ -13,6 +13,22 @@ import PhaseFormat from "../components/PhaseFormat.jsx";
 import TeamPickGroup from "../components/TeamPickGroup.jsx";
 import DeadlineNotice from "../components/DeadlineNotice.jsx";
 import { apiUrl } from "../lib/apiUrl.js";
+import { slotTitle } from "../lib/phaseLabels.js";
+import { zajetaWTejSamejGrupie } from "../lib/phaseSlots.js";
+import {
+  SWISS_COLUMNS,
+  savedPick,
+  splitByStorage,
+} from "../lib/phaseColumns.js";
+
+// OPISY SLOTOW DOMYSLNYCH. Slot zadeklarowany nie ma wlasnego klucza
+// w slowniku - jego etykieta to slowa organizatora - wiec dostaje ogolne
+// "Wybierz dokladnie N druzyn".
+const OPISY_SLOTOW = {
+  x3_0: "pickem.swiss.desc30",
+  x0_3: "pickem.swiss.desc03",
+  advancing: "pickem.swiss.descAdvancing",
+};
 
 function SwissPickemPage() {
   const t = useT();
@@ -30,9 +46,9 @@ function SwissPickemPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [threeZero, setThreeZero] = useState([]);
-  const [zeroThree, setZeroThree] = useState([]);
-  const [advancing, setAdvancing] = useState([]);
+  // Typy pod KLUCZEM SLOTU, nie w trzech osobnych stanach. Formularz rysuje
+  // sie z deklaracji, wiec nie wie z gory, ile pol bedzie mial.
+  const [wybory, setWybory] = useState({});
   const [saving, setSaving] = useState(false);
   // Tylko błędy - potwierdzenie zapisu idzie powiadomieniem, żeby dało się
   // je zobaczyć także wtedy, gdy przycisk stoi na dole długiej listy.
@@ -58,15 +74,17 @@ function SwissPickemPage() {
         if (anulowane) return;
 
         setData(response);
-        if (response.prediction) {
-          setThreeZero(response.prediction.three_zero || []);
-          setZeroThree(response.prediction.zero_three || []);
-          setAdvancing(response.prediction.advancing || []);
-        } else {
-          setThreeZero([]);
-          setZeroThree([]);
-          setAdvancing([]);
+        const zapisane = {};
+
+        for (const klucz of Object.keys(SWISS_COLUMNS)) {
+          zapisane[klucz] = savedPick(
+            response.prediction,
+            klucz,
+            SWISS_COLUMNS,
+          );
         }
+
+        setWybory(zapisane);
       } catch (err) {
         console.error(err);
 
@@ -84,6 +102,35 @@ function SwissPickemPage() {
       anulowane = true;
     };
   }, [slug, stage, t]);
+
+  // SLOTY Z KONFIGURACJI. Gdy API ich jeszcze nie oddaje, skladamy trzy
+  // domyslne z limitow - front jedzie z main PRZED restartem API i bez tego
+  // formularz zniknalby wszystkim az do restartu.
+  const sloty = useMemo(() => {
+    if (Array.isArray(data?.sloty) && data.sloty.length) return data.sloty;
+
+    const limity = data?.limity ?? {};
+
+    return [
+      { klucz: "x3_0", limit: Number(limity.x3_0 ?? 2) },
+      { klucz: "x0_3", limit: Number(limity.x0_3 ?? 2) },
+      { klucz: "advancing", limit: Number(limity.advancing ?? 6) },
+    ].map((slot) => ({
+      ...slot,
+      etykieta: slot.klucz,
+      opcjonalny: false,
+      unikalnosc: "wszystkie",
+      zadeklarowany: false,
+    }));
+  }, [data?.sloty, data?.limity]);
+
+  // Slot zadeklarowany PONAD schemat nie ma w tej fazie kolumny, wiec nie ma
+  // go gdzie zapisac. Formularz mowi o tym wprost - pominiecie w ciszy
+  // dawaloby pole, ktore daje sie wypelnic, a przepada przy zapisie.
+  const { zapisywalne, bezMiejsca } = useMemo(
+    () => splitByStorage(sloty, SWISS_COLUMNS),
+    [sloty],
+  );
 
   if (loading) {
     return (
@@ -121,38 +168,41 @@ function SwissPickemPage() {
   // domyślne - te same, które backend stosuje dla eventu bez konfiguracji,
   // więc zachowanie bez konfiguracji jest identyczne jak wcześniej.
   const limity = data?.limity ?? { x3_0: 2, x0_3: 2, advancing: 6 };
-  const limit30 = Number(limity.x3_0 ?? 2);
-  const limit03 = Number(limity.x0_3 ?? 2);
-  const limitAwans = Number(limity.advancing ?? 6);
 
   const savedPrediction = data?.prediction;
 
-  const hasChanges =
-    !savedPrediction ||
-    JSON.stringify(threeZero) !==
-    JSON.stringify(savedPrediction.three_zero || []) ||
-    JSON.stringify(zeroThree) !==
-    JSON.stringify(savedPrediction.zero_three || []) ||
-    JSON.stringify(advancing) !==
-    JSON.stringify(savedPrediction.advancing || []);
-
   const pickingLocked = !data?.lock?.allowed || authLoading || !user;
 
+  const hasChanges = zapisywalne.some(
+    (slot) =>
+      JSON.stringify(wybory[slot.klucz] || []) !==
+      JSON.stringify(savedPick(savedPrediction, slot.klucz, SWISS_COLUMNS)),
+  );
+
+  const komplet = zapisywalne.every(
+    (slot) =>
+      slot.opcjonalny ||
+      (wybory[slot.klucz] || []).length === Number(slot.limit),
+  );
+
   // Przełącza nazwę w liście: usuwa, jeśli już jest, dopisuje, jeśli mieści
-  // się w limicie. Ten sam ruch dla wszystkich trzech grup.
-  const toggle = (setList, limit) => (name) => {
+  // się w limicie. Ten sam ruch dla każdego slotu.
+  const toggle = (slot) => (name) => {
     setSaveError("");
 
-    setList((current) => {
-      if (current.includes(name)) {
-        return current.filter((item) => item !== name);
+    setWybory((current) => {
+      const lista = current[slot.klucz] || [];
+
+      if (lista.includes(name)) {
+        return {
+          ...current,
+          [slot.klucz]: lista.filter((item) => item !== name),
+        };
       }
 
-      if (current.length >= limit) {
-        return current;
-      }
+      if (lista.length >= Number(slot.limit)) return current;
 
-      return [...current, name];
+      return { ...current, [slot.klucz]: [...lista, name] };
     });
   };
 
@@ -231,40 +281,32 @@ function SwissPickemPage() {
         </a>
       )}
 
-      <TeamPickGroup
-        title={t("pickem.swiss.group30")}
-        description={t("pickem.swiss.desc30", { count: limit30 })}
-        teams={data?.teams}
-        selected={threeZero}
-        limit={limit30}
-        disabled={pickingLocked}
-        isBlocked={() => false}
-        onToggle={toggle(setThreeZero, limit30)}
-      />
+      {bezMiejsca.length > 0 && (
+        <p className="ui-note ui-note--warn">
+          {t("pickem.slotsWithoutStorage", {
+            slots: bezMiejsca.map((slot) => slotTitle(slot, t)).join(", "),
+          })}
+        </p>
+      )}
 
-      <TeamPickGroup
-        title={t("pickem.swiss.group03")}
-        description={t("pickem.swiss.desc03", { count: limit03 })}
-        teams={data?.teams}
-        selected={zeroThree}
-        limit={limit03}
-        disabled={pickingLocked}
-        isBlocked={(name) => threeZero.includes(name)}
-        onToggle={toggle(setZeroThree, limit03)}
-      />
-
-      <TeamPickGroup
-        title={t("pickem.swiss.groupAdvancing")}
-        description={t("pickem.swiss.descAdvancing", { count: limitAwans })}
-        teams={data?.teams}
-        selected={advancing}
-        limit={limitAwans}
-        disabled={pickingLocked}
-        isBlocked={(name) =>
-          threeZero.includes(name) || zeroThree.includes(name)
-        }
-        onToggle={toggle(setAdvancing, limitAwans)}
-      />
+      {zapisywalne.map((slot) => (
+        <TeamPickGroup
+          key={slot.klucz}
+          title={slotTitle(slot, t)}
+          description={t(OPISY_SLOTOW[slot.klucz] || "pickem.slotPick", {
+            count: Number(slot.limit),
+          })}
+          teams={data?.teams}
+          selected={wybory[slot.klucz] || []}
+          limit={Number(slot.limit)}
+          disabled={pickingLocked}
+          // ROZLACZNOSC Z KONFIGURACJI, nie z lancucha wpisanego w strone.
+          isBlocked={(name) =>
+            zajetaWTejSamejGrupie(zapisywalne, wybory, slot, name)
+          }
+          onToggle={toggle(slot)}
+        />
+      ))}
 
       {saveError && <p className="ui-note ui-note--danger">{saveError}</p>}
 
@@ -276,9 +318,7 @@ function SwissPickemPage() {
           authLoading ||
           !user ||
           !data?.lock?.allowed ||
-          threeZero.length !== limit30 ||
-          zeroThree.length !== limit03 ||
-          advancing.length !== limitAwans ||
+          !komplet ||
           !hasChanges
         }
         onClick={async () => {
@@ -286,19 +326,19 @@ function SwissPickemPage() {
             setSaving(true);
             setSaveError("");
 
-            await saveSwissPickem(slug, stage, {
-              three_zero: threeZero,
-              zero_three: zeroThree,
-              advancing,
-            });
+            // KLUCZ SLOTU -> KOLUMNA. Ta faza nie ma kolumny `picks`, wiec
+            // trasa nadal przyjmuje trzy nazwane pola.
+            const doWyslania = {};
+
+            for (const slot of zapisywalne) {
+              doWyslania[SWISS_COLUMNS[slot.klucz]] = wybory[slot.klucz] || [];
+            }
+
+            await saveSwissPickem(slug, stage, doWyslania);
 
             setData((current) => ({
               ...current,
-              prediction: {
-                three_zero: [...threeZero],
-                zero_three: [...zeroThree],
-                advancing: [...advancing],
-              },
+              prediction: { ...doWyslania },
             }));
 
             toast.success(t("pickem.saved"));

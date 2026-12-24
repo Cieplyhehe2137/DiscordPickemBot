@@ -12,6 +12,8 @@ import PhaseFormat from "../components/PhaseFormat.jsx";
 import PickCounter from "../components/PickCounter.jsx";
 import DeadlineNotice from "../components/DeadlineNotice.jsx";
 import { apiUrl } from "../lib/apiUrl.js";
+import { slotTitle } from "../lib/phaseLabels.js";
+import { PLAYOFFS_COLUMNS, splitByStorage } from "../lib/phaseColumns.js";
 
 function PlayoffsPickemPage() {
   const t = useT();
@@ -27,8 +29,23 @@ function PlayoffsPickemPage() {
   const [winner, setWinner] = useState(null);
   const [thirdPlaceWinner, setThirdPlaceWinner] = useState(null);
   // Limity z konfiguracji eventu; fallback = domyślne wartości backendu.
-  const limitPolfinal = Number(data?.limity?.semifinalists ?? 4);
-  const limitFinal = Number(data?.limity?.finalists ?? 2);
+  // LIMITY ZE SLOTOW. Lejek zostaje wpisany w strone i zostac musi:
+  // polfinalistow wybiera sie ze wszystkich druzyn, finalistow z polfinalistow,
+  // zwyciezce z finalistow. Schemat slotu tej zaleznosci NIE WYRAZA -
+  // `wchodzi_do` opisuje, gdzie druzyna trafia na rysunku drabinki, a nie
+  // z czego sie ja wybiera. Dlatego strona bierze ze slotow to, co sloty
+  // naprawde opisuja: etykiety, limity i opcjonalnosc.
+  const slot = (klucz) => (data?.sloty || []).find((s) => s?.klucz === klucz);
+
+  const limitPolfinal = Number(
+    slot("semifinalists")?.limit ?? data?.limity?.semifinalists ?? 4,
+  );
+
+  const limitFinal = Number(
+    slot("finalists")?.limit ?? data?.limity?.finalists ?? 2,
+  );
+
+  const { bezMiejsca } = splitByStorage(data?.sloty, PLAYOFFS_COLUMNS);
 
   const savedSemifinalists = data?.prediction?.semifinalists || [];
 
@@ -186,6 +203,14 @@ function PlayoffsPickemPage() {
 
       <PhaseFormat faza="playoffs" limity={data?.limity} sloty={data?.sloty} />
 
+      {bezMiejsca.length > 0 && (
+        <p className="ui-note ui-note--warn">
+          {t("pickem.slotsWithoutStorage", {
+            slots: bezMiejsca.map((s) => slotTitle(s, t)).join(", "),
+          })}
+        </p>
+      )}
+
       {/* Do kiedy mozna typowac. Nad komunikatem blokady, bo przy
           otwartym typowaniu tamtego nie ma wcale - a wlasnie wtedy
           termin jest najbardziej potrzebny. */}
@@ -215,7 +240,12 @@ function PlayoffsPickemPage() {
           <div>
             <span className="ui-kicker">{t("pickem.step", { no: 1 })}</span>
 
-            <h3>{t("phaseResults.semifinalists")}</h3>
+            <h3>
+              {slotTitle(
+                slot("semifinalists") ?? { klucz: "semifinalists" },
+                t,
+              )}
+            </h3>
           </div>
         </div>
 
@@ -272,7 +302,7 @@ function PlayoffsPickemPage() {
           <div>
             <span className="ui-kicker">{t("pickem.step", { no: 2 })}</span>
 
-            <h3>{t("phaseResults.finalists")}</h3>
+            <h3>{slotTitle(slot("finalists") ?? { klucz: "finalists" }, t)}</h3>
           </div>
         </div>
 
@@ -331,7 +361,7 @@ function PlayoffsPickemPage() {
           <div>
             <span className="ui-kicker">{t("pickem.step", { no: 3 })}</span>
 
-            <h3>{t("phaseResults.winner")}</h3>
+            <h3>{slotTitle(slot("winner") ?? { klucz: "winner" }, t)}</h3>
           </div>
 
           {winner && (
@@ -371,7 +401,7 @@ function PlayoffsPickemPage() {
           <div>
             <span className="ui-kicker">{t("pickem.step", { no: 4 })}</span>
 
-            <h3>{t("phaseResults.thirdPlace")}</h3>
+            <h3>{slotTitle(slot("third") ?? { klucz: "third" }, t)}</h3>
           </div>
 
           {thirdPlaceWinner && (

@@ -821,6 +821,12 @@ const pl = {
   "pickem.swiss.group30": "Bilans 3-0",
   "pickem.swiss.group03": "Bilans 0-3",
   "pickem.swiss.groupAdvancing": "Awans",
+  "pickem.slotsWithoutStorage": "⚠️ Ta faza ma zadeklarowane sloty, których formularz jeszcze nie obsługuje: {slots}. Nie da się ich tu wytypować — reszta zapisuje się normalnie.",
+  "pickem.slotPick": {
+    one: "Wybierz dokładnie {count} drużynę.",
+    few: "Wybierz dokładnie {count} drużyny.",
+    many: "Wybierz dokładnie {count} drużyn.",
+  },
   "pickem.swiss.desc30": {
     one: "Wybierz dokładnie {count} drużynę z bilansem 3-0.",
     few: "Wybierz dokładnie {count} drużyny z bilansem 3-0.",

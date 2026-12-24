@@ -18,6 +18,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { slotyFazy } = require("../utils/eventPickemConfig");
 
 const {
   loadEventTeamRows,
@@ -116,6 +117,11 @@ async function wywolaj(trasa, { allowed, params = {} }) {
     pool,
     checkPickemGate: async () => ({ allowed, message: null }),
     getPhaseLimits: async () => ({}),
+    // Sloty tej fazy - trasa Swissa oddaje je formularzowi tak samo jak
+    // limity. Stub ma zwracac PRAWDZIWE sloty domyslne, bo pusta lista
+    // kazalaby stronie skladac awaryjne i test przestalby sprawdzac trase.
+    getPhaseSlots: async (_pool, _guildId, _eventId, phase) =>
+      slotyFazy(phase),
     toWebMessage: (message, domyslny) => message ?? domyslny,
     isGuildMember: () => true,
     parseCsvPick: (v) => String(v || "").split(",").filter(Boolean),
@@ -231,6 +237,11 @@ test("identyfikatory druzyn sa unikalne, gdy dochodza nazwy z zapisanego typu", 
     pool,
     checkPickemGate: async () => ({ allowed: false, message: null }),
     getPhaseLimits: async () => ({}),
+    // Sloty tej fazy - trasa Swissa oddaje je formularzowi tak samo jak
+    // limity. Stub ma zwracac PRAWDZIWE sloty domyslne, bo pusta lista
+    // kazalaby stronie skladac awaryjne i test przestalby sprawdzac trase.
+    getPhaseSlots: async (_pool, _guildId, _eventId, phase) =>
+      slotyFazy(phase),
     toWebMessage: (m, d) => m ?? d,
     isGuildMember: () => true,
     parseCsvPick: (v) => String(v || "").split(",").filter(Boolean),

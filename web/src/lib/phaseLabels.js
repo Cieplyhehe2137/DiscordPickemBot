@@ -205,3 +205,39 @@ export function describeSources(zrodla, grupy, t) {
     })
     .join(", ");
 }
+
+/**
+ * KLUCZ SLOTU -> KLUCZ TLUMACZENIA, dla slotow domyslnych.
+ *
+ * Etykiety slotow domyslnych przychodza z serwera po polsku (ETYKIETY_GRUP),
+ * a strona chodzi w pieciu jezykach. Strona Double Elimination pokazuje
+ * `slot.etykieta` wprost i dlatego ma nazwy grup wylacznie po polsku - Swiss
+ * i Playoffs maja te naglowki PRZETLUMACZONE od dawna i przejscie na sloty
+ * nie moze tego cofnac.
+ */
+const SLOT_TRANSLATIONS = {
+  x3_0: "pickem.swiss.group30",
+  x0_3: "pickem.swiss.group03",
+  advancing: "pickem.swiss.groupAdvancing",
+  semifinalists: "phaseResults.semifinalists",
+  finalists: "phaseResults.finalists",
+  winner: "phaseResults.winner",
+  third: "phaseResults.thirdPlace",
+};
+
+/**
+ * Tytul slotu w jezyku uzytkownika.
+ *
+ * Slot ZADEKLAROWANY niesie etykiete napisana przez organizatora - tej sie
+ * nie tlumaczy, bo nie ma z czego: to jego wlasne slowa. Slot DOMYSLNY ma
+ * staly klucz, wiec idzie przez slownik.
+ */
+export function slotTitle(slot, t) {
+  if (!slot) return "";
+
+  if (slot.zadeklarowany) return slot.etykieta || slot.klucz;
+
+  const klucz = SLOT_TRANSLATIONS[slot.klucz];
+
+  return klucz ? t(klucz) : slot.etykieta || slot.klucz;
+}
