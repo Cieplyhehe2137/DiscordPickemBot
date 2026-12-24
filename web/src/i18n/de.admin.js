@@ -17,6 +17,7 @@ const deAdmin = {
   // --- Panel - wspolne -----------------------------------------------------
   "admin.saving": "Wird gespeichert...",
   "admin.group.thirdOptional": "Platz 3 (optional)",
+  "admin.group.optionalSuffix": "(optional)",
   "admin.recalc": "Punkte neu berechnen",
   "admin.recalcing": "Wird neu berechnet...",
 

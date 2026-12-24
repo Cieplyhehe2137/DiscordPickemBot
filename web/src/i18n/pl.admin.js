@@ -17,6 +17,7 @@ const plAdmin = {
   // --- Panel - wspolne -----------------------------------------------------
   "admin.saving": "Zapisywanie...",
   "admin.group.thirdOptional": "3. miejsce (opcjonalne)",
+  "admin.group.optionalSuffix": "(opcjonalne)",
   "admin.recalc": "Przelicz punkty",
   "admin.recalcing": "Przeliczanie...",
 

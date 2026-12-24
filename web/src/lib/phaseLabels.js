@@ -152,3 +152,24 @@ export function etykietaGrupy(kind, zKonfiguracji, t) {
 
   return zKonfiguracji || kind;
 }
+
+/**
+ * Podpis pola w formularzu OFICJALNEGO WYNIKU fazy.
+ *
+ * To samo co etykietaGrupy, plus „(opcjonalne)" dla grupy, której wynik
+ * wolno zostawić pustą. Wcześniej ten dopisek był wpisany na stałe przy
+ * jednej grupie (`third` w playoffach) osobnym kluczem tłumaczenia; teraz
+ * idzie za slotem, więc turniej, który odznaczy opcjonalną inną grupę, też
+ * go pokaże.
+ *
+ * STOI TU, A NIE W KOMPONENCIE, bo w .jsx nie da się tego przetestować,
+ * a test zestawiający podpisy z tymi sprzed zmiany jest jedynym dowodem,
+ * że dzisiejsze turnieje wyglądają tak samo.
+ */
+export function etykietaPolaWyniku(grupa, t) {
+  const nazwa = etykietaGrupy(grupa.kind, grupa.etykieta, t);
+
+  return grupa.opcjonalny
+    ? `${nazwa} ${t("admin.group.optionalSuffix")}`
+    : nazwa;
+}

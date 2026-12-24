@@ -27,23 +27,36 @@ const KIND_AUDYTU = {
   third: "third_place",
 };
 
-// ZAPAS, gdy konfiguracji nie da sie pobrac - te same klucze, co DOMYSLNE
-// w utils/eventPickemConfig.js. Brak konfiguracji nie moze zabrac
-// mozliwosci wpisania typu, tak samo jak przy wyniku fazy.
+// ZAPAS, gdy konfiguracji nie da sie pobrac. Brak konfiguracji nie moze
+// zabrac mozliwosci wpisania typu ani wyniku - to jedno zapytanie, ktore
+// moze pasc samo.
+//
+// TO JEST KOPIA `DOMYSLNE` i `OPCJONALNE` z utils/eventPickemConfig.js,
+// bo front nie moze zaimportowac modulu rozmawiajacego z baza. Kopie
+// rozjezdzaja sie po cichu, wiec ZGODNOSCI PILNUJE TEST - w tescie oba
+// pliki da sie wczytac naraz.
 const GRUPY_ZAPASOWE = {
-  stage1: ["x3_0", "x0_3", "advancing"],
-  playin: ["teams"],
-  playoffs: ["semifinalists", "finalists", "winner", "third"],
-  doubleelim: ["upperFinalA", "lowerFinalA", "upperFinalB", "lowerFinalB"],
+  stage1: { x3_0: 2, x0_3: 2, advancing: 6 },
+  playin: { teams: 8 },
+  playoffs: { semifinalists: 4, finalists: 2, winner: 1, third: 1 },
+  doubleelim: {
+    upperFinalA: 2,
+    lowerFinalA: 2,
+    upperFinalB: 2,
+    lowerFinalB: 2,
+  },
 };
+
+// Grupy, ktorych wynik wolno zostawic pustym.
+const OPCJONALNE_ZAPASOWE = { playoffs: ["third"] };
 
 // Trzy etapy Swiss mają ten sam zestaw grup.
 GRUPY_ZAPASOWE.stage2 = GRUPY_ZAPASOWE.stage1;
 GRUPY_ZAPASOWE.stage3 = GRUPY_ZAPASOWE.stage1;
 
 /** Jedna grupa formularza z klucza: co wyslac, czego szukac w audycie. */
-export function grupaZKlucza(klucz, etykieta = null) {
-  return { klucz, kind: KIND_AUDYTU[klucz] || klucz, etykieta };
+export function grupaZKlucza(klucz, etykieta = null, reszta = {}) {
+  return { klucz, kind: KIND_AUDYTU[klucz] || klucz, etykieta, ...reszta };
 }
 
 /**
@@ -67,7 +80,46 @@ export function grupyPanelu(klucz, sloty) {
 
   const zapas = GRUPY_ZAPASOWE[klucz];
 
-  return zapas ? zapas.map((k) => grupaZKlucza(k)) : null;
+  return zapas ? Object.keys(zapas).map((k) => grupaZKlucza(k)) : null;
+}
+
+/**
+ * Grupy formularza OFICJALNEGO WYNIKU fazy: ze slotow turnieju, a w zapasie
+ * z kluczy domyslnych.
+ *
+ * To samo co `grupyPanelu`, ale z limitem i opcjonalnoscia - formularz wyniku
+ * jest wybierakiem druzyn, wiec musi wiedziec, ile wolno zaznaczyc i ktora
+ * grupe wolno zostawic pusta.
+ *
+ * LIMIT IDZIE ZE SLOTU, nie z liczby wpisanej w komponent. Serwer sprawdza
+ * zapis limitami z konfiguracji (getPhaseLimits), wiec formularz przycinajacy
+ * do wlasnych liczb pozwalalby kliknac wiecej, niz zapis przyjmie - i odmowa
+ * przychodzilaby dopiero po "Zapisz", bez zapisania czegokolwiek.
+ *
+ * OPCJONALNOSC TEZ ZE SLOTU. Wczesniej "(opcjonalne)" bylo doklejone na
+ * stale do jednej grupy (`third` w playoffach) osobnym kluczem tlumaczenia.
+ * Teraz idzie za deklaracja, wiec turniej, ktory odznaczy inna grupe jako
+ * opcjonalna, tez to pokaze.
+ */
+export function grupyWyniku(klucz, sloty) {
+  if (Array.isArray(sloty) && sloty.length) {
+    return sloty.map((s) =>
+      grupaZKlucza(s.klucz, s.etykieta || null, {
+        limit: Number(s.limit),
+        opcjonalny: s.opcjonalny === true,
+      }),
+    );
+  }
+
+  const zapas = GRUPY_ZAPASOWE[klucz];
+
+  if (!zapas) return null;
+
+  const opcjonalne = OPCJONALNE_ZAPASOWE[klucz] || [];
+
+  return Object.entries(zapas).map(([k, limit]) =>
+    grupaZKlucza(k, null, { limit, opcjonalny: opcjonalne.includes(k) }),
+  );
 }
 
 /**

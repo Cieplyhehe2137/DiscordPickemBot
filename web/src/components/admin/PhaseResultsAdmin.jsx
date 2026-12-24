@@ -20,6 +20,8 @@ import {
   poOdznaczeniu,
   powodBlokady,
 } from "../../lib/phaseResultRules.js";
+import { grupyWyniku } from "../../lib/phaseSlots.js";
+import { etykietaPolaWyniku } from "../../lib/phaseLabels.js";
 
 // Wpisywanie oficjalnych wyników faz Pick'Em.
 //
@@ -31,54 +33,25 @@ import {
 //
 // Jeden komponent zamiast czterech: różnią się wyłącznie zestawem grup
 // i limitami, więc opisujemy je konfiguracją, a nie osobnym kodem.
-
+//
+// GRUPY BIORĄ SIĘ ZE SLOTÓW TURNIEJU (grupyWyniku), nie z tablicy wpisanej
+// w ten plik. Wcześniej stała tu lista grup z limitami i kluczami napisów,
+// więc turniej o własnym formacie - innej liczbie grup, innej kolejności,
+// kluczu, którego kod nie zna - nie dał się tu rozliczyć. To gorsze niż
+// brak takiego formatu w formularzu typów: bez oficjalnego wyniku NIE MA
+// CZEGO PUNKTOWAĆ, więc gracze obstawiliby fazę, która nigdy nie przyzna
+// ani punktu.
+//
+// Zostaje sama NAZWA FAZY - ta jest własnością tego panelu (podpis zakładki
+// i komunikat po zapisie), a nie konfiguracji turnieju.
 const FAZY = {
-  stage1: {
-    etykieta: "Swiss Stage 1",
-    grupy: [
-      { klucz: "x3_0", kluczNapisu: "phaseResults.teams30", limit: 2 },
-      { klucz: "x0_3", kluczNapisu: "phaseResults.teams03", limit: 2 },
-      { klucz: "advancing", kluczNapisu: "phaseResults.advancing", limit: 6 },
-    ],
-  },
-  stage2: { etykieta: "Swiss Stage 2", grupy: null },
-  stage3: { etykieta: "Swiss Stage 3", grupy: null },
-
-  playin: {
-    etykieta: "Play-In",
-    grupy: [
-      { klucz: "teams", kluczNapisu: "phaseResults.advancingTeams", limit: 8 },
-    ],
-  },
-
-  playoffs: {
-    etykieta: "Playoffs",
-    grupy: [
-      {
-        klucz: "semifinalists",
-        kluczNapisu: "phaseResults.semifinalists",
-        limit: 4,
-      },
-      { klucz: "finalists", kluczNapisu: "phaseResults.finalists", limit: 2 },
-      { klucz: "winner", kluczNapisu: "phaseResults.winner", limit: 1 },
-      { klucz: "third", kluczNapisu: "admin.group.thirdOptional", limit: 1 },
-    ],
-  },
-
-  doubleelim: {
-    etykieta: "Double Elimination",
-    grupy: [
-      { klucz: "upperFinalA", etykieta: "Upper Final A", limit: 2 },
-      { klucz: "lowerFinalA", etykieta: "Lower Final A", limit: 2 },
-      { klucz: "upperFinalB", etykieta: "Upper Final B", limit: 2 },
-      { klucz: "lowerFinalB", etykieta: "Lower Final B", limit: 2 },
-    ],
-  },
+  stage1: { etykieta: "Swiss Stage 1" },
+  stage2: { etykieta: "Swiss Stage 2" },
+  stage3: { etykieta: "Swiss Stage 3" },
+  playin: { etykieta: "Play-In" },
+  playoffs: { etykieta: "Playoffs" },
+  doubleelim: { etykieta: "Double Elimination" },
 };
-
-// Swiss 2 i 3 mają identyczny układ co Swiss 1.
-FAZY.stage2.grupy = FAZY.stage1.grupy;
-FAZY.stage3.grupy = FAZY.stage1.grupy;
 
 function jestSwiss(faza) {
   return faza === "stage1" || faza === "stage2" || faza === "stage3";
@@ -86,7 +59,7 @@ function jestSwiss(faza) {
 
 // Backend zwraca winner/third jako pojedyncze wartości, a formularz operuje
 // na tablicach - tu jest jedyne miejsce, gdzie te kształty się spotykają.
-function doFormularza(faza, dane) {
+function doFormularza(faza, dane, grupy) {
   if (!dane) return {};
 
   if (faza === "playoffs") {
@@ -100,20 +73,16 @@ function doFormularza(faza, dane) {
 
   if (faza === "playin") return { teams: dane.teams || [] };
 
-  if (faza === "doubleelim") {
-    return {
-      upperFinalA: dane.upperFinalA || [],
-      lowerFinalA: dane.lowerFinalA || [],
-      upperFinalB: dane.upperFinalB || [],
-      lowerFinalB: dane.lowerFinalB || [],
-    };
-  }
+  // Pozostałe fazy oddają gotowe listy pod kluczem grupy, więc wystarczy
+  // przepisać te, o których mówi konfiguracja - z kluczem slotu, którego
+  // kod nie zna, włącznie. Wpisane tu na stałe cztery klucze gubiły piąty:
+  // API by go oddało, a formularz otworzyłby się bez niego i zapisał wynik
+  // BEZ TEJ GRUPY, czyli skasował jej wynik.
+  const wynik = {};
 
-  return {
-    x3_0: dane.x3_0 || [],
-    x0_3: dane.x0_3 || [],
-    advancing: dane.advancing || [],
-  };
+  for (const grupa of grupy) wynik[grupa.klucz] = dane[grupa.klucz] || [];
+
+  return wynik;
 }
 
 function doZapisu(faza, wartosci) {
@@ -152,13 +121,20 @@ function PhaseResultsAdmin({ slug, teams }) {
   const [komunikat, setKomunikat] = useState("");
   const [blad, setBlad] = useState("");
 
-  // Limity z KONFIGURACJI TURNIEJU, nie wpisane w ten plik. Serwer sprawdza
-  // zapis właśnie nimi (getPhaseLimits), więc formularz przycinający do
-  // własnych liczb pozwalałby kliknąć więcej, niż zapis przyjmie - i odmowa
-  // przychodziłaby dopiero po „Zapisz", bez zapisania czegokolwiek.
-  const [limityFaz, setLimityFaz] = useState(null);
+  // SLOTY Z KONFIGURACJI TURNIEJU: kolejność grup, ich nazwy, limity
+  // i opcjonalność. Z samych limitów nie dałoby się odtworzyć ani
+  // kolejności, ani nazw - limity to mapa klucz-liczba.
+  //
+  // Limit musi iść stąd, bo serwer sprawdza nim zapis (getPhaseLimits):
+  // formularz przycinający do własnych liczb pozwalałby kliknąć więcej, niż
+  // zapis przyjmie - i odmowa przychodziłaby dopiero po „Zapisz", bez
+  // zapisania czegokolwiek.
+  const [slotyFaz, setSlotyFaz] = useState(null);
 
   const konfiguracja = FAZY[faza];
+
+  // Grupy tej fazy: ze slotów turnieju, a w zapasie z kluczy domyślnych.
+  const grupy = grupyWyniku(faza, slotyFaz?.[faza]) || [];
 
   useEffect(() => {
     let anulowane = false;
@@ -171,15 +147,15 @@ function PhaseResultsAdmin({ slug, teams }) {
 
         const mapa = {};
 
-        for (const f of dane?.fazy ?? []) mapa[f.faza] = f.limity || {};
+        for (const f of dane?.fazy ?? []) mapa[f.faza] = f.sloty || null;
 
-        setLimityFaz(mapa);
+        setSlotyFaz(mapa);
       } catch (err) {
         // Brak konfiguracji nie może zabrać możliwości wpisania wyniku -
-        // zostają wtedy liczby wpisane w FAZY jako zapas.
-        console.error("PHASE RESULTS LIMITS:", err);
+        // zostają wtedy klucze domyślne jako zapas (GRUPY_ZAPASOWE).
+        console.error("PHASE RESULTS SLOTS:", err);
 
-        if (!anulowane) setLimityFaz({});
+        if (!anulowane) setSlotyFaz({});
       }
     })();
 
@@ -187,13 +163,6 @@ function PhaseResultsAdmin({ slug, teams }) {
       anulowane = true;
     };
   }, [slug]);
-
-  /** Limit grupy: z konfiguracji turnieju, a w zapasie z FAZY. */
-  function limitGrupy(grupa) {
-    const z = limityFaz?.[faza]?.[grupa.klucz];
-
-    return Number.isFinite(Number(z)) ? Number(z) : grupa.limit;
-  }
 
   /**
    * Dlaczego drużyny nie można teraz kliknąć w tej kategorii - albo null.
@@ -212,17 +181,19 @@ function PhaseResultsAdmin({ slug, teams }) {
       grupa: klucz,
       nazwa,
       wartosci,
-      grupy: konfiguracja.grupy.map((g) => g.klucz),
+      grupy: grupy.map((g) => g.klucz),
     });
   }
 
   /** Przetłumaczona nazwa kategorii, do podpowiedzi przy blokadzie. */
   function nazwaGrupy(klucz) {
-    const grupa = konfiguracja.grupy.find((g) => g.klucz === klucz);
+    const grupa = grupy.find((g) => g.klucz === klucz);
 
-    if (!grupa) return "";
+    return grupa ? nazwaPola(grupa) : "";
+  }
 
-    return grupa.kluczNapisu ? t(grupa.kluczNapisu) : grupa.etykieta || "";
+  function nazwaPola(grupa) {
+    return etykietaPolaWyniku(grupa, t);
   }
 
   function podpowiedzBlokady(klucz, powod) {
@@ -238,13 +209,20 @@ function PhaseResultsAdmin({ slug, teams }) {
   useEffect(() => {
     let anulowane = false;
 
+    // CZEKAMY NA SLOTY, zanim wczytamy wynik. To one mówią, pod jakimi
+    // kluczami trzymać wartości: bez nich formularz ustawiłby się na
+    // kluczach domyślnych i zgubił grupę zadeklarowaną przez turniej.
+    if (slotyFaz === null) return undefined;
+
     (async () => {
       try {
         const dane = await pobierzWyniki(slug, faza);
 
         if (anulowane) return;
 
-        setWartosci(doFormularza(faza, dane));
+        setWartosci(
+          doFormularza(faza, dane, grupyWyniku(faza, slotyFaz[faza]) || []),
+        );
         setBlad("");
         setKomunikat("");
       } catch (err) {
@@ -262,7 +240,7 @@ function PhaseResultsAdmin({ slug, teams }) {
     return () => {
       anulowane = true;
     };
-  }, [slug, faza, t]);
+  }, [slug, faza, t, slotyFaz]);
 
   function przelacz(klucz, nazwa, limit) {
     setKomunikat("");
@@ -302,9 +280,7 @@ function PhaseResultsAdmin({ slug, teams }) {
       else if (faza === "playoffs") await savePlayoffsResults(slug, payload);
       else await saveDoubleElimResults(slug, payload);
 
-      setKomunikat(
-        t("admin.results.saved", { phase: konfiguracja.etykieta }),
-      );
+      setKomunikat(t("admin.results.saved", { phase: konfiguracja.etykieta }));
     } catch (err) {
       setBlad(err.message || t("admin.results.saveError"));
     } finally {
@@ -346,9 +322,9 @@ function PhaseResultsAdmin({ slug, teams }) {
       {ladowanie && <Ladowanie>{t("admin.results.loading")}</Ladowanie>}
 
       {!ladowanie &&
-        konfiguracja.grupy.map((grupa) => {
+        grupy.map((grupa) => {
           const wybrane = wartosci[grupa.klucz] || [];
-          const limit = limitGrupy(grupa);
+          const limit = grupa.limit;
           const pelna = wybrane.length >= limit;
 
           // Zapisane nazwy bez kafelka w rosterze. Liczyly sie do limitu,
@@ -363,7 +339,7 @@ function PhaseResultsAdmin({ slug, teams }) {
               key={grupa.klucz}
             >
               <h4>
-                {t(grupa.kluczNapisu)}
+                {nazwaPola(grupa)}
                 <span className={`ui-count ${pelna ? "ui-count--done" : ""}`}>
                   {wybrane.length}/{limit}
                 </span>
@@ -443,9 +419,7 @@ function PhaseResultsAdmin({ slug, teams }) {
           onClick={przelicz}
           disabled={przeliczanie}
         >
-          {przeliczanie
-            ? t("admin.recalcing")
-            : `⭐ ${t("admin.recalc")}`}
+          {przeliczanie ? t("admin.recalcing") : `⭐ ${t("admin.recalc")}`}
         </button>
       </div>
 
