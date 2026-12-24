@@ -301,6 +301,12 @@ export function registerPublicPickemSwissRoutes(
         // Limity z konfiguracji TEGO eventu - front nie ma ich już zaszytych.
         limity: await getPhaseLimits(pool, event.guild_id, event.id, stage),
 
+        // SLOTY, tak jak oddaja je pozostale fazy (readPhaseForm). Bez nich
+        // strona Swissa musiala trzymac WLASNA kopie trzech etykiet i wlasny
+        // lancuch blokad - czyli drugi zapis reguly, ktora stoi
+        // w konfiguracji turnieju.
+        sloty: await getPhaseSlots(pool, event.guild_id, event.id, stage),
+
         prediction,
 
         // `deadline` poza rozgalezieniem, bo dotyczy obu przypadkow: przed

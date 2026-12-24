@@ -12,6 +12,8 @@ import BackLink from "../components/BackLink.jsx";
 import PickCounter from "../components/PickCounter.jsx";
 import DeadlineNotice from "../components/DeadlineNotice.jsx";
 import { apiUrl } from "../lib/apiUrl.js";
+import { slotTitle } from "../lib/phaseLabels.js";
+import { PLAYIN_COLUMNS, splitByStorage } from "../lib/phaseColumns.js";
 
 function PlayinPickemPage() {
   const t = useT();
@@ -29,7 +31,18 @@ function PlayinPickemPage() {
   // je zobaczyć także wtedy, gdy przycisk stoi na dole długiej listy.
   const [saveError, setSaveError] = useState("");
   // Limit z konfiguracji eventu; fallback = domyślna wartość backendu.
-  const limitDruzyn = Number(data?.limity?.teams ?? 8);
+  // LIMIT ZE SLOTU, nie z mapy limitow: deklaracja opisuje slot `teams`
+  // razem z limitem, a `limity` sa tylko jego odbiciem. Fallback zostaje na
+  // okno wdrozenia - front jedzie z main przed restartem API.
+  const slotDruzyn = (data?.sloty || []).find(
+    (slot) => slot?.klucz === "teams",
+  );
+  const limitDruzyn = Number(slotDruzyn?.limit ?? data?.limity?.teams ?? 8);
+
+  // Slot zadeklarowany PONAD schemat nie ma w tej fazie kolumny - playin_
+  // predictions trzyma wylacznie `teams`. Mowimy o tym wprost, zamiast go
+  // pomijac w ciszy.
+  const { bezMiejsca } = splitByStorage(data?.sloty, PLAYIN_COLUMNS);
 
   const savedTeams = data?.prediction?.teams || [];
 
@@ -124,6 +137,14 @@ function PlayinPickemPage() {
       <section className="ui-card ui-stack">
         <PhaseFormat faza="playin" limity={data?.limity} sloty={data?.sloty} />
 
+        {bezMiejsca.length > 0 && (
+          <p className="ui-note ui-note--warn">
+            {t("pickem.slotsWithoutStorage", {
+              slots: bezMiejsca.map((slot) => slotTitle(slot, t)).join(", "),
+            })}
+          </p>
+        )}
+
         <PickCounter selected={selectedTeams.length} limit={limitDruzyn} />
 
         {/* Do kiedy mozna typowac. Nad komunikatem blokady, bo przy
@@ -133,8 +154,8 @@ function PlayinPickemPage() {
 
         {!data?.lock?.allowed && data?.lock?.message && (
           <p className="ui-note ui-note--warn">
-          🔒 {translateApiMessage(data.lock.code, data.lock.message)}
-        </p>
+            🔒 {translateApiMessage(data.lock.code, data.lock.message)}
+          </p>
         )}
 
         {!authLoading && !user && (

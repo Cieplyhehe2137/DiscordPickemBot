@@ -14,7 +14,12 @@ const {
 } = require("../../utils/protectionsGuards");
 const { setDraft } = require("../../utils/predictionDraftCache");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
-const { getPhaseLimits } = require("../../utils/eventPickemConfig");
+const { getPhaseSlots } = require("../../utils/eventPickemConfig");
+const {
+  phaseFormSlots,
+  slotCustomId,
+  unsupportedNote,
+} = require("../../utils/phaseFormRows");
 const { druzyny } = require("../../utils/odmiana");
 const {
   replyGuildOnly,
@@ -85,7 +90,36 @@ module.exports = async (interaction) => {
       }
 
       // Ile drużyn awansuje - z konfiguracji tego eventu, nie na sztywno.
-      const limity = await getPhaseLimits(pool, guildId, eventId, "playin");
+      // SLOT TEJ FAZY. Niesie limit i etykiete, wiec osobne pobranie
+      // limitow pytalo baze o to samo (`scalLimity` wyprowadza je ze slotow).
+      const zadeklarowane = await getPhaseSlots(
+        pool,
+        guildId,
+        eventId,
+        "playin",
+      );
+
+      const { doFormularza, bezObslugi } = phaseFormSlots(
+        zadeklarowane,
+        "playin",
+      );
+
+      const slotDruzyn = doFormularza[0];
+
+      // Deklaracja bez slotu `teams` nie da sie w tym formularzu obsluzyc:
+      // playin_predictions ma wylacznie te jedna kolumne. Lepiej powiedziec
+      // to wprost, niz pokazac liste, ktorej nie ma gdzie zapisac.
+      if (!slotDruzyn) {
+        return interaction.editReply({
+          content:
+            "❌ Ten turniej ma własny format Play-In, którego bot nie " +
+            "obsługuje. Wytypuj tę fazę na stronie.",
+          embeds: [],
+          components: [],
+        });
+      }
+
+      const limitDruzyn = Number(slotDruzyn.limit);
 
       const cacheKey = `${guildId}:${interaction.user.id}`;
 
@@ -118,11 +152,11 @@ module.exports = async (interaction) => {
       }
 
       // W bazie musi być co najmniej tyle drużyn, ile trzeba wytypować.
-      if (teamNames.length < limity.teams) {
+      if (teamNames.length < limitDruzyn) {
         return interaction.editReply({
           content:
             `❌ W bazie jest tylko **${teamNames.length} aktywnych drużyn**.\n` +
-            `Do typowania Play-In potrzeba minimum **${limity.teams}**.`,
+            `Do typowania Play-In potrzeba minimum **${limitDruzyn}**.`,
           embeds: [],
           components: [],
         });
@@ -143,10 +177,13 @@ module.exports = async (interaction) => {
         .setTitle("📌 Pick'Em – Play-In")
         .setDescription(
           [
-            `Wybierz **dokładnie ${limity.teams} ${druzyny(limity.teams)}**, ` +
+            `Wybierz **dokładnie ${limitDruzyn} ${druzyny(limitDruzyn)}**, ` +
               "które według Ciebie awansują z fazy Play-In.",
             "",
             "Po dokonaniu wyboru kliknij **Zatwierdź typy**.",
+            ...(unsupportedNote(bezObslugi)
+              ? ["", unsupportedNote(bezObslugi)]
+              : []),
           ].join("\n"),
         );
 
@@ -157,12 +194,12 @@ module.exports = async (interaction) => {
 
       const selectRow = new ActionRowBuilder().addComponents(
         new StringSelectMenuBuilder()
-          .setCustomId("playin_select")
+          .setCustomId(slotCustomId("playin", slotDruzyn.klucz))
           .setPlaceholder(
-            `Wybierz dokładnie ${limity.teams} ${druzyny(limity.teams)}`,
+            `Wybierz dokładnie ${limitDruzyn} ${druzyny(limitDruzyn)}`,
           )
-          .setMinValues(limity.teams)
-          .setMaxValues(limity.teams)
+          .setMinValues(limitDruzyn)
+          .setMaxValues(limitDruzyn)
           .addOptions(options),
       );
 

@@ -789,6 +789,12 @@ const uk = {
   "pickem.swiss.group30": "Баланс 3-0",
   "pickem.swiss.group03": "Баланс 0-3",
   "pickem.swiss.groupAdvancing": "Вихід далі",
+  "pickem.slotsWithoutStorage": "⚠️ Ця стадія має слоти, яких форма ще не підтримує: {slots}. Тут їх не можна обрати — решта зберігається як зазвичай.",
+  "pickem.slotPick": {
+    one: "Обери рівно {count} команду.",
+    few: "Обери рівно {count} команди.",
+    many: "Обери рівно {count} команд.",
+  },
   "pickem.swiss.desc30": {
     one: "Обери рівно {count} команду з балансом 3-0.",
     few: "Обери рівно {count} команди з балансом 3-0.",

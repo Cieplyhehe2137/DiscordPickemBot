@@ -756,6 +756,11 @@ const de = {
   "pickem.swiss.group30": "3-0-Bilanz",
   "pickem.swiss.group03": "0-3-Bilanz",
   "pickem.swiss.groupAdvancing": "Weiterkommen",
+  "pickem.slotsWithoutStorage": "⚠️ Diese Phase deklariert Slots, die das Formular noch nicht unterstützt: {slots}. Sie können hier nicht getippt werden — alles andere wird normal gespeichert.",
+  "pickem.slotPick": {
+    one: "Wähle genau {count} Team.",
+    other: "Wähle genau {count} Teams.",
+  },
   "pickem.swiss.desc30": {
     one: "Wähle genau {count} Team mit 3-0-Bilanz.",
     other: "Wähle genau {count} Teams mit 3-0-Bilanz.",
