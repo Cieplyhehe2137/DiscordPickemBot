@@ -60,6 +60,14 @@ export function registerPickemConfigRoutes(
             faza,
             enabled: konfiguracja.fazy[faza].enabled,
             limity: konfiguracja.fazy[faza].limity,
+
+            // SLOTY, NIE TYLKO LIMITY. Z samych limitow panel nie wyczyta ani
+            // kolejnosci grup, ani etykiety z deklaracji, ani tego, ze format
+            // ma inne grupy niz domyslne - limity sa mapa klucz-liczba, wiec
+            // nowy slot wyglada w nich jak kazdy inny. Formularz gracza
+            // dostaje je od dawna (readPhaseForm); panel nie dostawal.
+            sloty: konfiguracja.fazy[faza].sloty,
+
             zamrozona: Boolean(zamrozone[faza]),
             powodZamrozenia: zamrozone[faza] || null,
             powodZamrozeniaCode: FROZEN_CODES[zamrozone[faza]] || null,
@@ -180,6 +188,12 @@ export function registerPickemConfigRoutes(
             faza,
             enabled: konfiguracja.fazy[faza].enabled,
             limity: konfiguracja.fazy[faza].limity,
+
+            // Ten sam ksztalt, co w GET. Panel ustawia stan z odpowiedzi na
+            // zapis, wiec brak slotow TUTAJ znaczylby, ze formularz po
+            // kliknieciu "zapisz" wie o formacie mniej niz przed nim.
+            sloty: konfiguracja.fazy[faza].sloty,
+
             zamrozona: Boolean(poZapisie[faza]),
             powodZamrozenia: poZapisie[faza] || null,
             powodZamrozeniaCode: FROZEN_CODES[poZapisie[faza]] || null,
