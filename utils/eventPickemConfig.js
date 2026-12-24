@@ -449,6 +449,74 @@ function grafZrodelPoprawny(sloty) {
   return sloty.every((slot) => zejdz(slot.klucz));
 }
 
+// ============================================================
+// UPORZADKOWANY WYNIK FAZY
+// ============================================================
+//
+// Oficjalny wynik slotu to LISTA druzyn i do tej pory jej kolejnosc nie
+// znaczyla nic: formularz zapisywal kolejnosc klikania, a punktacja i tak
+// porownuje przez `includes`, wiec wynik "Spirit, G2" i "G2, Spirit" dawaly
+// identyczne punkty. Dlatego w juz zapisanych wynikach kolejnosc jest
+// PRZYPADKOWA i nic nie wolno z niej wnioskowac.
+//
+// Od teraz obowiazuje jedna zasada: PIERWSZA DRUZYNA NA LISCIE TO ZWYCIEZCA
+// tego slotu, kolejne to przegrani. Dzieki temu slot pochodny moze wziac
+// druzyne z wyniku innego slotu (`zrodla: [{ z, bierze }]`) bez wiazania
+// slotu z konkretnym meczem - `matches` nie ma struktury drabinki, a nazwy
+// druzyn sa tam wolnym tekstem porownywanym znak w znak.
+//
+// CO TO ZMIENIA W PUNKTACJI: NIC. Wszystkie cztery fazy licza punkty
+// przynaleznoscia (`includes`), nie pozycja - sprawdzone w
+// handlers/matches/calculateScores.js. Zmiana pozycji w wyniku nie moze
+// przyznac ani odebrac punktu, a klasyfikacja wszystkich turniejow jest
+// zamrozona (kazdy jest zarchiwizowany).
+//
+// ZASADA DOTYCZY WYLACZNIE SLOTOW, Z KTORYCH KTOS BIERZE. Slot, na ktory
+// nie wskazuje zadne `zrodla`, zostaje zwykla lista bez kolejnosci - wiec
+// dla kazdego dzisiejszego turnieju (zaden nie deklaruje zrodel) nie zmienia
+// sie zupelnie nic.
+
+/**
+ * Klucze slotow, ktorych wynik MUSI byc wpisany po kolei.
+ *
+ * To sa dokladnie te sloty, z ktorych jakikolwiek inny slot bierze druzyne.
+ * Liczone z deklaracji, a nie oznaczane recznie, bo recznie oznaczony slot
+ * rozjechalby sie z `zrodla` przy pierwszej zmianie formatu.
+ */
+function orderedSlotKeys(slots) {
+  const keys = new Set();
+
+  for (const slot of Array.isArray(slots) ? slots : []) {
+    for (const source of slot?.zrodla || []) keys.add(source.z);
+  }
+
+  return keys;
+}
+
+/**
+ * Druzyna, ktora slot pochodny bierze z wyniku slotu zrodlowego.
+ *
+ * ODDAJE null, GDY NIE DA SIE ODPOWIEDZIEC UCZCIWIE - i to jest tu
+ * najwazniejsze. Zgadniety zwyciezca wpisuje zla druzyne do oficjalnego
+ * wyniku nastepnej fazy, a to przelicza punkty wszystkim.
+ *
+ * - "zwyciezca": pierwsza druzyna listy. Pusty wynik to null.
+ * - "przegrany": ma sens TYLKO dla pary. Przy trzech i wiecej druzynach
+ *   "przegrany" nie wskazuje jednej z nich, wiec odpowiedzia jest null,
+ *   a nie druga pozycja.
+ */
+function resolveSource(slotResult, takes) {
+  const teams = (Array.isArray(slotResult) ? slotResult : [])
+    .map((name) => String(name ?? "").trim())
+    .filter(Boolean);
+
+  if (takes === "zwyciezca") return teams[0] ?? null;
+
+  if (takes === "przegrany") return teams.length === 2 ? teams[1] : null;
+
+  return null;
+}
+
 /**
  * Sloty jednej fazy: zadeklarowane w konfiguracji albo wyprowadzone ze stałych.
  *
@@ -887,6 +955,8 @@ module.exports = {
   getPhaseLimits,
   getPhaseSlots,
   setEventPickemConfig,
+  orderedSlotKeys,
+  resolveSource,
   slotyFazy,
   stawkaSlotu,
   sprawdzTyp,

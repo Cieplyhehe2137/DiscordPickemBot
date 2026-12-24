@@ -56,6 +56,8 @@ const ukAdmin = {
   "admin.results.pickHigherFirst": "Спершу позначте цю команду в категорії «{group}».",
   "admin.results.thirdNotWinner": "Переможець не може посісти третє місце.",
   "admin.results.groupFull": "Ця категорія заповнена. Зніміть якусь команду, щоб обрати іншу.",
+  "admin.results.orderMatters": "Порядок має значення: перша команда — переможець, решта — ті, хто програв.",
+  "admin.results.winnerMark": "переможець",
   "admin.results.outsideRoster": "Ця команда збережена в результаті, але її вже немає у складі турніру. Натисніть, щоб прибрати.",
   "admin.results.outsideRosterCount": "Імен поза складом: {count}. Вони рахуються до ліміту — натисніть ⚠, щоб прибрати.",
   "admin.results.recalcDone": "Бали перераховано, рейтинг оновлено.",

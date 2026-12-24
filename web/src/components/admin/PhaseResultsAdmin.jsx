@@ -351,6 +351,32 @@ function PhaseResultsAdmin({ slug, teams }) {
                 <p className="ui-hint">{t("admin.results.groupFull")}</p>
               )}
 
+              {/* KOLEJNOŚĆ WIDAĆ TYLKO TAM, GDZIE COŚ OD NIEJ ZALEŻY: w slocie,
+                  z którego inny slot bierze drużynę. Kafelki stoją w kolejności
+                  rosteru, więc bez tej linijki administrator nie ma jak
+                  zobaczyć, kogo kliknął pierwszego - a to od tego zależy, kto
+                  jest zwycięzcą. Dla każdego dzisiejszego turnieju ten blok się
+                  nie pokazuje, bo żaden nie deklaruje źródeł. */}
+              {grupa.ordered && (
+                <p className="ui-hint">
+                  {t("admin.results.orderMatters")}
+                  {wybrane.length > 0 && (
+                    <>
+                      {" "}
+                      <strong>
+                        {wybrane
+                          .map((nazwa, i) =>
+                            i === 0
+                              ? `1. ${nazwa} (${t("admin.results.winnerMark")})`
+                              : `${i + 1}. ${nazwa}`,
+                          )
+                          .join(" · ")}
+                      </strong>
+                    </>
+                  )}
+                </p>
+              )}
+
               <div className="ui-choice ui-choice--grid">
                 {teams.map((team) => {
                   const zaznaczona = wybrane.includes(team.name);
