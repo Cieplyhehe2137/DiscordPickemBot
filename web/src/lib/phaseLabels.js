@@ -126,3 +126,29 @@ export function groupLabel(kind, t) {
 
   return klucz ? t(klucz) : kind;
 }
+
+/**
+ * Nazwa grupy dla formularza panelu: TLUMACZENIE, a gdy go nie ma - nazwa
+ * z konfiguracji turnieju.
+ *
+ * Takie, a nie odwrotne pierwszenstwo, i to jest swiadomy kompromis.
+ * Konfiguracja ma `etykieta` wypelniona ZAWSZE: slot zadeklarowany bez
+ * wlasnej nazwy dostaje ja z ETYKIETY_GRUP, ktore jest tylko po polsku.
+ * Gdyby wygrywala konfiguracja, panel pokazalby "Druzyny 3-0" kazdemu
+ * administratorowi, takze temu, ktory oglada panel po angielsku - czyli
+ * zamiana nazwy przetlumaczonej na piec jezykow na jednojezyczna.
+ *
+ * CZEGO TO KOSZTUJE: zmiana nazwy ZNANEJ grupy w konfiguracji nie jest
+ * w panelu widoczna (formularz gracza ja pokazuje). Tak bylo i przed ta
+ * zmiana, wiec nic sie nie pogarsza - a grupa, ktorej kod nie zna, dostaje
+ * teraz nazwe z deklaracji zamiast surowego klucza.
+ */
+export function etykietaGrupy(kind, zKonfiguracji, t) {
+  const przetlumaczona = groupLabel(kind, t);
+
+  // groupLabel oddaje SUROWY KLUCZ, gdy nazwy nie zna - i tylko wtedy
+  // siegamy po konfiguracje.
+  if (przetlumaczona !== kind) return przetlumaczona;
+
+  return zKonfiguracji || kind;
+}

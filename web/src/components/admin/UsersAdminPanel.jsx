@@ -4,7 +4,11 @@ import { Link } from "react-router-dom";
 import AdminPhasePickForm from "./AdminPhasePickForm.jsx";
 import AdminPickForm from "./AdminPickForm.jsx";
 import Ladowanie from "../Ladowanie.jsx";
-import { getAdminUserAudit, searchAdminUsers } from "../../lib/api.js";
+import {
+  getAdminUserAudit,
+  getEventPickemConfig,
+  searchAdminUsers,
+} from "../../lib/api.js";
 import { groupLabel, humanPhase } from "../../lib/phaseLabels.js";
 import { useT } from "../../i18n/useLanguage.js";
 
@@ -228,7 +232,7 @@ function GrupaFazy({ grupa }) {
 }
 
 /** Jedna faza: etap Swiss, Play-In, drabinka, playoffy albo MVP. */
-function FazaGracza({ faza, slug, userId, onZapisano }) {
+function FazaGracza({ faza, slug, userId, sloty, onZapisano }) {
   const t = useT();
 
   return (
@@ -273,6 +277,7 @@ function FazaGracza({ faza, slug, userId, onZapisano }) {
         slug={slug}
         userId={userId}
         faza={faza}
+        sloty={sloty}
         onZapisano={onZapisano}
       />
     </div>
@@ -311,6 +316,11 @@ function UsersAdminPanel({ slug }) {
 
   const [tylkoTypowane, setTylkoTypowane] = useState(false);
 
+  // Sloty kazdej fazy z konfiguracji turnieju. `null` znaczy "jeszcze nie
+  // wiadomo", pusty obiekt - "nie udalo sie pobrac"; w obu formularz
+  // siega po swoj zapas, zamiast nie pokazac sie wcale.
+  const [slotyFaz, setSlotyFaz] = useState(null);
+
   // To, co wpisano, i to, czego szukamy, to dwie rozne rzeczy - bez
   // odczekania kazde nacisniecie klawisza byloby osobnym zapytaniem.
   // Ta sama wartosc co w rankingu.
@@ -346,6 +356,41 @@ function UsersAdminPanel({ slug }) {
       anulowane = true;
     };
   }, [slug, szukane, t]);
+
+  // FORMAT TURNIEJU - raz na turniej, nie raz na gracza.
+  //
+  // Formularz wpisania typu buduje z niego swoje pola: ile grup, w jakiej
+  // kolejnosci i pod jaka nazwa. Bez tego pokazywal tablice wpisana w kod
+  // i turniej o wlasnym formacie byl w nim niewidoczny.
+  //
+  // Zapytanie jest jedno dla calej listy graczy, bo format nie zalezy od
+  // tego, kogo administrator akurat oglada. Niepowodzenie NIE blokuje
+  // panelu - formularz ma wtedy swoj zapas kluczy domyslnych.
+  useEffect(() => {
+    let anulowane = false;
+
+    (async () => {
+      try {
+        const dane = await getEventPickemConfig(slug);
+
+        if (anulowane) return;
+
+        const mapa = {};
+
+        for (const f of dane?.fazy ?? []) mapa[f.faza] = f.sloty || null;
+
+        setSlotyFaz(mapa);
+      } catch (err) {
+        console.error("USERS PANEL PICKEM CONFIG:", err);
+
+        if (!anulowane) setSlotyFaz({});
+      }
+    })();
+
+    return () => {
+      anulowane = true;
+    };
+  }, [slug]);
 
   const otworz = useCallback(
     async (gracz) => {
@@ -487,6 +532,7 @@ function UsersAdminPanel({ slug }) {
                       key={faza.key}
                       slug={slug}
                       userId={wybrany.user_id}
+                      sloty={slotyFaz?.[faza.stage ?? faza.phase] ?? null}
                       onZapisano={przeladujAudyt}
                     />
                   ))}
