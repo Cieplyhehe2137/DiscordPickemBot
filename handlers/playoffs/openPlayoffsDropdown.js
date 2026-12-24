@@ -21,6 +21,8 @@ const { getPhaseSlots } = require("../../utils/eventPickemConfig");
 const {
   phaseFormSlots,
   slotCustomId,
+  slotLabel,
+  slotWording,
   unsupportedNote,
 } = require("../../utils/phaseFormRows");
 // Kolejnosc z sort_order - tak ten dropdown dzialal, zanim funkcja
@@ -261,9 +263,7 @@ module.exports = async function openPlayoffsDropdown(interaction) {
             ...doFormularza.map((slot) => {
               const n = Number(slot.limit);
 
-              return LINIE[slot.klucz]
-                ? LINIE[slot.klucz](n)
-                : `• ${slot.etykieta || slot.klucz} (${n})`;
+              return slotWording(slot, LINIE, n) ?? `${slotLabel(slot)} (${n})`;
             }),
             ...(mvpCandidates.length ? ["⭐ 1 MVP turnieju"] : []),
             ...(unsupportedNote(bezObslugi)
@@ -304,9 +304,9 @@ module.exports = async function openPlayoffsDropdown(interaction) {
       const selectRows = doFormularza.map((slot) => {
         const n = Number(slot.limit);
 
-        const placeholder = PLACEHOLDERS[slot.klucz]
-          ? PLACEHOLDERS[slot.klucz](n)
-          : `${slot.etykieta || slot.klucz} (wybierz ${n})`;
+        const placeholder =
+          slotWording(slot, PLACEHOLDERS, n) ??
+          `${slotLabel(slot)} (wybierz ${n})`;
 
         return new ActionRowBuilder().addComponents(
           new StringSelectMenuBuilder()

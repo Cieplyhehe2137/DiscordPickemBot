@@ -66,10 +66,58 @@ const SLOT_CUSTOM_IDS = {
 };
 
 /**
+ * TE SAME SLOTY, DRUGI ZESTAW IDENTYFIKATOROW - formularze WYNIKU fazy.
+ *
+ * Admin wpisuje wynik innymi listami niz te, ktorymi gracz typuje, i te listy
+ * maja wlasne `customId`. Jednej mapy tu nie da sie uzyc, bo identyfikatory
+ * nie wynikaja z siebie nawzajem: typy Play-In ida przez `playin_select`,
+ * a wynik przez `official_playin_teams`; trzecie miejsce w typach to
+ * `playoffs_third_place`, a w wyniku `results_playoffs_third_place_winner`.
+ * Zadna regula tego nie laczy, wiec wypisanie obu map jest jedyna uczciwa
+ * forma - a tego, ze kazdy z tych identyfikatorow naprawde gdzies dojezdza,
+ * pilnuje test: kazdy musi byc w maps/selectMap.js (wprost albo przez
+ * prefiks) i musi go przyjmowac wlasciwy uchwyt zapisu.
+ */
+const RESULT_SLOT_CUSTOM_IDS = {
+  doubleelim: {
+    upperFinalA: "official_doubleelim_upper_final_a",
+    lowerFinalA: "official_doubleelim_lower_final_a",
+    upperFinalB: "official_doubleelim_upper_final_b",
+    lowerFinalB: "official_doubleelim_lower_final_b",
+  },
+
+  playin: {
+    teams: "official_playin_teams",
+  },
+
+  playoffs: {
+    semifinalists: "results_playoffs_semifinalists",
+    finalists: "results_playoffs_finalists",
+    winner: "results_playoffs_winner",
+    third: "results_playoffs_third_place_winner",
+  },
+
+  // Tu takze dokladany jest etap (`official_admin_swiss_3_0:stage2:p0`),
+  // a poza etapem jeszcze numer strony opcji. Oba doklada uchwyt.
+  swiss: {
+    x3_0: "official_admin_swiss_3_0",
+    x0_3: "official_admin_swiss_0_3",
+    advancing: "official_admin_swiss_advancing",
+  },
+};
+
+/**
  * Identyfikator listy dla slotu, albo null, gdy slot nie ma swojego pola.
  */
 function slotCustomId(phase, klucz) {
   return SLOT_CUSTOM_IDS[phase]?.[klucz] ?? null;
+}
+
+/**
+ * To samo dla formularza WYNIKU fazy.
+ */
+function resultSlotCustomId(phase, klucz) {
+  return RESULT_SLOT_CUSTOM_IDS[phase]?.[klucz] ?? null;
 }
 
 /**
@@ -79,7 +127,7 @@ function slotCustomId(phase, klucz) {
  * moze ustawic sloty w innej kolejnosci niz domyslna i formularz ma za nia
  * isc.
  */
-function phaseFormSlots(sloty, phase) {
+function splitSlots(sloty, hasField) {
   const lista = Array.isArray(sloty) ? sloty : [];
 
   const doFormularza = [];
@@ -95,8 +143,9 @@ function phaseFormSlots(sloty, phase) {
     // byc. Taki slot nie trafia wiec ani do formularza, ani do ostrzezenia.
     if (Number(slot.limit) <= 0) continue;
 
-    // Slot bez identyfikatora nie ma w tej fazie kolumny.
-    if (!slotCustomId(phase, slot.klucz)) {
+    // Slot bez identyfikatora nie ma w tej fazie pola, do ktorego moglby
+    // trafic wybor.
+    if (!hasField(slot.klucz)) {
       bezObslugi.push(slot);
       continue;
     }
@@ -108,26 +157,99 @@ function phaseFormSlots(sloty, phase) {
 }
 
 /**
- * Zdanie o slotach, ktorych formularz nie uniesie - albo null.
+ * To samo dla formularza TYPOW.
  */
-function unsupportedNote(bezObslugi) {
-  if (!bezObslugi.length) return null;
+function phaseFormSlots(sloty, phase) {
+  return splitSlots(sloty, (klucz) => slotCustomId(phase, klucz));
+}
 
-  const nazwy = bezObslugi
-    .map((slot) => slot.etykieta || slot.klucz)
-    .join(", ");
+/**
+ * To samo dla formularza WYNIKU fazy.
+ */
+function resultFormSlots(sloty, phase) {
+  return splitSlots(sloty, (klucz) => resultSlotCustomId(phase, klucz));
+}
+
+/**
+ * Nazwa slotu na ekranie: etykieta, a gdy jej nie ma - goly klucz.
+ */
+function slotLabel(slot) {
+  return slot?.etykieta || slot?.klucz || "";
+}
+
+/**
+ * BRZMIENIE NAPISU DLA SLOTU, albo null, gdy kod nie ma dla niego wlasnego.
+ *
+ * Reguly sa dwie i w tej kolejnosci:
+ *
+ *  1. SLOT Z DEKLARACJI MOWI WLASNA ETYKIETA. Turniej, ktory nazwal pole
+ *     "Zwyciezca Upper Bracket", ma je tak zobaczyc takze wtedy, gdy opisal
+ *     nim slot o kluczu, dla ktorego kod ma swoje brzmienie. Inaczej bot
+ *     pokazywalby "Wybierz 2 druzyny 3-0" tam, gdzie strona pokazuje
+ *     "Komplet zwyciestw" - ta sama rzecz nazwana dwiema roznymi nazwami,
+ *     zaleznie od tego, przez co sie na nia patrzy. Strona rozstrzyga to tak
+ *     samo (slotTitle w web/src/lib/phaseLabels.js).
+ *
+ *  2. SLOT DOMYSLNY BIERZE BRZMIENIE Z KODU. Te napisy stoja na ekranie od
+ *     dawna, czesto z polska odmiana, i przejscie na sloty nie jest powodem,
+ *     zeby je komukolwiek zmieniac.
+ *
+ * Zwraca null, a nie napis zapasowy, bo zapasowa forma rozni sie miedzy
+ * formularzami ("X (wybierz 3)", "- X (3)") i sklada ja wywolujacy przez `??`.
+ */
+function slotWording(slot, wording, n) {
+  if (slot?.zadeklarowany) return null;
+
+  const wlasne = wording?.[slot?.klucz];
+
+  if (typeof wlasne === "function") return wlasne(n);
+
+  return wlasne ?? null;
+}
+
+function budujOstrzezenie(bezObslugi, gdzie) {
+  if (!bezObslugi?.length) return null;
+
+  const nazwy = bezObslugi.map(slotLabel).join(", ");
 
   return (
     `⚠️ Tego formularza nie da si\u0119 rozszerzy\u0107 o: **${nazwy}**. ` +
     "Discord przyjmuje najwy\u017cej 4 listy wyboru i jeden przycisk " +
-    "w wiadomo\u015bci. Te sloty wytypujesz na stronie."
+    `w wiadomo\u015bci. ${gdzie}`
+  );
+}
+
+/**
+ * Zdanie o slotach, ktorych formularz TYPOW nie uniesie - albo null.
+ */
+function unsupportedNote(bezObslugi) {
+  return budujOstrzezenie(bezObslugi, "Te sloty wytypujesz na stronie.");
+}
+
+/**
+ * To samo dla formularza WYNIKU fazy.
+ *
+ * Odsylka idzie w INNE miejsce, bo admin nie typuje - wynik wpisuje sie
+ * w panelu, ktory sklada pola ze slotow turnieju i dlatego uniesie kazdy
+ * z nich (web/src/components/admin/PhaseResultsAdmin.jsx).
+ */
+function resultUnsupportedNote(bezObslugi) {
+  return budujOstrzezenie(
+    bezObslugi,
+    "Te sloty wpiszesz w panelu administratora na stronie.",
   );
 }
 
 module.exports = {
   MAX_SELECT_ROWS,
   SLOT_CUSTOM_IDS,
+  RESULT_SLOT_CUSTOM_IDS,
   slotCustomId,
+  resultSlotCustomId,
   phaseFormSlots,
+  resultFormSlots,
+  slotLabel,
+  slotWording,
   unsupportedNote,
+  resultUnsupportedNote,
 };

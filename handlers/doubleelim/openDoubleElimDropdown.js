@@ -21,6 +21,7 @@ const { getPhaseSlots } = require("../../utils/eventPickemConfig");
 const {
   phaseFormSlots,
   slotCustomId,
+  slotLabel,
   unsupportedNote,
 } = require("../../utils/phaseFormRows");
 // Kolejnosc alfabetyczna - tak ten dropdown dzialal, zanim funkcja
@@ -193,8 +194,7 @@ module.exports = async (interaction) => {
           [
             "Wybierz drużyny w każdej pozycji:",
             ...doFormularza.map(
-              (slot) =>
-                `• **${slot.etykieta || slot.klucz}** (${Number(slot.limit)})`,
+              (slot) => `• **${slotLabel(slot)}** (${Number(slot.limit)})`,
             ),
             "",
             "⚠️ Drużyny **nie mogą się powtarzać** między slotami.",
@@ -215,9 +215,7 @@ module.exports = async (interaction) => {
         return new ActionRowBuilder().addComponents(
           new StringSelectMenuBuilder()
             .setCustomId(slotCustomId("doubleelim", slot.klucz))
-            .setPlaceholder(
-              `${slot.etykieta || slot.klucz} (wybierz ${n})`,
-            )
+            .setPlaceholder(`${slotLabel(slot)} (wybierz ${n})`)
             // Slot opcjonalny wolno zostawic pustym; obowiazkowy nie.
             .setMinValues(slot.opcjonalny ? 0 : n)
             .setMaxValues(n)

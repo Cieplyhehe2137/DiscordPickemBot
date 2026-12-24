@@ -10,7 +10,14 @@ const { withGuild } = require("../../utils/guildContext");
 const { logError } = require("../../utils/logger");
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
-const { getPhaseLimits } = require("../../utils/eventPickemConfig");
+const { getPhaseSlots } = require("../../utils/eventPickemConfig");
+const {
+  resultFormSlots,
+  resultSlotCustomId,
+  resultUnsupportedNote,
+  slotLabel,
+  slotWording,
+} = require("../../utils/phaseFormRows");
 const {
   replyGuildOnly,
 } = require("../../utils/interactionGuards");
@@ -54,63 +61,64 @@ module.exports = async (interaction) => {
         });
       }
 
-      const embed = new EmbedBuilder()
-        .setTitle("🏆 Ustaw wyniki Playoffs")
-        .setDescription(
-          "Możesz **dodawać drużyny partiami** – dokładnie jak w Swiss.\n" +
-            "Dropdowny zapisują stan w bazie.",
-        )
-        .setColor("#ffcc00");
-
       if (!eventId) {
         return interaction.editReply({
           content: "❌ Nie znaleziono aktywnego eventu.",
         });
       }
 
-      // Sufity kategorii bierzemy z konfiguracji eventu. Przy wynikach to
-      // maksimum, nie liczba wymagana - admin wpisuje wynik etapami.
-      const limity = await getPhaseLimits(pool, guildId, eventId, "playoffs");
+      // POLA BIERZEMY ZE SLOTOW TEGO TURNIEJU. Sufit kategorii to nadal ta
+      // sama liczba co w `limity` (limity sa pochodna slotow), ale slot
+      // niesie przy niej takze nazwe i kolejnosc z deklaracji - a wypisane
+      // w kodzie klucze nie mialy jak pokazac slotu, ktorego kod nie zna.
+      // Przy wynikach limit dziala jak maksimum, nie jak liczba wymagana:
+      // admin wpisuje wynik etapami.
+      const sloty = await getPhaseSlots(pool, guildId, eventId, "playoffs");
+
+      const { doFormularza, bezObslugi } = resultFormSlots(sloty, "playoffs");
+
+      const ostrzezenie = resultUnsupportedNote(bezObslugi);
+
+      const embed = new EmbedBuilder()
+        .setTitle("🏆 Ustaw wyniki Playoffs")
+        .setDescription(
+          "Możesz **dodawać drużyny partiami** – dokładnie jak w Swiss.\n" +
+            "Dropdowny zapisują stan w bazie." +
+            (ostrzezenie ? `\n\n${ostrzezenie}` : ""),
+        )
+        .setColor("#ffcc00");
 
       const makeOptions = () => teams.map((t) => ({ label: t, value: t }));
 
+      // PODPOWIEDZI SLOTOW DOMYSLNYCH - co do slowa te same, co przed
+      // przejsciem na sloty. Slot z limitem 0 (np. turniej bez meczu
+      // o 3. miejsce) w ogole tutaj nie dochodzi, bo odsiewa go
+      // resultFormSlots - dawny warunek na niezerowy limit trzeciego miejsca
+      // jest wiec niepotrzebny i nie ma go gdzie zapomniec przy nastepnym
+      // slocie.
+      const PLACEHOLDERS = {
+        semifinalists: (n) => `Półfinaliści (max ${n})`,
+        finalists: (n) => `Finaliści (max ${n})`,
+        winner: () => "Zwycięzca",
+        third: () => "3. miejsce (opcjonalnie)",
+      };
+
       const rows = [
-        new ActionRowBuilder().addComponents(
-          new StringSelectMenuBuilder()
-            .setCustomId("results_playoffs_semifinalists")
-            .setPlaceholder(`Półfinaliści (max ${limity.semifinalists})`)
-            .setMinValues(0)
-            .setMaxValues(limity.semifinalists)
-            .addOptions(makeOptions()),
-        ),
-        new ActionRowBuilder().addComponents(
-          new StringSelectMenuBuilder()
-            .setCustomId("results_playoffs_finalists")
-            .setPlaceholder(`Finaliści (max ${limity.finalists})`)
-            .setMinValues(0)
-            .setMaxValues(limity.finalists)
-            .addOptions(makeOptions()),
-        ),
-        new ActionRowBuilder().addComponents(
-          new StringSelectMenuBuilder()
-            .setCustomId("results_playoffs_winner")
-            .setPlaceholder("Zwycięzca")
-            .setMinValues(0)
-            .setMaxValues(limity.winner)
-            .addOptions(makeOptions()),
-        ),
-        ...(limity.third > 0
-          ? [
-            new ActionRowBuilder().addComponents(
-              new StringSelectMenuBuilder()
-                .setCustomId("results_playoffs_third_place_winner")
-                .setPlaceholder("3. miejsce (opcjonalnie)")
-                .setMinValues(0)
-                .setMaxValues(limity.third)
-                .addOptions(makeOptions()),
-            ),
-          ]
-          : []),
+        ...doFormularza.map((slot) => {
+          const n = Number(slot.limit);
+
+          return new ActionRowBuilder().addComponents(
+            new StringSelectMenuBuilder()
+              .setCustomId(resultSlotCustomId("playoffs", slot.klucz))
+              .setPlaceholder(
+                slotWording(slot, PLACEHOLDERS, n) ??
+                  `${slotLabel(slot)} (max ${n})`,
+              )
+              .setMinValues(0)
+              .setMaxValues(n)
+              .addOptions(makeOptions()),
+          );
+        }),
         new ActionRowBuilder().addComponents(
           new ButtonBuilder()
             .setCustomId("confirm_playoffs_results")
