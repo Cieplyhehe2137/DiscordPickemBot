@@ -254,3 +254,80 @@ test("KAZDA SCIEZKA ZAPISU TYPOW przekazuje sloty do walidacji", () => {
     );
   }
 });
+
+test("PUNKTACJA nie liczy slotow pochodnych", () => {
+  // Trzecia sciezka tej samej reguly: formularz go nie pokazuje, zapis go
+  // nie przyjmuje, a punktacja go nie liczy. Punktow by to nikomu nie dalo
+  // (typu w slocie pochodnym nie ma), ale robiloby dwie szkody:
+  //
+  //   1. ostrzezenie "slot bez stawki" leci w PETLI PO GRACZACH - przy 67
+  //      typujacych 67 wpisow w logu na jedno przeliczenie,
+  //   2. stawka zadeklarowana slotowi pochodnemu nigdy by sie nie wyplacila,
+  //      bo nikt nie ma jak tam trafic - i nic by o tym nie powiedzialo.
+  //
+  // calculateScores nie ma harnessu testowego (to przebieg po bazie), wiec
+  // tak jak doubleElimRates patrzymy na kod.
+  const fs = require("node:fs");
+  const path = require("node:path");
+
+  const kod = fs
+    .readFileSync(
+      path.join(__dirname, "..", "handlers", "matches", "calculateScores.js"),
+      "utf8",
+    )
+    .replace(/\r\n/g, "\n");
+
+  assert.match(
+    kod,
+    /const sloty = pickableSlots\(zadeklarowane\);/,
+    "punktacja liczy wszystkie sloty, pochodne takze",
+  );
+
+  // Petla po graczach musi chodzic po liscie JUZ ODSIANEJ.
+  assert.match(
+    kod,
+    /for \(const slot of sloty\) \{/,
+    "petla punktujaca chodzi po innej liscie niz odsiana",
+  );
+
+  assert.doesNotMatch(
+    kod,
+    /for \(const slot of zadeklarowane\)/,
+    "petla punktujaca wrocila do pelnej listy slotow",
+  );
+
+  // Stawka tez czytana z odsianej listy - inaczej slot pochodny wrocilby
+  // tylna furtka przy wycenie.
+  assert.match(
+    kod,
+    /stawkaSlotu\(sloty, slot\.klucz/,
+    "stawka czytana z pelnej listy slotow",
+  );
+});
+
+test("OSTRZEZENIE O BRAKU STAWKI nie moze dotyczyc slotu pochodnego", () => {
+  // Regula wyrazona liczbami, nie tekstem kodu: slot pochodny nie przechodzi
+  // przez odsiew, wiec nie ma jak trafic do petli, ktora to ostrzezenie
+  // wypisuje. Gdyby odsiew przestal dzialac, padnie to, a nie dopiero log
+  // na produkcji.
+  const STAWKI_Z_REGULAMINU = [
+    "upperFinalA",
+    "lowerFinalA",
+    "upperFinalB",
+    "lowerFinalB",
+  ];
+
+  const liczone = pickableSlots(DRABINKA);
+
+  const bezStawki = liczone.filter(
+    (slot) =>
+      !STAWKI_Z_REGULAMINU.includes(slot.klucz) &&
+      !Number.isFinite(slot.punkty),
+  );
+
+  assert.deepEqual(
+    bezStawki.map((s) => s.klucz),
+    [],
+    "slot bez stawki w regulaminie trafil do punktacji",
+  );
+});
