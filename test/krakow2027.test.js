@@ -472,7 +472,20 @@ test("formularz rysuje sie ZE SLOTOW, a nie z czterech pol w kodzie", () => {
     "formularz nie czyta slotow z odpowiedzi",
   );
 
-  assert.match(kod, /\{sloty\.map\(\(slot\) => \(/, "pola nie ida ze slotow");
+  // Lista nazywa sie `doTypowania`, bo sloty POCHODNE sa z niej wyciete -
+  // ich wartosc wynika z typow gracza w slotach zrodlowych. Nadal idzie ze
+  // slotow z odpowiedzi, i o to tu chodzi.
+  assert.match(
+    kod,
+    /\{doTypowania\.map\(\(slot\) => \(/,
+    "pola nie ida ze slotow",
+  );
+
+  assert.match(
+    kod,
+    /const doTypowania = useMemo\(\(\) => pickableSlots\(sloty\), \[sloty\]\);/,
+    "lista pol nie bierze sie ze slotow z odpowiedzi",
+  );
 
   assert.match(
     kod,
@@ -531,10 +544,12 @@ test("przycisk zapisu pilnuje kompletu, bo miejsca pilnowac juz nie trzeba", () 
     "wrocila blokada na slot bez kolumny, a kazdy slot ma juz miejsce",
   );
 
+  // Komplet liczony po polach, KTORE GRACZ WIDZI. Gdyby liczyl wszystkie
+  // sloty, zadeklarowanie slotu pochodnego blokowaloby przycisk na zawsze.
   assert.match(
     kod,
-    /!sloty\.every\(\(slot\) => slotGotowy\(slot, wybory\)\) \|\|/,
-    "zapis nie sprawdza, czy kazdy slot ma komplet",
+    /!doTypowania\.every\(\(slot\) => slotGotowy\(slot, wybory\)\) \|\|/,
+    "zapis nie sprawdza, czy kazde pole do wpisania ma komplet",
   );
 });
 
@@ -575,9 +590,11 @@ test("strony faz PODAJA sloty wierszowi formatu", () => {
   ]) {
     const kod = zrodlo("web", "src", "pages", strona);
 
+    // Jedna linia albo zawinieta przez prettiera - bez roznicy. Pilnujemy
+    // tego, ZE wiersz formatu dostaje sloty, nie tego, jak jest zlamany.
     assert.match(
       kod,
-      /<PhaseFormat faza="\w+" limity=\{data\?\.limity\} sloty=\{data\?\.sloty\} \/>/,
+      /<PhaseFormat\s+faza="\w+"\s+limity=\{data\?\.limity\}\s+sloty=\{data\?\.sloty\}\s*\/>/,
       `${strona} nie podaje slotow`,
     );
   }

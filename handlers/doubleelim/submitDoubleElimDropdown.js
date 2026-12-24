@@ -20,6 +20,7 @@ const { parametryZapisu } = require("../../utils/doubleElimPicks");
 
 const {
   getPhaseLimits,
+  getPhaseSlots,
   sprawdzTyp,
 } = require("../../utils/eventPickemConfig");
 
@@ -301,12 +302,27 @@ module.exports = async (interaction) => {
       "doubleelim",
     );
 
-    const wynik = sprawdzTyp("doubleelim", limity, {
-      upperFinalA: picks.upper_final_a,
-      lowerFinalA: picks.lower_final_a,
-      upperFinalB: picks.upper_final_b,
-      lowerFinalB: picks.lower_final_b,
-    });
+    // Sloty do walidacji: bez nich zadeklarowany slot POCHODNY bylby
+    // WYMAGANY, czyli faza nie dalaby sie wyslac - a `unikalnosc` i wlasne
+    // etykiety slotow byly na tej sciezce martwe.
+    const sloty = await getPhaseSlots(
+      pool,
+      guildId,
+      currentEventId,
+      "doubleelim",
+    );
+
+    const wynik = sprawdzTyp(
+      "doubleelim",
+      limity,
+      {
+        upperFinalA: picks.upper_final_a,
+        lowerFinalA: picks.lower_final_a,
+        upperFinalB: picks.upper_final_b,
+        lowerFinalB: picks.lower_final_b,
+      },
+      sloty,
+    );
 
     if (!wynik.ok) {
       return interaction.editReply({ content: `⚠️ ${wynik.blad}` });

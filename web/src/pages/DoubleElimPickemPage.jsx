@@ -13,7 +13,13 @@ import TeamPickGroup from "../components/TeamPickGroup.jsx";
 import DeadlineNotice from "../components/DeadlineNotice.jsx";
 import { apiUrl } from "../lib/apiUrl.js";
 import { KOLUMNY_DOUBLE_ELIM } from "../lib/bracket.js";
-import { blokadaSlotu, slotGotowy } from "../lib/phaseSlots.js";
+import {
+  blokadaSlotu,
+  describeDerivedSlot,
+  isDerivedSlot,
+  pickableSlots,
+  slotGotowy,
+} from "../lib/phaseSlots.js";
 
 function DoubleElimPickemPage() {
   const t = useT();
@@ -49,6 +55,19 @@ function DoubleElimPickemPage() {
     }));
   }, [data]);
 
+  // SLOTU POCHODNEGO GRACZ NIE TYPUJE.
+  //
+  // Jego wartosc wynika z typow gracza w slotach zrodlowych, wiec wlasnego
+  // typu nie niesie - wpisanie go byloby policzeniem tego samego trafienia
+  // dwa razy. Formularz, zapis i warunek gotowosci biora liste stad.
+  //
+  // Warunek gotowosci jest tu najwazniejszy: liczyl KAZDY slot, wiec przy
+  // zadeklarowanym slocie pochodnym przycisk "Zapisz typy" nie odblokowalby
+  // sie nigdy - gracz nie ma jak wypelnic pola, ktorego nie widzi.
+  const doTypowania = useMemo(() => pickableSlots(sloty), [sloty]);
+
+  const pochodne = useMemo(() => sloty.filter(isDerivedSlot), [sloty]);
+
   // Zapisany typ: najpierw po KLUCZU SLOTU, a nazwy kolumn jako zapas.
   // Zapas jest tu po to, ze strona wdraza sie przed API - przez chwile
   // odpowiedz nie ma jeszcze postaci po kluczach.
@@ -72,7 +91,7 @@ function DoubleElimPickemPage() {
     return wynik;
   }, [sloty, data]);
 
-  const isDirty = sloty.some(
+  const isDirty = pickableSlots(sloty).some(
     (slot) =>
       JSON.stringify(wybory[slot.klucz] || []) !==
       JSON.stringify(zapisane[slot.klucz] || []),
@@ -113,9 +132,7 @@ function DoubleElimPickemPage() {
         console.error("DOUBLE ELIM PICKEM ERROR:", err);
 
         if (!anulowane) {
-          setError(
-            err.message || t("pickem.doubleElim.loadError"),
-          );
+          setError(err.message || t("pickem.doubleElim.loadError"));
         }
       } finally {
         // `return` z bloku `try` nie omija `finally`, a nowszy przebieg
@@ -142,7 +159,7 @@ function DoubleElimPickemPage() {
       // ze starym API, ktore zna tylko je.
       const doZapisu = {};
 
-      for (const slot of sloty) {
+      for (const slot of doTypowania) {
         doZapisu[slot.klucz] = wybory[slot.klucz] || [];
       }
 
@@ -252,7 +269,11 @@ function DoubleElimPickemPage() {
         )}
       </div>
 
-      <PhaseFormat faza="doubleelim" limity={data?.limity} sloty={data?.sloty} />
+      <PhaseFormat
+        faza="doubleelim"
+        limity={data?.limity}
+        sloty={data?.sloty}
+      />
 
       {/* Do kiedy mozna typowac. Nad komunikatem blokady, bo przy
           otwartym typowaniu tamtego nie ma wcale - a wlasnie wtedy
@@ -261,7 +282,8 @@ function DoubleElimPickemPage() {
 
       {data?.lock && !data.lock.allowed && (
         <p className="ui-note ui-note--warn">
-          🔒 {translateApiMessage(data.lock.code, data.lock.message) ||
+          🔒{" "}
+          {translateApiMessage(data.lock.code, data.lock.message) ||
             t("pickem.lockedNow")}
         </p>
       )}
@@ -279,7 +301,23 @@ function DoubleElimPickemPage() {
         </a>
       )}
 
-      {sloty.map((slot) => (
+      {pochodne.length > 0 && (
+        <p className="ui-note">
+          {t("pickem.derivedSlots", {
+            slots: pochodne
+              .map((slot) => {
+                const opis = describeDerivedSlot(slot, sloty);
+
+                return opis.zrodla.length
+                  ? `${opis.nazwa} (${opis.zrodla.join(", ")})`
+                  : opis.nazwa;
+              })
+              .join(", "),
+          })}
+        </p>
+      )}
+
+      {doTypowania.map((slot) => (
         <TeamPickGroup
           key={slot.klucz}
           title={slot.etykieta || slot.klucz}
@@ -302,7 +340,7 @@ function DoubleElimPickemPage() {
           authLoading ||
           !user ||
           !data?.lock?.allowed ||
-          !sloty.every((slot) => slotGotowy(slot, wybory)) ||
+          !doTypowania.every((slot) => slotGotowy(slot, wybory)) ||
           !isDirty
         }
         onClick={handleSave}

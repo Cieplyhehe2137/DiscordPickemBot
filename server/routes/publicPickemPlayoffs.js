@@ -147,12 +147,27 @@ export function registerPublicPickemPlayoffsRoutes(
         "playoffs",
       );
 
-      const walidacja = sprawdzTyp("playoffs", limity, {
-        semifinalists: semifinalistsPick,
-        finalists: finalistsPick,
-        winner: winnerPick ? [winnerPick] : [],
-        third: thirdPick ? [thirdPick] : [],
-      });
+      // Sloty do walidacji. Na tej sciezce zadeklarowana `unikalnosc`, wlasna
+      // etykieta slotu i jego opcjonalnosc byly MARTWE, a zadeklarowany slot
+      // pochodny bylby WYMAGANY - czyli cala faza nie dalaby sie wyslac.
+      const sloty = await getPhaseSlots(
+        pool,
+        event.guild_id,
+        currentEventId,
+        "playoffs",
+      );
+
+      const walidacja = sprawdzTyp(
+        "playoffs",
+        limity,
+        {
+          semifinalists: semifinalistsPick,
+          finalists: finalistsPick,
+          winner: winnerPick ? [winnerPick] : [],
+          third: thirdPick ? [thirdPick] : [],
+        },
+        sloty,
+      );
 
       if (!walidacja.ok) {
         return res.status(400).json({ error: walidacja.blad });

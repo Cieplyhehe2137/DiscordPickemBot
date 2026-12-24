@@ -18,6 +18,7 @@ const { getOpenEventId } = require("../../utils/getOpenEventId");
 
 const {
   getPhaseLimits,
+  getPhaseSlots,
   sprawdzTyp,
 } = require("../../utils/eventPickemConfig");
 
@@ -229,7 +230,17 @@ module.exports = async (interaction) => {
       "playin",
     );
 
-    const wynik = sprawdzTyp("playin", limity, { teams: picked });
+    // Sloty do walidacji: bez nich zadeklarowany slot POCHODNY bylby
+    // WYMAGANY, czyli faza nie dalaby sie wyslac - a `unikalnosc` i wlasne
+    // etykiety slotow byly na tej sciezce martwe.
+    const sloty = await getPhaseSlots(
+      pool,
+      guildId,
+      currentEventId,
+      "playin",
+    );
+
+    const wynik = sprawdzTyp("playin", limity, { teams: picked }, sloty);
 
     if (!wynik.ok) {
       return interaction.editReply({ content: `❌ ${wynik.blad}` });

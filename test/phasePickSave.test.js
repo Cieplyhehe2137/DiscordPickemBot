@@ -26,6 +26,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
+const {
+  pickableSlots,
+  slotyFazy,
+} = require("../utils/eventPickemConfig");
+
 const EVENT_ID = 42;
 const GILDIA = "1221762685595553834";
 
@@ -195,7 +200,7 @@ async function trasaFazy(faza, nadpisz = {}) {
   const app = fakeApp();
   const pool = nadpisz.pool || fakePool();
 
-  const wywolania = { gate: [], openEvent: [], limity: [], typy: [] };
+  const wywolania = { gate: [], openEvent: [], limity: [], sloty: [], typy: [] };
 
   const zaleznosci = {
     pool,
@@ -220,11 +225,23 @@ async function trasaFazy(faza, nadpisz = {}) {
       return {};
     },
 
+    // Sloty fazy - trasy czytaja je, zeby nie WYMAGAC slotu pochodnego.
+    // Atrapa oddaje deklaracje domyslna, czyli to, co prawdziwy
+    // getPhaseSlots zwraca turniejowi bez wlasnej konfiguracji.
+    getPhaseSlots: async (_pool, guildId, eventId, phase) => {
+      wywolania.sloty.push({ guildId, eventId, phase });
+
+      return slotyFazy(phase);
+    },
+
     sprawdzTyp: (phase, limity, wybory) => {
       wywolania.typy.push({ phase, wybory });
 
       return { ok: true };
     },
+
+    // Prawdziwa, nie atrapa: to ona decyduje, ktore sloty sa pochodne.
+    pickableSlots,
 
     loadEventTeamNames: async () => AKTYWNE,
 
@@ -402,4 +419,116 @@ test("wszystkie cztery fazy maja wlasny kod blokady i wlasny kod nieaktualnego f
 
   assert.equal(blokady.size, FAZY.length);
   assert.equal(nieaktualne.size, FAZY.length);
+});
+
+// SLOT POCHODNY NA SCIEZCE ZAPISU TYPOW
+
+const DE = FAZY.find((f) => f.nazwa === "Double Elimination");
+
+// Drabinka: piaty slot liczony z wynikow dwoch pierwszych.
+const SLOT_POCHODNY = {
+  klucz: "semifinalA",
+  etykieta: "Polfinal A",
+  limit: 2,
+  opcjonalny: false,
+  unikalnosc: null,
+  wchodzi_do: null,
+  zrodla: [
+    { z: "upperFinalA", bierze: "zwyciezca" },
+    { z: "lowerFinalB", bierze: "przegrany" },
+  ],
+  zadeklarowany: true,
+};
+
+function zDrabinka(dodatkowe = {}) {
+  const sloty = [...slotyFazy("doubleelim"), SLOT_POCHODNY];
+
+  return {
+    getPhaseSlots: async () => sloty,
+    getPhaseLimits: async () =>
+      Object.fromEntries(sloty.map((s) => [s.klucz, s.limit])),
+    ...dodatkowe,
+  };
+}
+
+test("POCHODNY: gracz MOZE wyslac typy, mimo ze slotu pochodnego nie wypelnia", async () => {
+  // Limity biora sie ze slotow, wiec przed ta zmiana walidacja zadala
+  // kompletu takze dla slotu pochodnego: "semifinalA: wybierz dokladnie 2"
+  // dla pola, ktorego formularz nie pokazuje. Caly format nie dawal sie
+  // wyslac. Dlatego tu stoi PRAWDZIWY sprawdzTyp, nie atrapa.
+  const { sprawdzTyp } = require("../utils/eventPickemConfig");
+
+  const { res, pool } = await wyslij(DE, zDrabinka({ sprawdzTyp }));
+
+  assert.equal(res.stan.kod, 200, JSON.stringify(res.stan.body));
+  assert.equal(pool.zapisy.length, 1);
+});
+
+test("POCHODNY: typ przyslany na slot pochodny NIE jest zapisywany", async () => {
+  const { res, pool } = await wyslij(
+    DE,
+    zDrabinka(),
+    {
+      body: {
+        ...DE.body,
+        wybory: {
+          upperFinalA: ["A", "B"],
+          lowerFinalA: ["C", "D"],
+          upperFinalB: ["E", "F"],
+          lowerFinalB: ["G", "H"],
+          // Ze starej, zapamietanej strony albo wprost z curla.
+          semifinalA: ["A", "H"],
+        },
+      },
+    },
+  );
+
+  assert.equal(res.stan.kod, 200, JSON.stringify(res.stan.body));
+  assert.equal(res.stan.body.wybory.semifinalA, undefined);
+  assert.deepEqual(res.stan.body.pominiete, ["semifinalA"]);
+
+  // I nie przeciekl do bazy zadnym innym parametrem.
+  const zapis = JSON.stringify(pool.zapisy[0].args);
+
+  assert.ok(!zapis.includes("semifinalA"), "slot pochodny wszedl do zapisu");
+});
+
+test("POCHODNY: bez deklaracji pochodnych nic sie nie pomija", async () => {
+  const { res } = await wyslij(DE);
+
+  assert.deepEqual(res.stan.body.pominiete, []);
+});
+
+test("POCHODNY: klucz SPOZA deklaracji nie trafia na liste pominietych", async () => {
+  // `pominiete` ma mowic "to bylo polem i przestalo nim byc". Literowka
+  // albo pole z innej fazy nie jest ta sama historia i nie ma czego tam
+  // szukac - inaczej lista zamieni sie w smietnik i przestanie cokolwiek
+  // znaczyc.
+  const { res } = await wyslij(DE, zDrabinka(), {
+    body: {
+      ...DE.body,
+      wybory: {
+        upperFinalA: ["A", "B"],
+        lowerFinalA: ["C", "D"],
+        upperFinalB: ["E", "F"],
+        lowerFinalB: ["G", "H"],
+        literowka: ["A"],
+      },
+    },
+  });
+
+  assert.equal(res.stan.kod, 200, JSON.stringify(res.stan.body));
+  assert.deepEqual(res.stan.body.pominiete, []);
+});
+
+test("POCHODNY: sloty czytane dla WLASNEJ fazy i AKTUALNEGO eventu", async () => {
+  const { wywolania } = await wyslij(DE);
+
+  assert.equal(wywolania.sloty.length, 1);
+  assert.equal(wywolania.sloty[0].guildId, GILDIA);
+  assert.equal(
+    wywolania.sloty[0].eventId,
+    EVENT_ID,
+    "sloty musza isc z aktualnego eventu, nie ze sluga",
+  );
 });

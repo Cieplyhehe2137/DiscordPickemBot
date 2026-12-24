@@ -27,7 +27,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { sprawdzTyp } = require("../utils/eventPickemConfig");
+const { slotyFazy, sprawdzTyp } = require("../utils/eventPickemConfig");
 
 const MODUL = "../server/routes/adminUserPhasePicks.js";
 
@@ -85,6 +85,7 @@ async function postaw({
       pool,
       requireGuildAdmin: () => (req, res, next) => next(),
       guildIdFromEventSlug: () => null,
+      getPhaseSlots: async (_p, _g, _e, faza) => slotyFazy(faza),
       getPhaseLimits: async (_p, _g, _e, faza) =>
         limity ?? {
           stage1: { x3_0: 2, x0_3: 2, advancing: 6 },

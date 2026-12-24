@@ -143,6 +143,7 @@ const {
   getPhaseLimits,
   getPhaseSlots,
   isDerivedSlot,
+  pickableSlots,
   sprawdzTyp,
   // sprawdzWynik bylo wolane w czterech trasach zapisu wynikow fazy, ale nigdy
   // nie zostalo zaimportowane - kazdy taki zapis konczyl sie ReferenceError.
@@ -710,6 +711,7 @@ registerMatchOpsRoutes(app, {
   io,
   isDerivedSlot,
   isGuildMember,
+  pickableSlots,
   isMatchDeadlinePassed,
   isMatchLocked,
   isMatchStarted,
@@ -788,6 +790,7 @@ registerAdminUserPhasePickRoutes(app, {
   requireGuildAdmin,
   guildIdFromEventSlug,
   getPhaseLimits,
+  getPhaseSlots,
   sprawdzTyp,
   loadAllGuildTeamNames,
   calculateScores,

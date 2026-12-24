@@ -70,6 +70,7 @@ export function registerAdminUserPhasePickRoutes(
     requireGuildAdmin,
     guildIdFromEventSlug,
     getPhaseLimits,
+    getPhaseSlots,
     sprawdzTyp,
     loadAllGuildTeamNames,
     calculateScores,
@@ -230,7 +231,11 @@ export function registerAdminUserPhasePickRoutes(
           phase,
         );
 
-        const walidacja = sprawdzTyp(phase, limity, wybory);
+        // Sloty do walidacji: bez nich zadeklarowany slot POCHODNY bylby
+        // WYMAGANY, czyli admin nie poprawilby graczowi typow w ogole.
+        const sloty = await getPhaseSlots(pool, event.guild_id, event.id, phase);
+
+        const walidacja = sprawdzTyp(phase, limity, wybory, sloty);
 
         if (!walidacja.ok) {
           return res.status(400).json({
