@@ -57,6 +57,8 @@ const enAdmin = {
   "admin.results.groupFull": "This category is full. Unselect a team to pick a different one.",
   "admin.results.orderMatters": "Order matters: the first team is the winner, the rest are the losers.",
   "admin.results.winnerMark": "winner",
+  "admin.results.loserMark": "loser",
+  "admin.results.derivedFrom": "Derived automatically from: {sources}. This field is not filled in by hand.",
   "admin.results.outsideRoster": "This team is saved in the result but is no longer on the tournament roster. Click to remove it.",
   "admin.results.outsideRosterCount": "Names not on the roster: {count}. They count towards the limit — click ⚠ to remove one.",
   "admin.results.recalcDone": "Points recalculated, the ranking is refreshed.",

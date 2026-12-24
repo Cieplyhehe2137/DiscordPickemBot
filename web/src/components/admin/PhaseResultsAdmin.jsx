@@ -21,7 +21,7 @@ import {
   powodBlokady,
 } from "../../lib/phaseResultRules.js";
 import { grupyWyniku } from "../../lib/phaseSlots.js";
-import { etykietaPolaWyniku } from "../../lib/phaseLabels.js";
+import { describeSources, etykietaPolaWyniku } from "../../lib/phaseLabels.js";
 
 // Wpisywanie oficjalnych wyników faz Pick'Em.
 //
@@ -351,6 +351,20 @@ function PhaseResultsAdmin({ slug, teams }) {
                 <p className="ui-hint">{t("admin.results.groupFull")}</p>
               )}
 
+              {/* POLE POCHODNE: wartość liczy serwer z wyników slotów
+                  źródłowych i nadpisuje nią to, co przyjdzie w żądaniu, więc
+                  danie go tu do edycji byłoby kłamstwem - admin widziałby
+                  swoją zmianę, a po zapisie dostawał z powrotem wartość
+                  wyliczoną. Piszemy też, Z CZEGO się liczy: samo zablokowane
+                  pole nie mówi, który wynik trzeba wpisać, żeby je wypełnić. */}
+              {grupa.derived && (
+                <p className="ui-hint">
+                  {t("admin.results.derivedFrom", {
+                    sources: describeSources(grupa.zrodla, grupy, t),
+                  })}
+                </p>
+              )}
+
               {/* KOLEJNOŚĆ WIDAĆ TYLKO TAM, GDZIE COŚ OD NIEJ ZALEŻY: w slocie,
                   z którego inny slot bierze drużynę. Kafelki stoją w kolejności
                   rosteru, więc bez tej linijki administrator nie ma jak
@@ -384,7 +398,12 @@ function PhaseResultsAdmin({ slug, teams }) {
 
                   // Pełna kategoria nie blokuje ODZNACZANIA - inaczej nie
                   // dałoby się poprawić pomyłki bez czyszczenia wszystkiego.
-                  const zablokowana = Boolean(powod) || (pelna && !zaznaczona);
+                  // Pole pochodne blokuje DODAWANIE z rosteru. Kafelki
+                  // spoza rosteru (nizej) zostaja klikalne nawet tutaj: to
+                  // jedyna droga do zdjecia nazwy, ktorej nie ma juz
+                  // w rosterze, a zapis i tak policzy to pole od nowa.
+                  const zablokowana =
+                    grupa.derived || Boolean(powod) || (pelna && !zaznaczona);
 
                   return (
                     <button

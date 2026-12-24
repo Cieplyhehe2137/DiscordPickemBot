@@ -139,8 +139,10 @@ const { maxMapsFromBo } = require("../utils/mapLabels");
 const {
   getEventPickemConfig,
   setEventPickemConfig,
+  deriveSlotResults,
   getPhaseLimits,
   getPhaseSlots,
+  isDerivedSlot,
   sprawdzTyp,
   // sprawdzWynik bylo wolane w czterech trasach zapisu wynikow fazy, ale nigdy
   // nie zostalo zaimportowane - kazdy taki zapis konczyl sie ReferenceError.
@@ -699,12 +701,14 @@ registerMatchOpsRoutes(app, {
   getCurrentSwissResults,
   getLockBeforeSec,
   getOpenEventId,
+  deriveSlotResults,
   getPhaseLimits,
   getPhaseSlots,
   guildIdFromEventSlug,
   guildIdFromMatchId,
   guildRegistry,
   io,
+  isDerivedSlot,
   isGuildMember,
   isMatchDeadlinePassed,
   isMatchLocked,

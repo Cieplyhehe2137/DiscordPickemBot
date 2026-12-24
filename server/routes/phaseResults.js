@@ -21,7 +21,10 @@ export function registerPhaseResultRoutes(
     getCurrentPlayinResults,
     getCurrentPlayoffs,
     getCurrentSwissResults,
+    deriveSlotResults,
     getPhaseLimits,
+    getPhaseSlots,
+    isDerivedSlot,
     guildIdFromEventSlug,
     io,
     loadEventTeamNames,
@@ -175,10 +178,23 @@ export function registerPhaseResultRoutes(
         // nie liczba wymagana - wynik wpisuje się etapami).
         const limityWyniku = await getPhaseLimits(pool, guildId, event.id, stage);
 
-        const walidacjaWyniku = sprawdzWynik(stage, limityWyniku, { x3_0, x0_3, advancing });
+        // SLOTY, a nie same limity: bez nich sprawdzWynik bierze domyslna
+        // rozlacznosc calej fazy i ogolne nazwy grup, wiec zadeklarowana
+        // `unikalnosc` i wlasna etykieta slotu byly na tej sciezce martwe.
+        const slotyWyniku = await getPhaseSlots(pool, guildId, event.id, stage);
+
+        const walidacjaWyniku = sprawdzWynik(
+          stage,
+          limityWyniku,
+          { x3_0, x0_3, advancing },
+          slotyWyniku,
+        );
 
         if (!walidacjaWyniku.ok) {
-          return res.status(400).json({ error: walidacjaWyniku.blad });
+          return res.status(400).json({
+            error: walidacjaWyniku.blad,
+            code: walidacjaWyniku.kod,
+          });
         }
 
         const teams = await loadEventTeamNames(pool, {
@@ -323,10 +339,25 @@ export function registerPhaseResultRoutes(
         // wpisuje sie etapami - czesciowy tez musi sie zapisac).
         const limityWyniku = await getPhaseLimits(pool, guildId, event.id, "playoffs");
 
-        const walidacjaWyniku = sprawdzWynik("playoffs", limityWyniku, { semifinalists, finalists, winner: winner ? [winner] : [], third: third ? [third] : [] });
+        const slotyWyniku = await getPhaseSlots(pool, guildId, event.id, "playoffs");
+
+        const walidacjaWyniku = sprawdzWynik(
+          "playoffs",
+          limityWyniku,
+          {
+            semifinalists,
+            finalists,
+            winner: winner ? [winner] : [],
+            third: third ? [third] : [],
+          },
+          slotyWyniku,
+        );
 
         if (!walidacjaWyniku.ok) {
-          return res.status(400).json({ error: walidacjaWyniku.blad });
+          return res.status(400).json({
+            error: walidacjaWyniku.blad,
+            code: walidacjaWyniku.kod,
+          });
         }
 
         const teams = await loadEventTeamNames(pool, {
@@ -431,55 +462,6 @@ export function registerPhaseResultRoutes(
       try {
         const { guildId } = req;
 
-        const upperFinalA = Array.isArray(req.body.upperFinalA)
-          ? req.body.upperFinalA.map(String)
-          : [];
-        const lowerFinalA = Array.isArray(req.body.lowerFinalA)
-          ? req.body.lowerFinalA.map(String)
-          : [];
-        const upperFinalB = Array.isArray(req.body.upperFinalB)
-          ? req.body.upperFinalB.map(String)
-          : [];
-        const lowerFinalB = Array.isArray(req.body.lowerFinalB)
-          ? req.body.lowerFinalB.map(String)
-          : [];
-
-        for (const [label, arr] of [
-          ["Upper Final A", upperFinalA],
-          ["Lower Final A", lowerFinalA],
-          ["Upper Final B", upperFinalB],
-          ["Lower Final B", lowerFinalB],
-        ]) {
-          if (new Set(arr).size !== arr.length) {
-            return res
-              .status(400)
-              .json({ error: `${label}: drużyny nie mogą się powtarzać.` });
-          }
-        }
-
-        const all = [
-          ...upperFinalA,
-          ...lowerFinalA,
-          ...upperFinalB,
-          ...lowerFinalB,
-        ];
-
-        if (!all.length) {
-          return res.status(400).json({
-            error: "No teams selected",
-            code: "server.noTeamsSelected",
-          });
-        }
-
-        if (new Set(all).size !== all.length) {
-          return res
-            .status(400)
-            .json({
-              error: "A team cannot appear in more than one slot",
-              code: "server.teamOneSlot",
-            });
-        }
-
         // Id turnieju zostawila bramka requireGuildAdmin(guildIdFromEventSlug),
         // ktora i tak pobrala ten wiersz - patrz server/lib/eventResponses.js.
         const event = { id: req.eventId };
@@ -488,21 +470,69 @@ export function registerPhaseResultRoutes(
           return brakTurnieju(res);
         }
 
+        const sloty = await getPhaseSlots(pool, guildId, event.id, "doubleelim");
+
         // Limity wyniku z konfiguracji tego eventu (maksimum, bo wynik
         // wpisuje sie etapami - czesciowy tez musi sie zapisac).
         const limityWyniku = await getPhaseLimits(pool, guildId, event.id, "doubleelim");
 
-        const walidacjaWyniku = sprawdzWynik("doubleelim", limityWyniku, { upperFinalA, lowerFinalA, upperFinalB, lowerFinalB });
+        // WYBORY PO KLUCZU SLOTU, nie po czterech nazwach wpisanych w ten
+        // plik. Dopoki staly tu te cztery, piaty slot formatu nie mial jak
+        // dojechac do bazy: panel go pokazywal, admin wypelnial, a zapis go
+        // po cichu gubil.
+        const wybory = {};
+
+        for (const slot of sloty) {
+          wybory[slot.klucz] = Array.isArray(req.body[slot.klucz])
+            ? req.body[slot.klucz].map(String)
+            : [];
+        }
+
+        // SLOTY POCHODNE liczone z ich zrodel - i NADPISUJACE to, co przyszlo
+        // w zadaniu. Slot pochodny nie ma wlasnej wartosci, wiec przyjmowanie
+        // jej od klienta pozwalaloby wpisac zwyciezce sprzecznego z wynikiem
+        // slotu zrodlowego. Liczone przy KAZDYM zapisie, zeby poprawka
+        // w slocie zrodlowym przeszla przez cala drabinke.
+        const pelne = deriveSlotResults(sloty, wybory);
+
+        const all = sloty.flatMap((slot) => pelne[slot.klucz] || []);
+
+        if (!all.length) {
+          return res.status(400).json({
+            error: "No teams selected",
+            code: "server.noTeamsSelected",
+          });
+        }
+
+        // POWTORKI W SLOCIE I MIEDZY SLOTAMI SPRAWDZA sprawdzWynik. Staly tu
+        // wczesniej dwie wlasne kontrole, ktore robily to samo, tyle ze
+        // ZAWSZE wymagaly rozlacznosci wszystkich slotow. Drabinka z definicji
+        // powtarza druzyne: zwyciezca gornego finalu wchodzi do polfinalu,
+        // wiec stoi w dwoch slotach naraz i zaden taki wynik nie dalby sie
+        // zapisac. Teraz decyduje `unikalnosc` ze slotu - sprawdzWynik dostaje
+        // `sloty`, bez ktorych brala sie domyslna rozlacznosc calej fazy.
+        const walidacjaWyniku = sprawdzWynik(
+          "doubleelim",
+          limityWyniku,
+          pelne,
+          sloty,
+        );
 
         if (!walidacjaWyniku.ok) {
-          return res.status(400).json({ error: walidacjaWyniku.blad });
+          return res.status(400).json({
+            error: walidacjaWyniku.blad,
+            code: walidacjaWyniku.kod,
+          });
         }
 
         const teams = await loadEventTeamNames(pool, {
           eventId: event.id,
           guildId,
         });
-        const invalid = all.filter((t) => !teams.includes(t));
+
+        // Unikalne nazwy, bo drabinka powtarza druzyne w slocie pochodnym -
+        // bez tego ta sama nieznana nazwa trafialaby do komunikatu dwa razy.
+        const invalid = [...new Set(all)].filter((t) => !teams.includes(t));
 
         if (invalid.length) {
           return res.status(400).json({
@@ -525,15 +555,17 @@ export function registerPhaseResultRoutes(
         await saveDoubleElimResults(pool, {
           guildId,
           eventId: event.id,
-          wybory: { upperFinalA, lowerFinalA, upperFinalB, lowerFinalB },
+          wybory: pelne,
         });
 
+        // `wyliczone` mowi panelowi, ktorych pol NIE WOLNO dac do edycji.
+        // Bez tego admin klikalby w slot pochodny, widzial zmiane na ekranie,
+        // a po zapisie dostawal z powrotem wartosc wyliczona - bez slowa
+        // wyjasnienia.
         res.json({
           ok: true,
-          upperFinalA,
-          lowerFinalA,
-          upperFinalB,
-          lowerFinalB,
+          ...pelne,
+          wyliczone: sloty.filter(isDerivedSlot).map((slot) => slot.klucz),
         });
       } catch (err) {
         console.error(err);
@@ -598,10 +630,20 @@ export function registerPhaseResultRoutes(
         // wpisuje sie etapami - czesciowy tez musi sie zapisac).
         const limityWyniku = await getPhaseLimits(pool, guildId, event.id, "playin");
 
-        const walidacjaWyniku = sprawdzWynik("playin", limityWyniku, { teams });
+        const slotyWyniku = await getPhaseSlots(pool, guildId, event.id, "playin");
+
+        const walidacjaWyniku = sprawdzWynik(
+          "playin",
+          limityWyniku,
+          { teams },
+          slotyWyniku,
+        );
 
         if (!walidacjaWyniku.ok) {
-          return res.status(400).json({ error: walidacjaWyniku.blad });
+          return res.status(400).json({
+            error: walidacjaWyniku.blad,
+            code: walidacjaWyniku.kod,
+          });
         }
 
         const activeTeams = await loadEventTeamNames(pool, {

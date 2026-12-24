@@ -54,10 +54,20 @@ function pliki(katalog, rozszerzenia = [".js", ".mjs"]) {
 
 const WZORZEC_KODU = /["'](server\.[A-Za-z0-9_.]+)["']/g;
 
+// KODY SERWERA LEZA TAKZE W utils/. Walidacja wspolna dla serwera i bota
+// (utils/eventPickemConfig.js) sama nazywa swoj blad kodem - inaczej kazda
+// z czterech tras zapisu wyniku musialaby powtarzac u siebie kod bledu,
+// o ktorym wie walidator. Skan tylko po `server/` uznawal taki kod za martwy.
+const KATALOGI_SERWERA = ["server", "utils"];
+
 function zebrane(katalog, rozszerzenia) {
+  const katalogi = katalog === "server" ? KATALOGI_SERWERA : [katalog];
+
   const znalezione = new Map();
 
-  for (const plik of pliki(path.join(KORZEN, katalog), rozszerzenia)) {
+  for (const plik of katalogi.flatMap((k) =>
+    pliki(path.join(KORZEN, k), rozszerzenia),
+  )) {
     const rel = path.relative(KORZEN, plik).replace(/\\/g, "/");
 
     if (POMIJANE.some((p) => rel.startsWith(p))) continue;
