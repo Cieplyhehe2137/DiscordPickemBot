@@ -114,7 +114,22 @@ export function registerPublicPickemPlayinRoutes(
         "playin",
       );
 
-      const walidacja = sprawdzTyp(limity && "playin", limity, { teams: selectedTeams });
+      // Sloty do walidacji. Na tej sciezce zadeklarowana `unikalnosc`, wlasna
+      // etykieta slotu i jego opcjonalnosc byly MARTWE, a zadeklarowany slot
+      // pochodny bylby WYMAGANY - czyli cala faza nie dalaby sie wyslac.
+      const sloty = await getPhaseSlots(
+        pool,
+        event.guild_id,
+        currentEventId,
+        "playin",
+      );
+
+      const walidacja = sprawdzTyp(
+        limity && "playin",
+        limity,
+        { teams: selectedTeams },
+        sloty,
+      );
 
       if (!walidacja.ok) {
         return res.status(400).json({ error: walidacja.blad });

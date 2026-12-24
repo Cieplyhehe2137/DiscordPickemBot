@@ -743,6 +743,7 @@ const de = {
   // --- Strony typowania faz ------------------------------------------------
   "pickem.loading": "Phase wird geladen",
   "pickem.saved": "Tipps gespeichert ✅",
+  "pickem.derivedSlots": "Diese Slots werden nicht separat getippt – sie ergeben sich aus deinen Tipps in den Quell-Slots: {slots}.",
   "pickem.saveError": "Die Tipps konnten nicht gespeichert werden.",
   "pickem.saving": "Wird gespeichert...",
   "pickem.save": "Tipps speichern",

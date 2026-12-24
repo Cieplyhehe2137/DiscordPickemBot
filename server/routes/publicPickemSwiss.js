@@ -25,6 +25,7 @@ export function registerPublicPickemSwissRoutes(
     checkPickemGate,
     getOpenEventId,
     getPhaseLimits,
+    getPhaseSlots,
     isGuildMember,
     loadEventTeamNames,
     loadEventTeamRows,
@@ -81,11 +82,26 @@ export function registerPublicPickemSwissRoutes(
         stage,
       );
 
-      const walidacja = sprawdzTyp(stage, limity, {
-        x3_0: threeZero,
-        x0_3: zeroThree,
-        advancing: advancingTeams,
-      });
+      // Sloty do walidacji. Na tej sciezce zadeklarowana `unikalnosc`, wlasna
+      // etykieta slotu i jego opcjonalnosc byly MARTWE, a zadeklarowany slot
+      // pochodny bylby WYMAGANY - czyli cala faza nie dalaby sie wyslac.
+      const sloty = await getPhaseSlots(
+        pool,
+        event.guild_id,
+        currentEventId,
+        stage,
+      );
+
+      const walidacja = sprawdzTyp(
+        stage,
+        limity,
+        {
+          x3_0: threeZero,
+          x0_3: zeroThree,
+          advancing: advancingTeams,
+        },
+        sloty,
+      );
 
       if (!walidacja.ok) {
         return res.status(400).json({ error: walidacja.blad });

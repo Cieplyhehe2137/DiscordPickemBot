@@ -25,6 +25,7 @@ export function registerPublicPickemDoubleElimRoutes(
     loadEventTeamNames,
     loadEventTeamRows,
     parseCsvPick,
+    pickableSlots,
     pool,
     sprawdzTyp,
     toWebMessage,
@@ -161,7 +162,35 @@ export function registerPublicPickemDoubleElimRoutes(
         "doubleelim",
       );
 
-      const walidacja = sprawdzTyp(limity && "doubleelim", limity, typy);
+      // SLOTY POCHODNE ODPADAJA JESZCZE PRZED WALIDACJA.
+      //
+      // Typ w takim slocie wynika z typow gracza w slotach zrodlowych, wiec
+      // nie niesie wlasnej informacji - przyjecie go byloby policzeniem tego
+      // samego trafienia dwa razy. Formularz ich nie pokazuje, ale zadanie
+      // moze je niesc: ze starej, zapamietanej strony albo wprost z curla.
+      const sloty = await getPhaseSlots(
+        pool,
+        event.guild_id,
+        currentEventId,
+        "doubleelim",
+      );
+
+      const doTypowania = pickableSlots(sloty).map((slot) => slot.klucz);
+
+      const pominiete = Array.isArray(sloty)
+        ? Object.keys(typy).filter(
+            (klucz) =>
+              !doTypowania.includes(klucz) &&
+              sloty.some((slot) => slot.klucz === klucz),
+          )
+        : [];
+
+      for (const klucz of pominiete) delete typy[klucz];
+
+      // Sloty ida do walidacji, inaczej zadeklarowana `unikalnosc`, wlasna
+      // etykieta slotu i jego opcjonalnosc sa na tej sciezce MARTWE - a slot
+      // pochodny bylby WYMAGANY, czyniac cala faze niemozliwa do wyslania.
+      const walidacja = sprawdzTyp(limity && "doubleelim", limity, typy, sloty);
 
       if (!walidacja.ok) {
         return res.status(400).json({ error: walidacja.blad });
@@ -239,6 +268,11 @@ export function registerPublicPickemDoubleElimRoutes(
 
         // Po kluczu slotu - komplet tego, co zapisano.
         wybory: typy,
+
+        // Czego NIE zapisano, mimo ze przyszlo w zadaniu. Bez tego stara,
+        // zapamietana strona pokazywalaby typ w slocie pochodnym jako
+        // przyjety - a jego tam nie ma i nigdy nie bedzie.
+        pominiete,
 
         // Po nazwach kolumn - dla strony sprzed tej zmiany.
         prediction: {

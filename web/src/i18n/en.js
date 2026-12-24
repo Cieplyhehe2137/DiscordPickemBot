@@ -741,6 +741,7 @@ const en = {
   // --- Strony typowania faz ------------------------------------------------
   "pickem.loading": "Loading the stage",
   "pickem.saved": "Predictions saved ✅",
+  "pickem.derivedSlots": "These slots are not picked separately – they follow from your picks in the source slots: {slots}.",
   "pickem.saveError": "Could not save the predictions.",
   "pickem.saving": "Saving...",
   "pickem.save": "Save predictions",

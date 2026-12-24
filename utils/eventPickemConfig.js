@@ -587,6 +587,18 @@ function deriveSlotResults(slots, result) {
 }
 
 /** Czy ten slot ma wartosc wyliczana, a nie wpisywana recznie. */
+/**
+ * Sloty, ktore gracz WPISUJE sam - bez pochodnych.
+ *
+ * Jedno miejsce dla formularza, walidacji i zapisu: inaczej kazde z nich
+ * odsiewaloby po swojemu i wystarczyloby, ze jedno przeoczy.
+ */
+function pickableSlots(sloty) {
+  return (Array.isArray(sloty) ? sloty : []).filter(
+    (slot) => slot && !isDerivedSlot(slot),
+  );
+}
+
 function isDerivedSlot(slot) {
   return Boolean(slot?.zrodla?.length);
 }
@@ -952,11 +964,30 @@ function grupyDoSprawdzenia(phase, limity) {
  * @returns {{ok:true}|{ok:false, blad:string}}
  */
 function sprawdzTyp(phase, limity, wybory, sloty) {
-  const grupy = grupyDoSprawdzenia(phase, limity);
+  const wszystkie = grupyDoSprawdzenia(phase, limity);
 
-  if (!grupy.length) {
+  if (!wszystkie.length) {
     return { ok: false, blad: "Nieznana faza typowania." };
   }
+
+  // SLOTU POCHODNEGO SIE NIE TYPUJE, wiec nie wolno go tu WYMAGAC.
+  //
+  // Limity biora sie ze slotow (scalLimity), a wiec obejmuja takze sloty
+  // pochodne. Bez tego odsiewu zadeklarowanie slotu pochodnego czynilo
+  // cala faze NIEMOZLIWA DO WYSLANIA: walidacja zadala "wybierz dokladnie
+  // 2" dla pola, ktorego nie ma w formularzu i ktorego z definicji nie
+  // wypelnia gracz.
+  //
+  // Typ w slocie pochodnym nie niesie zadnej wlasnej informacji - wynika
+  // z typow gracza w slotach zrodlowych. Przyjecie go byloby policzeniem
+  // tego samego trafienia dwa razy.
+  const pochodne = new Set(
+    (Array.isArray(sloty) ? sloty : [])
+      .filter(isDerivedSlot)
+      .map((slot) => slot.klucz),
+  );
+
+  const grupy = wszystkie.filter((grupa) => !pochodne.has(grupa));
 
   for (const grupa of grupy) {
     const lista = Array.isArray(wybory?.[grupa]) ? wybory[grupa] : [];
@@ -1037,6 +1068,7 @@ module.exports = {
   setEventPickemConfig,
   deriveSlotResults,
   isDerivedSlot,
+  pickableSlots,
   orderedSlotKeys,
   resolveSource,
   slotyFazy,

@@ -808,6 +808,7 @@ const pl = {
   // --- Strony typowania faz ------------------------------------------------
   "pickem.loading": "Ładowanie fazy",
   "pickem.saved": "Typy zapisane ✅",
+  "pickem.derivedSlots": "Tych slotów nie typuje się osobno – wynikają z Twoich typów w slotach źródłowych: {slots}.",
   "pickem.saveError": "Nie udało się zapisać typów.",
   "pickem.saving": "Zapisywanie...",
   "pickem.save": "Zapisz typy",

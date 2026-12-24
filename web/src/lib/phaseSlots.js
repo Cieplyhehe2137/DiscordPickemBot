@@ -114,7 +114,7 @@ export function grupyWyniku(klucz, sloty) {
         // daje go do edycji. Zrodla ida dalej, zeby dalo sie napisac,
         // Z CZEGO pole sie liczy - bez tego jest to tylko zablokowane pole
         // bez wyjasnienia.
-        derived: Boolean(s.zrodla?.length),
+        derived: isDerivedSlot(s),
         zrodla: Array.isArray(s.zrodla) ? s.zrodla : [],
       }),
     );
@@ -217,4 +217,48 @@ export function slotGotowy(slot, wybory) {
   if (slot?.opcjonalny && ile === 0) return true;
 
   return ile === Number(slot?.limit);
+}
+
+/**
+ * Slot POCHODNY: jego wartosc wynika z wynikow slotow zrodlowych.
+ *
+ * Ten sam warunek co w utils/eventPickemConfig.js po stronie serwera.
+ * Dwa pliki, bo jeden jest CommonJS dla bota i API, a drugi modulem dla
+ * strony - ale regula jest jedna i pilnuje tego test.
+ */
+export function isDerivedSlot(slot) {
+  return Boolean(slot?.zrodla?.length);
+}
+
+/**
+ * Sloty, ktore gracz WPISUJE sam - bez pochodnych.
+ *
+ * Formularz typowania, zapis i warunek gotowosci biora liste STAD, a nie
+ * kazde po swojemu. Inaczej wystarczyloby, ze jedno z nich przeoczy slot
+ * pochodny: gdy liczy go warunek gotowosci, przycisk "Zapisz typy" nigdy
+ * sie nie odblokuje, bo gracz nie ma jak wypelnic pola, ktorego nie widzi.
+ */
+export function pickableSlots(sloty) {
+  return (Array.isArray(sloty) ? sloty : []).filter(
+    (slot) => slot && !isDerivedSlot(slot),
+  );
+}
+
+/**
+ * Nazwa slotu pochodnego i nazwy jego zrodel - do napisania graczowi,
+ * SKAD bierze sie pole, ktorego nie ma w formularzu.
+ */
+export function describeDerivedSlot(slot, sloty) {
+  const nazwa = (podany) => podany?.etykieta || podany?.klucz || "";
+
+  return {
+    nazwa: nazwa(slot),
+    zrodla: (slot?.zrodla || []).map((zrodlo) => {
+      const znaleziony = (Array.isArray(sloty) ? sloty : []).find(
+        (s) => s.klucz === zrodlo.z,
+      );
+
+      return znaleziony ? nazwa(znaleziony) : zrodlo.z;
+    }),
+  };
 }
