@@ -17,7 +17,12 @@ const {
 const { getDraft, setDraft } = require("../../utils/predictionDraftCache");
 
 const { getOpenEventId } = require("../../utils/getOpenEventId");
-const { getPhaseLimits } = require("../../utils/eventPickemConfig");
+const { getPhaseSlots } = require("../../utils/eventPickemConfig");
+const {
+  phaseFormSlots,
+  slotCustomId,
+  unsupportedNote,
+} = require("../../utils/phaseFormRows");
 // Kolejnosc z sort_order - tak ten dropdown dzialal, zanim funkcja
 // przestala byc wlasna kopia. Double Elim uzywa wariantu alfabetycznego.
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
@@ -213,27 +218,58 @@ module.exports = async function openPlayoffsDropdown(interaction) {
 
       // EMBED
 
-      // Liczby z konfiguracji tego eventu, nie wpisane na sztywno.
-      const limity = await getPhaseLimits(pool, guildId, eventId, "playoffs");
+      // SLOTY TEJ FAZY, z konfiguracji tego eventu. Niosa limit, etykiete
+      // i KOLEJNOSC, wiec osobne pobranie limitow pytalo baze o to samo.
+      const zadeklarowane = await getPhaseSlots(
+        pool,
+        guildId,
+        eventId,
+        "playoffs",
+      );
+
+      const { doFormularza, bezObslugi } = phaseFormSlots(
+        zadeklarowane,
+        "playoffs",
+      );
+
+      // WIERSZE OPISU - co do slowa te same, co przed przejsciem na sloty.
+      // Slot z limitem 0 w ogole tutaj nie dochodzi, bo odsiewa go
+      // phaseFormSlots, wiec dawny warunek "tylko gdy wiecej niz zero" jest
+      // juz niepotrzebny - i nie ma go gdzie zapomniec przy nastepnym slocie.
+      const LINIE = {
+        semifinalists: (n) =>
+          `🏅 ${n} ` +
+          odmien(n, "półfinalistę", "półfinalistów", "półfinalistów"),
+
+        finalists: (n) =>
+          `🥈 ${n} ` + odmien(n, "finalistę", "finalistów", "finalistów"),
+
+        winner: (n) =>
+          `🥇 ${n} ` + odmien(n, "zwycięzcę", "zwycięzców", "zwycięzców"),
+
+        third: (n) =>
+          `🥉 (opcjonalnie) ${n} ${druzyny(n)} na 3. miejscu`,
+      };
 
       const embed = new EmbedBuilder()
         .setColor("#f1c40f")
         .setTitle("📌 Pick'Em – Playoffs")
         .setDescription(
-          "Wybierz drużyny dla fazy play-off:\n\n" +
-            `🏅 ${limity.semifinalists} ` +
-            odmien(limity.semifinalists, "półfinalistę", "półfinalistów", "półfinalistów") +
-            "\n" +
-            `🥈 ${limity.finalists} ` +
-            odmien(limity.finalists, "finalistę", "finalistów", "finalistów") +
-            "\n" +
-            `🥇 ${limity.winner} ` +
-            odmien(limity.winner, "zwycięzcę", "zwycięzców", "zwycięzców") +
-            "\n" +
-            (limity.third > 0
-              ? `🥉 (opcjonalnie) ${limity.third} ${druzyny(limity.third)} na 3. miejscu\n`
-              : "") +
-            (mvpCandidates.length ? "⭐ 1 MVP turnieju\n" : ""),
+          [
+            "Wybierz drużyny dla fazy play-off:",
+            "",
+            ...doFormularza.map((slot) => {
+              const n = Number(slot.limit);
+
+              return LINIE[slot.klucz]
+                ? LINIE[slot.klucz](n)
+                : `• ${slot.etykieta || slot.klucz} (${n})`;
+            }),
+            ...(mvpCandidates.length ? ["⭐ 1 MVP turnieju"] : []),
+            ...(unsupportedNote(bezObslugi)
+              ? ["", unsupportedNote(bezObslugi)]
+              : []),
+          ].join("\n") + "\n",
         );
 
       const makeOptions = () =>
@@ -242,81 +278,51 @@ module.exports = async function openPlayoffsDropdown(interaction) {
           value: team,
         }));
 
-      // SEMIFINALISTS
+      // PODPOWIEDZI SLOTOW DOMYSLNYCH - co do slowa te same, co przed
+      // przejsciem na sloty, z polska odmiana wlacznie. Slot ZADEKLAROWANY
+      // nie ma tu wlasnego zdania, wiec dostaje ogolne, z wlasnej etykiety.
+      const PLACEHOLDERS = {
+        semifinalists: (n) =>
+          `Wybierz ${n} ` +
+          odmien(n, "półfinalistę", "półfinalistów", "półfinalistów"),
 
-      const row1 = new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder()
-          .setCustomId("playoffs_semifinalists")
-          .setPlaceholder(
-            `Wybierz ${limity.semifinalists} ` +
-              odmien(
-                limity.semifinalists,
-                "półfinalistę",
-                "półfinalistów",
-                "półfinalistów",
-              ),
-          )
-          .setMinValues(limity.semifinalists)
-          .setMaxValues(limity.semifinalists)
-          .addOptions(makeOptions()),
-      );
+        finalists: (n) =>
+          `Wybierz ${n} ` + odmien(n, "finalistę", "finalistów", "finalistów"),
 
-      // FINALISTS
+        winner: (n) => (n === 1 ? "Wybierz zwycięzcę" : `Wybierz ${n} zwycięzców`),
 
-      const row2 = new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder()
-          .setCustomId("playoffs_finalists")
-          .setPlaceholder(
-            `Wybierz ${limity.finalists} ` +
-              odmien(
-                limity.finalists,
-                "finalistę",
-                "finalistów",
-                "finalistów",
-              ),
-          )
-          .setMinValues(limity.finalists)
-          .setMaxValues(limity.finalists)
-          .addOptions(makeOptions()),
-      );
+        third: () => "(Opcjonalnie) Wybierz 3. miejsce",
+      };
 
-      // WINNER
+      // JEDEN WIERSZ NA SLOT, w kolejnosci z deklaracji.
+      //
+      // LEJEK ZOSTAJE PO STRONIE WALIDACJI, nie formularza: Discord i tak nie
+      // umie zawezic jednej listy do tego, co wybrano na innej, wiec bot od
+      // zawsze pokazuje we wszystkich czterech pelny roster, a zgodnosc
+      // sprawdza dopiero `sprawdzTyp` przy zatwierdzeniu. Przejscie na sloty
+      // tego nie zmienia.
+      const selectRows = doFormularza.map((slot) => {
+        const n = Number(slot.limit);
 
-      const row3 = new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder()
-          .setCustomId("playoffs_winner")
-          .setPlaceholder(
-            limity.winner === 1
-              ? "Wybierz zwycięzcę"
-              : `Wybierz ${limity.winner} zwycięzców`,
-          )
-          .setMinValues(limity.winner)
-          .setMaxValues(limity.winner)
-          .addOptions(makeOptions()),
-      );
+        const placeholder = PLACEHOLDERS[slot.klucz]
+          ? PLACEHOLDERS[slot.klucz](n)
+          : `${slot.etykieta || slot.klucz} (wybierz ${n})`;
 
-      // THIRD PLACE
-
-      // Turniej może nie mieć meczu o 3. miejsce - wtedy limit wynosi 0
-      // i wiersz w ogóle się nie pojawia. Discord nie przyjmuje selecta
-      // z maxValues = 0, więc nie da się go tylko wyłączyć.
-      const row4 =
-        limity.third > 0
-          ? new ActionRowBuilder().addComponents(
-            new StringSelectMenuBuilder()
-              .setCustomId("playoffs_third_place")
-              .setPlaceholder("(Opcjonalnie) Wybierz 3. miejsce")
-              .setMinValues(0)
-              .setMaxValues(limity.third)
-              .addOptions(makeOptions()),
-          )
-          : null;
+        return new ActionRowBuilder().addComponents(
+          new StringSelectMenuBuilder()
+            .setCustomId(slotCustomId("playoffs", slot.klucz))
+            .setPlaceholder(placeholder)
+            .setMinValues(slot.opcjonalny ? 0 : n)
+            .setMaxValues(n)
+            .addOptions(makeOptions()),
+        );
+      });
 
       // MAIN RESPONSE
 
       await interaction.editReply({
         embeds: [embed],
-        components: [row1, row2, row3, row4].filter(Boolean),
+        components: selectRows,
       });
 
       // MVP RESPONSE

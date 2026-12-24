@@ -17,7 +17,12 @@ const {
 const { getDraft, setDraft } = require("../../utils/predictionDraftCache");
 
 const { getOpenEventId } = require("../../utils/getOpenEventId");
-const { getPhaseLimits } = require("../../utils/eventPickemConfig");
+const { getPhaseSlots } = require("../../utils/eventPickemConfig");
+const {
+  phaseFormSlots,
+  slotCustomId,
+  unsupportedNote,
+} = require("../../utils/phaseFormRows");
 // Kolejnosc alfabetyczna - tak ten dropdown dzialal, zanim funkcja
 // przestala byc wlasna kopia. Playoffs uzywa wariantu po sort_order.
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
@@ -166,10 +171,18 @@ module.exports = async (interaction) => {
       // EMBED
 
       // Liczby drużyn z konfiguracji tego eventu, nie wpisane na sztywno.
-      const limity = await getPhaseLimits(
+      // SLOTY TEJ FAZY. To JEDYNA faza z kolumna `picks` (migracja 0018),
+      // wiec tutaj kazdy zadeklarowany slot ma gdzie wyladowac - granica
+      // zostaje tylko ta platformowa: cztery listy plus przycisk.
+      const zadeklarowane = await getPhaseSlots(
         pool,
         guildId,
         eventId,
+        "doubleelim",
+      );
+
+      const { doFormularza, bezObslugi } = phaseFormSlots(
+        zadeklarowane,
         "doubleelim",
       );
 
@@ -179,63 +192,40 @@ module.exports = async (interaction) => {
         .setDescription(
           [
             "Wybierz drużyny w każdej pozycji:",
-            `• **Upper Final – Grupa A** (${limity.upperFinalA})`,
-            `• **Lower Final – Grupa A** (${limity.lowerFinalA})`,
-            `• **Upper Final – Grupa B** (${limity.upperFinalB})`,
-            `• **Lower Final – Grupa B** (${limity.lowerFinalB})`,
+            ...doFormularza.map(
+              (slot) =>
+                `• **${slot.etykieta || slot.klucz}** (${Number(slot.limit)})`,
+            ),
             "",
             "⚠️ Drużyny **nie mogą się powtarzać** między slotami.",
             "Po wyborze kliknij **Zatwierdź typy**.",
+            ...(unsupportedNote(bezObslugi)
+              ? ["", unsupportedNote(bezObslugi)]
+              : []),
           ].join("\n"),
         );
 
-      // UPPER FINAL A
+      // JEDEN WIERSZ NA SLOT, w kolejnosci z deklaracji. Wczesniej stały tu
+      // cztery wypisane bloki pod stale klucze `upperFinalA`...`lowerFinalB`,
+      // wiec format, ktory nazywa sloty inaczej, dostawal formularz z cudzymi
+      // nazwami i cudzymi limitami.
+      const selectRows = doFormularza.map((slot) => {
+        const n = Number(slot.limit);
 
-      const row1 = new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder()
-          .setCustomId("doubleelim_upper_final_a")
-          .setPlaceholder(`Upper Final – Grupa A (wybierz ${limity.upperFinalA})`)
-          .setMinValues(limity.upperFinalA)
-          .setMaxValues(limity.upperFinalA)
-          .addOptions(options),
-      );
+        return new ActionRowBuilder().addComponents(
+          new StringSelectMenuBuilder()
+            .setCustomId(slotCustomId("doubleelim", slot.klucz))
+            .setPlaceholder(
+              `${slot.etykieta || slot.klucz} (wybierz ${n})`,
+            )
+            // Slot opcjonalny wolno zostawic pustym; obowiazkowy nie.
+            .setMinValues(slot.opcjonalny ? 0 : n)
+            .setMaxValues(n)
+            .addOptions(options),
+        );
+      });
 
-      // LOWER FINAL A
-
-      const row2 = new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder()
-          .setCustomId("doubleelim_lower_final_a")
-          .setPlaceholder(`Lower Final – Grupa A (wybierz ${limity.lowerFinalA})`)
-          .setMinValues(limity.lowerFinalA)
-          .setMaxValues(limity.lowerFinalA)
-          .addOptions(options),
-      );
-
-      // UPPER FINAL B
-
-      const row3 = new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder()
-          .setCustomId("doubleelim_upper_final_b")
-          .setPlaceholder(`Upper Final – Grupa B (wybierz ${limity.upperFinalB})`)
-          .setMinValues(limity.upperFinalB)
-          .setMaxValues(limity.upperFinalB)
-          .addOptions(options),
-      );
-
-      // LOWER FINAL B
-
-      const row4 = new ActionRowBuilder().addComponents(
-        new StringSelectMenuBuilder()
-          .setCustomId("doubleelim_lower_final_b")
-          .setPlaceholder(`Lower Final – Grupa B (wybierz ${limity.lowerFinalB})`)
-          .setMinValues(limity.lowerFinalB)
-          .setMaxValues(limity.lowerFinalB)
-          .addOptions(options),
-      );
-
-      // CONFIRM
-
-      const row5 = new ActionRowBuilder().addComponents(
+      const confirmRow = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
           .setCustomId("confirm_doubleelim")
           .setLabel("✅ Zatwierdź typy")
@@ -246,7 +236,7 @@ module.exports = async (interaction) => {
 
       return interaction.editReply({
         embeds: [embed],
-        components: [row1, row2, row3, row4, row5],
+        components: [...selectRows, confirmRow],
       });
     });
   } catch (err) {

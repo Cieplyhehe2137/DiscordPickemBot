@@ -17,7 +17,12 @@ const {
 const { getDraft, setDraft } = require("../../utils/predictionDraftCache");
 
 const { getOpenEventId } = require("../../utils/getOpenEventId");
-const { getPhaseLimits } = require("../../utils/eventPickemConfig");
+const { getPhaseSlots } = require("../../utils/eventPickemConfig");
+const {
+  phaseFormSlots,
+  slotCustomId,
+  unsupportedNote,
+} = require("../../utils/phaseFormRows");
 const { druzyny } = require("../../utils/odmiana");
 const {
   replyGuildOnly,
@@ -28,6 +33,24 @@ const {
 const NAMESPACE = "swiss";
 
 const VALID_STAGES = new Set(["stage1", "stage2", "stage3"]);
+
+// PODPOWIEDZI SLOTOW DOMYSLNYCH - co do slowa te same, co przed przejsciem
+// na sloty. Uzytkownicy widza te listy codziennie i przejscie na deklaracje
+// nie jest powodem, zeby im zmieniac napisy. Slot ZADEKLAROWANY nie ma tu
+// swojego zdania, wiec dostaje ogolne, zlozone z jego wlasnej etykiety.
+const PLACEHOLDERS = {
+  x3_0: (n) => `🔥 Wybierz ${n} ${druzyny(n)} 3-0`,
+  x0_3: (n) => `💀 Wybierz ${n} ${druzyny(n)} 0-3`,
+  advancing: (n) => `🚀 Wybierz ${n} ${druzyny(n)} 3-1 / 3-2`,
+};
+
+function placeholderSlotu(slot, n) {
+  const wlasna = PLACEHOLDERS[slot.klucz];
+
+  if (wlasna) return wlasna(n);
+
+  return `${slot.etykieta || slot.klucz} (wybierz ${n})`;
+}
 
 async function loadTeams(pool, guildId) {
   const [rows] = await pool.query(
@@ -155,10 +178,17 @@ module.exports = async (interaction) => {
 
       // TEAMS
 
-      // Ile drużyn w której kategorii - z konfiguracji tego eventu, nie
-      // z liczb wpisanych na sztywno. Event bez własnej konfiguracji dostaje
-      // wartości domyślne, czyli to samo, co było tu wcześniej.
-      const limity = await getPhaseLimits(pool, guildId, eventId, stage);
+      // SLOTY TEJ FAZY, z konfiguracji tego eventu. Niosa limit, etykiete
+      // i KOLEJNOSC, wiec osobne pobranie limitow bylo odpytywaniem bazy
+      // o to samo - `scalLimity` wyprowadza je wlasnie ze slotow. Event bez
+      // wlasnej konfiguracji dostaje sloty domyslne, czyli to samo, co bylo
+      // tu wczesniej.
+      const zadeklarowane = await getPhaseSlots(pool, guildId, eventId, stage);
+
+      const { doFormularza, bezObslugi } = phaseFormSlots(
+        zadeklarowane,
+        "swiss",
+      );
 
       const teams = await loadTeams(pool, guildId);
 
@@ -184,9 +214,18 @@ module.exports = async (interaction) => {
 
       const teamList = teams.map((team) => team.label).join("\n");
 
+      const ostrzezenie = unsupportedNote(bezObslugi);
+
       const embed = new EmbedBuilder()
         .setTitle(`📋 Typowanie – SWISS (${stage.toUpperCase()})`)
-        .setDescription("Wybierz swoje typy i kliknij **Zatwierdź typy**.")
+        .setDescription(
+          [
+            "Wybierz swoje typy i kliknij **Zatwierdź typy**.",
+            ostrzezenie,
+          ]
+            .filter(Boolean)
+            .join("\n\n"),
+        )
         .addFields({
           name: "📌 Dostępne drużyny:",
           value: teamList,
@@ -201,38 +240,19 @@ module.exports = async (interaction) => {
       // COMPONENTS
 
       const rows = [
-        new ActionRowBuilder().addComponents(
-          new StringSelectMenuBuilder()
-            .setCustomId(`swiss_3_0:${stage}`)
-            .setPlaceholder(
-              `🔥 Wybierz ${limity.x3_0} ${druzyny(limity.x3_0)} 3-0`,
-            )
-            .setMinValues(limity.x3_0)
-            .setMaxValues(limity.x3_0)
-            .addOptions(options),
-        ),
+        ...doFormularza.map((slot) => {
+          const n = Number(slot.limit);
 
-        new ActionRowBuilder().addComponents(
-          new StringSelectMenuBuilder()
-            .setCustomId(`swiss_0_3:${stage}`)
-            .setPlaceholder(
-              `💀 Wybierz ${limity.x0_3} ${druzyny(limity.x0_3)} 0-3`,
-            )
-            .setMinValues(limity.x0_3)
-            .setMaxValues(limity.x0_3)
-            .addOptions(options),
-        ),
-
-        new ActionRowBuilder().addComponents(
-          new StringSelectMenuBuilder()
-            .setCustomId(`swiss_advancing:${stage}`)
-            .setPlaceholder(
-              `🚀 Wybierz ${limity.advancing} ${druzyny(limity.advancing)} 3-1 / 3-2`,
-            )
-            .setMinValues(limity.advancing)
-            .setMaxValues(limity.advancing)
-            .addOptions(options),
-        ),
+          return new ActionRowBuilder().addComponents(
+            new StringSelectMenuBuilder()
+              .setCustomId(`${slotCustomId("swiss", slot.klucz)}:${stage}`)
+              .setPlaceholder(placeholderSlotu(slot, n))
+              // Slot opcjonalny wolno zostawic pustym; obowiazkowy nie.
+              .setMinValues(slot.opcjonalny ? 0 : n)
+              .setMaxValues(n)
+              .addOptions(options),
+          );
+        }),
 
         new ActionRowBuilder().addComponents(
           new ButtonBuilder()
