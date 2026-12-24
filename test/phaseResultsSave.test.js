@@ -25,6 +25,15 @@ const TRASY = "../server/routes/phaseResults.js";
 
 const { runInTransaction } = require("../utils/runInTransaction");
 
+// PRAWDZIWE sloty i PRAWDZIWE wyliczanie, nie atrapy: trasa czyta zadanie po
+// kluczach slotow, wiec atrapa oddajaca pusta liste slotow kazalaby jej
+// zapisac pusty wynik i test przechodzilby, nie zapisujac nic.
+const {
+  deriveSlotResults,
+  isDerivedSlot,
+  slotyFazy,
+} = require("../utils/eventPickemConfig");
+
 const GUILD = "1161660208951607397";
 
 // ATRAPA BAZY Z KLUCZEM UNIKALNYM
@@ -205,7 +214,7 @@ const DRUZYNY = [
   "FUT",
 ];
 
-async function zarejestruj(pool) {
+async function zarejestruj(pool, opcje = {}) {
   const { registerPhaseResultRoutes } = await import(TRASY);
 
   const app = fakeApp();
@@ -221,14 +230,27 @@ async function zarejestruj(pool) {
     getCurrentPlayinResults: async () => null,
     getCurrentPlayoffs: async () => null,
     getCurrentSwissResults: async () => null,
-    getPhaseLimits: async () => ({}),
+    // Limity LICZONE ZE SLOTOW, tak jak robi to scalLimity w prawdziwym
+    // module. Atrapa oddajaca `{}` kazala walidacji uznac kazdy limit za
+    // zero - test drabinki z prawdziwym sprawdzWynik padal wtedy na
+    // "maksymalnie 0", choc trasa byla w porzadku.
+    getPhaseLimits: async (_pool, _guildId, _eventId, faza) =>
+      Object.fromEntries(
+        (opcje.sloty || slotyFazy(faza)).map((s) => [s.klucz, s.limit]),
+      ),
+    getPhaseSlots: async (_pool, _guildId, _eventId, faza) =>
+      opcje.sloty || slotyFazy(faza),
+    deriveSlotResults,
+    isDerivedSlot,
     guildIdFromEventSlug: async () => GUILD,
     io: { emit: nic },
     loadEventTeamNames: async () => DRUZYNY,
     pool,
     requireGuildAdmin: () => nic,
     runInTransaction,
-    sprawdzWynik: () => ({ ok: true }),
+    // Domyslnie walidacja nie przeszkadza - te testy patrza na przeplyw
+    // danych. Test drabinki podaje PRAWDZIWA, bo wlasnie o nia tam chodzi.
+    sprawdzWynik: opcje.sprawdzWynik || (() => ({ ok: true })),
   });
 
   return app;
@@ -509,4 +531,98 @@ test("tabele z kluczem na pare uzywaja ON DUPLICATE KEY UPDATE", async () => {
     /UPDATE doubleelim_results SET active = 0/,
     "wrocil zapis wersjonowany w double elim",
   );
+});
+
+// SLOTY ZADEKLAROWANE I POCHODNE
+
+// Drabinka: gorny final + dolny final -> polfinal liczony z ich wynikow.
+const DRABINKA = [
+  ...slotyFazy("doubleelim"),
+  {
+    klucz: "semifinalA",
+    etykieta: "Polfinal A",
+    limit: 2,
+    opcjonalny: false,
+    unikalnosc: null,
+    wchodzi_do: null,
+    zrodla: [
+      { z: "upperFinalA", bierze: "zwyciezca" },
+      { z: "lowerFinalB", bierze: "przegrany" },
+    ],
+    zadeklarowany: true,
+  },
+];
+
+test("ZADEKLAROWANY SLOT dojezdza do bazy, nie gubi sie po drodze", async () => {
+  // Dopoki trasa czytala z zadania cztery wpisane w nia klucze, piaty slot
+  // formatu byl w panelu widoczny, dawal sie wypelnic - i przepadal w zapisie
+  // bez sladu i bez bledu.
+  const pool = fakeDb();
+  const app = await zarejestruj(pool, { sloty: DRABINKA });
+
+  const odp = await zapisz(app, SCIEZKA.doubleelim, {
+    upperFinalA: ["Vitality", "Spirit"],
+    lowerFinalB: ["FURIA", "G2"],
+  });
+
+  assert.equal(odp.kod, 200);
+
+  const wiersz = pool.tabele.doubleelim_results[0];
+  const picks = typeof wiersz.picks === "string" ? JSON.parse(wiersz.picks) : wiersz.picks;
+
+  assert.deepEqual(picks.semifinalA, ["Vitality", "G2"]);
+});
+
+test("SLOT POCHODNY liczy SERWER, nawet gdy klient przysle swoje", async () => {
+  const pool = fakeDb();
+  const app = await zarejestruj(pool, { sloty: DRABINKA });
+
+  const odp = await zapisz(app, SCIEZKA.doubleelim, {
+    upperFinalA: ["Vitality", "Spirit"],
+    lowerFinalB: ["FURIA", "G2"],
+    // Klient probuje wpisac polfinal sprzeczny z wynikami wyzej.
+    semifinalA: ["Astralis", "FaZe"],
+  });
+
+  assert.equal(odp.kod, 200);
+  assert.deepEqual(odp.tresc.semifinalA, ["Vitality", "G2"]);
+  assert.deepEqual(odp.tresc.wyliczone, ["semifinalA"]);
+});
+
+test("POPRAWKA W SLOCIE ZRODLOWYM przechodzi na pochodny", async () => {
+  // Bez ponownego liczenia przy kazdym zapisie polfinal zostalby z druzyna,
+  // ktora juz nie wygrala gornego finalu.
+  const pool = fakeDb();
+  const app = await zarejestruj(pool, { sloty: DRABINKA });
+
+  await zapisz(app, SCIEZKA.doubleelim, {
+    upperFinalA: ["Vitality", "Spirit"],
+    lowerFinalB: ["FURIA", "G2"],
+  });
+
+  const poprawka = await zapisz(app, SCIEZKA.doubleelim, {
+    upperFinalA: ["Spirit", "Vitality"],
+    lowerFinalB: ["FURIA", "G2"],
+  });
+
+  assert.equal(poprawka.kod, 200);
+  assert.deepEqual(poprawka.tresc.semifinalA, ["Spirit", "G2"]);
+  assert.equal(pool.tabele.doubleelim_results.length, 1);
+});
+
+test("DRABINKA PRZECHODZI PRAWDZIWA WALIDACJE mimo powtorzonej druzyny", async () => {
+  // Zwyciezca gornego finalu stoi tez w polfinale, wiec ta sama druzyna jest
+  // w dwoch slotach. Dopoki trasa wymagala rozlacznosci WSZYSTKICH slotow,
+  // zaden poprawny wynik drabinki nie dawal sie zapisac.
+  const { sprawdzWynik } = require("../utils/eventPickemConfig");
+
+  const pool = fakeDb();
+  const app = await zarejestruj(pool, { sloty: DRABINKA, sprawdzWynik });
+
+  const odp = await zapisz(app, SCIEZKA.doubleelim, {
+    upperFinalA: ["Vitality", "Spirit"],
+    lowerFinalB: ["FURIA", "G2"],
+  });
+
+  assert.equal(odp.kod, 200, odp.tresc?.error);
 });

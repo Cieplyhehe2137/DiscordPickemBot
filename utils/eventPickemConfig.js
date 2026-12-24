@@ -517,6 +517,80 @@ function resolveSource(slotResult, takes) {
   return null;
 }
 
+/** Wynik slotu z bazy albo z zadania: tablica albo "A, B" po przecinku. */
+function jakoLista(wartosc) {
+  if (Array.isArray(wartosc)) return wartosc;
+
+  return String(wartosc ?? "")
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Uzupelnia wynik o SLOTY POCHODNE - te, ktore maja `zrodla`.
+ *
+ * Slot pochodny NIE MA WLASNEJ WARTOSCI: jego druzyny wynikaja z wynikow
+ * slotow, z ktorych bierze. Dlatego funkcja liczy go przy KAZDYM zapisie
+ * i nadpisuje to, co przyszlo w zadaniu. Inaczej zmiana wyniku slotu
+ * zrodlowego zostawialaby pochodny z poprzednia druzyna - czyli oficjalny
+ * wynik fazy przeczylby sam sobie.
+ *
+ * ZRODLO, KTOREGO NIE DA SIE ROZSTRZYGNAC, NIE WNOSI NIC - slot pochodny
+ * zostaje wtedy pusty albo czesciowy. Tak ma byc: wynik wpisuje sie etapami,
+ * wiec w chwili zapisywania gornego finalu dolnego jeszcze nie ma.
+ *
+ * Kolejnosc liczenia bierze sie z obchodu w glab, bo zrodlo samo moze byc
+ * slotem pochodnym (cwiercfinal -> polfinal -> final). Cykli nie ma -
+ * pilnuje tego grafZrodelPoprawny przy przyjmowaniu deklaracji - ale
+ * znacznik `policzone` i tak chroni przed zapetleniem, bo ta funkcja dostaje
+ * sloty takze z bazy, a tam deklaracja mogla wyladowac starsza wersja kodu.
+ */
+function deriveSlotResults(slots, result) {
+  const lista = Array.isArray(slots) ? slots : [];
+  const poKluczu = new Map(lista.map((s) => [s?.klucz, s]));
+  const wynik = { ...(result || {}) };
+  const policzone = new Set();
+
+  function policz(klucz) {
+    if (policzone.has(klucz)) return;
+
+    policzone.add(klucz);
+
+    const slot = poKluczu.get(klucz);
+    const zrodla = slot?.zrodla || [];
+
+    if (!zrodla.length) return;
+
+    for (const zrodlo of zrodla) policz(zrodlo.z);
+
+    const druzyny = [];
+
+    for (const zrodlo of zrodla) {
+      const druzyna = resolveSource(jakoLista(wynik[zrodlo.z]), zrodlo.bierze);
+
+      // Ta sama druzyna z dwoch zrodel to blad deklaracji, nie powod do
+      // wpisania jej dwa razy - zapis i tak odrzucilby powtorke w slocie.
+      if (druzyna && !druzyny.includes(druzyna)) druzyny.push(druzyna);
+    }
+
+    const limit = Number(slot.limit);
+
+    wynik[klucz] = Number.isFinite(limit)
+      ? druzyny.slice(0, limit)
+      : druzyny;
+  }
+
+  for (const slot of lista) policz(slot?.klucz);
+
+  return wynik;
+}
+
+/** Czy ten slot ma wartosc wyliczana, a nie wpisywana recznie. */
+function isDerivedSlot(slot) {
+  return Boolean(slot?.zrodla?.length);
+}
+
 /**
  * Sloty jednej fazy: zadeklarowane w konfiguracji albo wyprowadzone ze stałych.
  *
@@ -845,7 +919,13 @@ function bladUnikalnosci(sloty, wybory) {
 
   for (const zebrane of grupy.values()) {
     if (new Set(zebrane).size !== zebrane.length) {
-      return "Drużyna nie może wystąpić w więcej niż jednej kategorii.";
+      // KOD, bo strona tlumaczy ten blad na piec jezykow. Dotad dokladala go
+      // u siebie trasa double elim - jedyna, ktora rozlacznosc slotow
+      // sprawdzala sama, obok sprawdzWynik.
+      return {
+        blad: "Drużyna nie może wystąpić w więcej niż jednej kategorii.",
+        kod: "server.teamOneSlot",
+      };
     }
   }
 
@@ -903,7 +983,7 @@ function sprawdzTyp(phase, limity, wybory, sloty) {
     wybory,
   );
 
-  if (bladGrup) return { ok: false, blad: bladGrup };
+  if (bladGrup) return { ok: false, blad: bladGrup.blad, kod: bladGrup.kod };
 
   return { ok: true };
 }
@@ -942,7 +1022,7 @@ function sprawdzWynik(phase, limity, wybory, sloty) {
     wybory,
   );
 
-  if (bladGrup) return { ok: false, blad: bladGrup };
+  if (bladGrup) return { ok: false, blad: bladGrup.blad, kod: bladGrup.kod };
 
   return { ok: true };
 }
@@ -955,6 +1035,8 @@ module.exports = {
   getPhaseLimits,
   getPhaseSlots,
   setEventPickemConfig,
+  deriveSlotResults,
+  isDerivedSlot,
   orderedSlotKeys,
   resolveSource,
   slotyFazy,

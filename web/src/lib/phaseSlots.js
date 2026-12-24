@@ -110,6 +110,12 @@ export function grupyWyniku(klucz, sloty) {
         limit: Number(s.limit),
         opcjonalny: s.opcjonalny === true,
         ordered: ordered.has(s.klucz),
+        // Slot POCHODNY: wartosc liczy serwer z jego zrodel, wiec panel nie
+        // daje go do edycji. Zrodla ida dalej, zeby dalo sie napisac,
+        // Z CZEGO pole sie liczy - bez tego jest to tylko zablokowane pole
+        // bez wyjasnienia.
+        derived: Boolean(s.zrodla?.length),
+        zrodla: Array.isArray(s.zrodla) ? s.zrodla : [],
       }),
     );
   }
@@ -126,6 +132,8 @@ export function grupyWyniku(klucz, sloty) {
       limit,
       opcjonalny: opcjonalne.includes(k),
       ordered: false,
+      derived: false,
+      zrodla: [],
     }),
   );
 }

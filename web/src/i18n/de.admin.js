@@ -57,6 +57,8 @@ const deAdmin = {
   "admin.results.groupFull": "Diese Kategorie ist voll. Entferne ein Team, um ein anderes zu wählen.",
   "admin.results.orderMatters": "Die Reihenfolge zählt: Das erste Team ist der Sieger, die übrigen sind die Verlierer.",
   "admin.results.winnerMark": "Sieger",
+  "admin.results.loserMark": "Verlierer",
+  "admin.results.derivedFrom": "Wird automatisch ermittelt aus: {sources}. Dieses Feld wird nicht von Hand ausgefüllt.",
   "admin.results.outsideRoster": "Dieses Team ist im Ergebnis gespeichert, steht aber nicht mehr im Turnierkader. Zum Entfernen klicken.",
   "admin.results.outsideRosterCount": "Namen außerhalb des Kaders: {count}. Sie zählen zum Limit — zum Entfernen auf ⚠ klicken.",
   "admin.results.recalcDone": "Punkte neu berechnet, die Rangliste ist aktualisiert.",

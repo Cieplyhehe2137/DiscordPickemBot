@@ -58,6 +58,8 @@ const ruAdmin = {
   "admin.results.groupFull": "Эта категория заполнена. Снимите какую-нибудь команду, чтобы выбрать другую.",
   "admin.results.orderMatters": "Порядок важен: первая команда — победитель, остальные — проигравшие.",
   "admin.results.winnerMark": "победитель",
+  "admin.results.loserMark": "проигравший",
+  "admin.results.derivedFrom": "Вычисляется автоматически из: {sources}. Это поле не заполняется вручную.",
   "admin.results.outsideRoster": "Эта команда сохранена в результате, но её больше нет в составе турнира. Нажмите, чтобы убрать.",
   "admin.results.outsideRosterCount": "Имён вне состава: {count}. Они считаются в лимит — нажмите ⚠, чтобы убрать.",
   "admin.results.recalcDone": "Очки пересчитаны, рейтинг обновлён.",

@@ -173,3 +173,35 @@ export function etykietaPolaWyniku(grupa, t) {
     ? `${nazwa} ${t("admin.group.optionalSuffix")}`
     : nazwa;
 }
+
+/**
+ * Z czego liczy sie slot pochodny, slowami: "Upper Final A (zwyciezca)".
+ *
+ * Bez tego pole pochodne jest w panelu po prostu ZABLOKOWANE, bez slowa
+ * wyjasnienia - a administrator ma prawo wiedziec, ktory wynik ma wpisac,
+ * zeby to pole sie wypelnilo.
+ *
+ * Nazwa slotu zrodlowego idzie z tej samej funkcji, co podpis pola, wiec
+ * w opisie stoi dokladnie to, co administrator widzi wyzej na ekranie.
+ */
+export function describeSources(zrodla, grupy, t) {
+  return (zrodla || [])
+    .map((zrodlo) => {
+      const grupa = (grupy || []).find((g) => g.klucz === zrodlo.z);
+
+      // Slot spoza tej fazy albo usuniety z deklaracji: zostaje sam klucz.
+      // Lepszy niz pustka - widac, czego szukac w konfiguracji.
+      const nazwa = grupa
+        ? etykietaGrupy(grupa.kind, grupa.etykieta, t)
+        : zrodlo.z;
+
+      const czesc = t(
+        zrodlo.bierze === "przegrany"
+          ? "admin.results.loserMark"
+          : "admin.results.winnerMark",
+      );
+
+      return `${nazwa} (${czesc})`;
+    })
+    .join(", ");
+}
