@@ -52,7 +52,6 @@ const en = {
   "common.loadingMatches": "Loading matches",
   "common.all": "All",
   "common.save": "Save",
-  "common.retry": "Try again",
   "common.searchPlayer": "Search for a player by nick...",
   "common.searchPlayerLabel": "Search for a player",
   "common.picksPercent": "{percent}% of picks",
@@ -1096,7 +1095,6 @@ const en = {
     other: "{count} players with a comparable record",
   },
   "allTime.head.player": "Player",
-  "allTime.head.starts": "Starts",
   "allTime.head.best": "Best start",
   "allTime.head.average": "Average",
   "allTime.starts": {
@@ -1626,7 +1624,6 @@ const en = {
     one: "{count} player qualifies: everyone who picked at least {threshold} of {all} matches.",
     other: "{count} players qualify: everyone who picked at least {threshold} of {all} matches.",
   },
-  "leaderboard.accuracy.empty": "Not enough settled matches to compare accuracy.",
   "leaderboard.accuracy.outside": "You are not in this table — you are short of the pick threshold. Switch to points to see your place.",
   "leaderboard.order.earned": "Earned",
   "leaderboard.head.earned": "Earned",

@@ -135,9 +135,6 @@ async function loadDayMovement({ pool, slug }) {
 }
 
 module.exports = {
-  STRZALKA_GORA,
-  STRZALKA_DOL,
-  BEZ_ZMIAN,
   NOWY,
   BRAK,
   KOLOR_GORA,

@@ -17,7 +17,7 @@
 // {id, name} dla Reacta, drugi samych nazw - więc wspólny jest sam odczyt,
 // a składanie zostaje u każdego z nich.
 
-export const MATCH_TEAM_NAMES_SQL = `
+const MATCH_TEAM_NAMES_SQL = `
     -- Bez sprawdzania NULL-a: obie kolumny sa NOT NULL w schemacie.
     -- Pusty napis NOT NULL przepuszcza, wiec odsiewamy tylko jego.
     -- UNION (a nie UNION ALL) sam usuwa powtorzenia - kazda druzyna gra

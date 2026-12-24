@@ -76,7 +76,6 @@ const pl = {
   "common.loadingMatches": "Ładowanie meczów",
   "common.all": "Wszystkie",
   "common.save": "Zapisz",
-  "common.retry": "Spróbuj ponownie",
   "common.searchPlayer": "Szukaj gracza po nicku...",
   "common.searchPlayerLabel": "Szukaj gracza",
   "common.picksPercent": "{percent}% typów",
@@ -1175,7 +1174,6 @@ const pl = {
     many: "{count} graczy z porównywalnym dorobkiem",
   },
   "allTime.head.player": "Gracz",
-  "allTime.head.starts": "Starty",
   "allTime.head.best": "Najlepszy start",
   "allTime.head.average": "Średnio",
   "allTime.starts": {
@@ -1739,7 +1737,6 @@ const pl = {
     few: "W stawce są {count} osoby — te, które wytypowały co najmniej {threshold} z {all} meczów.",
     many: "W stawce jest {count} osób — te, które wytypowały co najmniej {threshold} z {all} meczów.",
   },
-  "leaderboard.accuracy.empty": "Za mało rozstrzygniętych meczów, żeby porównywać skuteczność.",
   "leaderboard.accuracy.outside": "Nie ma Cię w tej tabeli — do progu brakuje typów. Przełącz na punkty, żeby zobaczyć swoje miejsce.",
   "leaderboard.order.earned": "Zarobione",
   "leaderboard.head.earned": "Zarobione",

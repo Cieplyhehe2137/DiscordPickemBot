@@ -55,7 +55,6 @@ const ru = {
   "common.loadingMatches": "Загрузка матчей",
   "common.all": "Все",
   "common.save": "Сохранить",
-  "common.retry": "Попробовать снова",
   "common.searchPlayer": "Искать игрока по нику...",
   "common.searchPlayerLabel": "Искать игрока",
   "common.picksPercent": "{percent}% прогнозов",
@@ -1145,7 +1144,6 @@ const ru = {
     many: "{count} игроков с сопоставимым результатом",
   },
   "allTime.head.player": "Игрок",
-  "allTime.head.starts": "Старты",
   "allTime.head.best": "Лучший старт",
   "allTime.head.average": "В среднем",
   "allTime.starts": {
@@ -1709,7 +1707,6 @@ const ru = {
     few: "В зачёте {count} человека — те, кто дал прогноз хотя бы на {threshold} из {all} матчей.",
     many: "В зачёте {count} человек — те, кто дал прогноз хотя бы на {threshold} из {all} матчей.",
   },
-  "leaderboard.accuracy.empty": "Слишком мало сыгранных матчей, чтобы сравнивать точность.",
   "leaderboard.accuracy.outside": "Вас нет в этой таблице — не хватает прогнозов до порога. Переключитесь на очки, чтобы увидеть своё место.",
   "leaderboard.order.earned": "Заработанные",
   "leaderboard.head.earned": "Заработано",

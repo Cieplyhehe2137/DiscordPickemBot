@@ -52,7 +52,6 @@ const de = {
   "common.loadingMatches": "Spiele werden geladen",
   "common.all": "Alle",
   "common.save": "Speichern",
-  "common.retry": "Erneut versuchen",
   "common.searchPlayer": "Spieler nach Nick suchen...",
   "common.searchPlayerLabel": "Spieler suchen",
   "common.picksPercent": "{percent}% der Tipps",
@@ -1104,7 +1103,6 @@ const de = {
     other: "{count} Spieler mit vergleichbarer Bilanz",
   },
   "allTime.head.player": "Spieler",
-  "allTime.head.starts": "Starts",
   "allTime.head.best": "Bester Start",
   "allTime.head.average": "Schnitt",
   "allTime.starts": {
@@ -1634,7 +1632,6 @@ const de = {
     one: "{count} Person ist dabei: alle, die mindestens {threshold} von {all} Spielen getippt haben.",
     other: "{count} Personen sind dabei: alle, die mindestens {threshold} von {all} Spielen getippt haben.",
   },
-  "leaderboard.accuracy.empty": "Zu wenige entschiedene Spiele, um Trefferquoten zu vergleichen.",
   "leaderboard.accuracy.outside": "Du stehst nicht in dieser Tabelle — dir fehlen Tipps bis zur Schwelle. Wechsle zu Punkten, um deinen Platz zu sehen.",
   "leaderboard.order.earned": "Verdient",
   "leaderboard.head.earned": "Verdient",

@@ -115,41 +115,6 @@ export async function aktywujBooster({
   }
 }
 
-/**
- * Dzisiejszy Booster gracza w tym turnieju, jeśli jakiś ma.
- *
- * Potrzebny, żeby pokazać stan PRZED kliknięciem: który mecz nosi ⚡ i czy
- * dzisiejszy Booster jest jeszcze do wzięcia.
- */
-export async function dzisiejszyBooster({
-  pool,
-  guildId,
-  eventId,
-  userId,
-  dzien,
-}) {
-  const [[wiersz]] = await pool.query(
-    `
-    SELECT match_id, DATE_FORMAT(dzien, '%Y-%m-%d') AS dzien
-    FROM match_boosters
-    WHERE guild_id = ?
-      AND event_id = ?
-      AND user_id = ?
-      AND dzien = ?
-    LIMIT 1
-    `,
-    [guildId, eventId, userId, dzien],
-  );
-
-  return wiersz || null;
-}
-
-/**
- * WSZYSTKIE Boostery gracza w turnieju - do znaczka ⚡ przy typach.
- *
- * Także te z minionych dni: ⚡ przy rozliczonym meczu mówi, skąd wzięło się
- * podwojenie punktów, więc musi zostać widoczne na zawsze.
- */
 export async function boosteryGracza({ pool, guildId, eventId, userId }) {
   const [wiersze] = await pool.query(
     `
