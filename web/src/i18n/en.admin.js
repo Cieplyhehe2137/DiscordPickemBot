@@ -17,6 +17,7 @@ const enAdmin = {
   // --- Panel - wspolne -----------------------------------------------------
   "admin.saving": "Saving...",
   "admin.group.thirdOptional": "Third place (optional)",
+  "admin.group.optionalSuffix": "(optional)",
   "admin.recalc": "Recalculate points",
   "admin.recalcing": "Recalculating...",
 

@@ -17,6 +17,7 @@ const ruAdmin = {
   // --- Panel - wspolne -----------------------------------------------------
   "admin.saving": "Сохраняю...",
   "admin.group.thirdOptional": "3-е место (необязательно)",
+  "admin.group.optionalSuffix": "(необязательно)",
   "admin.recalc": "Пересчитать очки",
   "admin.recalcing": "Пересчитываю...",
 

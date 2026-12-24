@@ -17,6 +17,7 @@ const ukAdmin = {
   // --- Panel - wspolne -----------------------------------------------------
   "admin.saving": "Зберігаю...",
   "admin.group.thirdOptional": "3-тє місце (необов'язково)",
+  "admin.group.optionalSuffix": "(необов'язково)",
   "admin.recalc": "Перерахувати бали",
   "admin.recalcing": "Перераховую...",
 
