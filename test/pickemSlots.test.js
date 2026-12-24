@@ -23,6 +23,7 @@ const assert = require("node:assert/strict");
 const {
   DOMYSLNE,
   FAZY,
+  FAZY_PO_KLUCZU,
   getPhaseLimits,
   setEventPickemConfig,
   slotyFazy,
@@ -327,6 +328,230 @@ test("punkty, wchodzi_do i unikalnosc sa przenoszone dalej", () => {
   assert.equal(sloty[0].unikalnosc, "wejscia");
 });
 
+// ZRODLA SLOTU: SKAD BIERZE DRUZYNY, KTORYCH NIKT NIE TYPUJE
+//
+// ETAP 1 NICZEGO NIE WYLICZA. Te testy pilnuja DEKLARACJI - tego, ze da sie
+// zapisac poprawny przeplyw, a kazdy ksztalt, ktorego nie da sie sensownie
+// wyliczyc, odpada zanim ktokolwiek sprobuje.
+
+test("slot bez zrodel ma pusta liste, nie brak pola", () => {
+  // Ksztalt slotu nie moze zalezec od tego, skad slot pochodzi - inaczej
+  // kazdy czytajacy musialby pytac, czy pole w ogole istnieje.
+  const zDeklaracji = slotyFazy("doubleelim", {
+    slots: [{ klucz: "upperFinalA", limit: 2 }],
+  });
+
+  assert.deepEqual(zDeklaracji[0].zrodla, []);
+
+  for (const faza of FAZY) {
+    for (const slot of slotyFazy(faza)) {
+      assert.deepEqual(
+        slot.zrodla,
+        [],
+        `${faza}/${slot.klucz}: slot domyslny ma zrodla`,
+      );
+    }
+  }
+});
+
+test("SLOT Z WALIDACJI WRACA DO WALIDACJI bez zmian", () => {
+  // Zapis z panelu przepuszcza gotowe sloty przez te sama walidacje drugi
+  // raz (scalLimity), wiec to, co z niej wychodzi, MUSI do niej wchodzic.
+  // Pierwsza wersja tego etapu odrzucala `zrodla: []` jako podejrzana pustke
+  // i kasowalaby format turnieju przy pierwszym "zapisz" - bez bledu, bo
+  // deklaracja po prostu wracala do slotow domyslnych.
+  const pierwsze = slotyFazy("doubleelim", {
+    slots: [
+      { klucz: "upperFinalA", limit: 2 },
+      { klucz: "lowerFinalA", limit: 2, zrodla: [{ z: "upperFinalA", bierze: "przegrany" }] },
+    ],
+  });
+
+  const drugie = slotyFazy("doubleelim", { slots: pierwsze });
+
+  assert.deepEqual(drugie, pierwsze, "drugie przejscie zmienilo sloty");
+});
+
+test("zrodla przechodza do slotu, pole po polu", () => {
+  const sloty = slotyFazy("doubleelim", {
+    slots: [
+      { klucz: "upperFinalA", limit: 2 },
+      {
+        klucz: "lowerFinalA",
+        limit: 2,
+        zrodla: [{ z: "upperFinalA", bierze: "przegrany", nieznane: "x" }],
+      },
+    ],
+  });
+
+  assert.equal(sloty.length, 2, "deklaracja ze zrodlami zostala odrzucona");
+
+  // Przepisane pole po polu: literowka obok `z` i `bierze` nie ma jechac
+  // dalej jako ustawienie, ktore ktos kiedys zacznie czytac.
+  assert.deepEqual(sloty[1].zrodla, [{ z: "upperFinalA", bierze: "przegrany" }]);
+});
+
+test("SLOT W CALOSCI WYLICZONY jest poprawny", () => {
+  // To jest ten przypadek, o ktory chodzi przy zwyciezcy Upper Bracketu:
+  // tyle zrodel, ile miejsc, wiec nie ma w slocie nic do wybrania.
+  const sloty = slotyFazy("doubleelim", {
+    slots: [
+      { klucz: "upperFinalA", limit: 2 },
+      {
+        klucz: "lowerFinalA",
+        limit: 1,
+        zrodla: [{ z: "upperFinalA", bierze: "zwyciezca" }],
+      },
+    ],
+  });
+
+  assert.equal(sloty.length, 2, "slot bez miejsca na typ zostal odrzucony");
+  assert.equal(sloty[1].zrodla.length, sloty[1].limit);
+});
+
+test("ODWOLANIE W PRZOD jest poprawne", () => {
+  // Slot wolno wymienic przed tym, z ktorego bierze. Gdyby graf byl
+  // sprawdzany w trakcie petli, kolejnosc wpisow w konfiguracji decydowalaby
+  // o tym, czy format turnieju w ogole wchodzi.
+  const sloty = slotyFazy("doubleelim", {
+    slots: [
+      {
+        klucz: "lowerFinalA",
+        limit: 2,
+        zrodla: [{ z: "upperFinalA", bierze: "przegrany" }],
+      },
+      { klucz: "upperFinalA", limit: 2 },
+    ],
+  });
+
+  assert.equal(sloty.length, 2, "odwolanie w przod zostalo odrzucone");
+  assert.deepEqual(
+    sloty.map((s) => s.klucz),
+    ["lowerFinalA", "upperFinalA"],
+    "kolejnosc z deklaracji nie zostala zachowana",
+  );
+});
+
+test("WIECEJ ZRODEL NIZ MIEJSC odpada", () => {
+  // Przepuszczone, dalo by slot, w ktorym ostatnia druzyna nie ma sie gdzie
+  // zmiescic - i nie da sie powiedziec, ktora wypada, bo zrodla nie maja
+  // pierwszenstwa.
+  const klucze = slotyFazy("doubleelim", {
+    slots: [
+      {
+        klucz: "upperFinalA",
+        limit: 1,
+        zrodla: [
+          { z: "lowerFinalA", bierze: "zwyciezca" },
+          { z: "lowerFinalB", bierze: "zwyciezca" },
+        ],
+      },
+      { klucz: "lowerFinalA", limit: 2 },
+      { klucz: "lowerFinalB", limit: 2 },
+    ],
+  }).map((s) => s.klucz);
+
+  assert.deepEqual(klucze, Object.keys(DOMYSLNE.doubleelim));
+});
+
+test("TO SAMO ZRODLO DWA RAZY odpada", () => {
+  // Wpisaloby te sama druzyne dwa razy do jednego slotu.
+  const klucze = slotyFazy("doubleelim", {
+    slots: [
+      {
+        klucz: "upperFinalA",
+        limit: 2,
+        zrodla: [
+          { z: "lowerFinalA", bierze: "zwyciezca" },
+          { z: "lowerFinalA", bierze: "zwyciezca" },
+        ],
+      },
+      { klucz: "lowerFinalA", limit: 2 },
+    ],
+  }).map((s) => s.klucz);
+
+  assert.deepEqual(klucze, Object.keys(DOMYSLNE.doubleelim));
+});
+
+// CYKLE. Wyliczanie musi zaczac od slotu bez zrodel i isc w gore, a w cyklu
+// takiego slotu nie ma. Skonczyloby sie zapetleniem albo czyms gorszym: slot
+// zostalby pusty i wygladal na nieobstawiony, choc nikt niczego nie pominal.
+
+const CYKLE = [
+  [
+    "slot bierze z samego siebie",
+    [{ klucz: "upperFinalA", limit: 2, zrodla: [{ z: "upperFinalA", bierze: "zwyciezca" }] }],
+  ],
+  [
+    "dwa sloty biora z siebie nawzajem",
+    [
+      { klucz: "upperFinalA", limit: 2, zrodla: [{ z: "lowerFinalA", bierze: "zwyciezca" }] },
+      { klucz: "lowerFinalA", limit: 2, zrodla: [{ z: "upperFinalA", bierze: "zwyciezca" }] },
+    ],
+  ],
+  [
+    "cykl przez trzeci slot",
+    [
+      { klucz: "upperFinalA", limit: 2, zrodla: [{ z: "lowerFinalA", bierze: "zwyciezca" }] },
+      { klucz: "lowerFinalA", limit: 2, zrodla: [{ z: "upperFinalB", bierze: "zwyciezca" }] },
+      { klucz: "upperFinalB", limit: 2, zrodla: [{ z: "upperFinalA", bierze: "zwyciezca" }] },
+    ],
+  ],
+];
+
+test("KAZDY CYKL odpada, a sprawdzenie nie wisi", () => {
+  for (const [opis, slots] of CYKLE) {
+    const klucze = slotyFazy("doubleelim", { slots }).map((s) => s.klucz);
+
+    assert.deepEqual(
+      klucze,
+      Object.keys(DOMYSLNE.doubleelim),
+      `${opis}: cykl zostal przyjety`,
+    );
+  }
+});
+
+test("laniuch zrodel BEZ cyklu przechodzi", () => {
+  // Ten sam ksztalt co cykl, tylko bez zamkniecia - sprawdzenie nie moze
+  // odrzucac kazdego dluzszego przeplywu przy okazji.
+  const sloty = slotyFazy("doubleelim", {
+    slots: [
+      { klucz: "upperFinalA", limit: 2 },
+      { klucz: "lowerFinalA", limit: 2, zrodla: [{ z: "upperFinalA", bierze: "przegrany" }] },
+      { klucz: "upperFinalB", limit: 2, zrodla: [{ z: "lowerFinalA", bierze: "zwyciezca" }] },
+      { klucz: "lowerFinalB", limit: 2, zrodla: [{ z: "upperFinalB", bierze: "przegrany" }] },
+    ],
+  });
+
+  assert.equal(sloty.length, 4, "lancuch zrodel zostal odrzucony");
+});
+
+test("DWA SLOTY Z TEGO SAMEGO ZRODLA przechodza", () => {
+  // Zwyciezca idzie w jedno miejsce, przegrany w drugie - to jest zwykly
+  // przeplyw drabinki, nie blad.
+  const sloty = slotyFazy("doubleelim", {
+    slots: [
+      { klucz: "upperFinalA", limit: 2 },
+      { klucz: "lowerFinalA", limit: 2, zrodla: [{ z: "upperFinalA", bierze: "zwyciezca" }] },
+      { klucz: "lowerFinalB", limit: 2, zrodla: [{ z: "upperFinalA", bierze: "przegrany" }] },
+    ],
+  });
+
+  assert.equal(sloty.length, 3, "rozejscie sie zwyciezcy i przegranego odpadlo");
+});
+
+// Deklaracja, w ktorej slot zrodlowy ISTNIEJE, wiec jedynym bledem jest
+// ksztalt samego wpisu.
+//
+// BEZ TEGO TESTY BYLY NIECELNE: wskazywaly slot spoza deklaracji, wiec
+// odrzucalo je sprawdzenie grafu ("nie znam takiego klucza"), a nie to, co
+// glosila ich nazwa. Wylaczenie sprawdzen ksztaltu niczego wtedy nie psulo -
+// pokazal to dopiero sabotaz.
+const zeZrodlem = (zrodla) => [
+  { klucz: "upperFinalA", limit: 2, zrodla },
+  { klucz: "lowerFinalA", limit: 2 },
+];
+
 // NIEZMIENNIK: BLEDNA DEKLARACJA ODPADA W CALOSCI
 
 const ZLE_DEKLARACJE = [
@@ -349,6 +574,23 @@ const ZLE_DEKLARACJE = [
   ["punkty nieliczbowe", [{ klucz: "upperFinalA", limit: 1, punkty: "duzo" }]],
   ["wchodzi_do nie jest napisem", [{ klucz: "upperFinalA", limit: 1, wchodzi_do: 3 }]],
   ["unikalnosc nie jest napisem", [{ klucz: "upperFinalA", limit: 1, unikalnosc: true }]],
+  ["zrodla nie sa tablica", [{ klucz: "upperFinalA", limit: 2, zrodla: {} }]],
+  ["zrodlo jest null", zeZrodlem([null])],
+  ["zrodlo nie jest obiektem", zeZrodlem(["lowerFinalA"])],
+  ["zrodlo jest tablica", zeZrodlem([[]])],
+  ["zrodlo bez z", zeZrodlem([{ bierze: "zwyciezca" }])],
+  ["z nie jest napisem", zeZrodlem([{ z: 7, bierze: "zwyciezca" }])],
+  ["zrodlo bez bierze", zeZrodlem([{ z: "lowerFinalA" }])],
+  ["bierze spoza dwoch znanych", zeZrodlem([{ z: "lowerFinalA", bierze: "trzeci" }])],
+  ["bierze pustym napisem", zeZrodlem([{ z: "lowerFinalA", bierze: "" }])],
+  [
+    "zrodlo spoza fazy",
+    [{ klucz: "upperFinalA", limit: 2, zrodla: [{ z: "semifinalA", bierze: "zwyciezca" }] }],
+  ],
+  [
+    "zrodlo spoza TEJ deklaracji",
+    [{ klucz: "upperFinalA", limit: 2, zrodla: [{ z: "lowerFinalB", bierze: "zwyciezca" }] }],
+  ],
 ];
 
 test("kazda bledna deklaracja wraca do slotow domyslnych", () => {
@@ -461,44 +703,146 @@ test("bledna deklaracja podana przez wywolujacego nie trafia do bazy", async () 
   assert.equal(config.upperFinalA, 2, "nie wrocily limity domyslne");
 });
 
-// ETAP 5: KLUCZ SLOTU MUSI MIEC GDZIE ZAPISAC TYP
+// KLUCZ SLOTU MUSI MIEC GDZIE ZAPISAC TYP
 //
-// Niezmiennik przywrocony w etapie 5. Przed etapem 1 pilnowalo go scalLimity,
-// ktore iterowalo po `Object.keys(domyslne)` i nieznane klucze ignorowalo.
-// Etap 1 zrobil z limitow pochodna slotow i ochrona zniknela - a byla nosna,
-// bo typy fazy siedza w stalych kolumnach, po jednej na klucz domyslny.
+// Niezmiennik przywrocony w etapie 5 planu drabinki. Przed etapem 1 pilnowalo
+// go scalLimity, ktore iterowalo po `Object.keys(domyslne)` i nieznane klucze
+// ignorowalo. Etap 1 zrobil z limitow pochodna slotow i ochrona zniknela -
+// a byla nosna, bo typy faz siedza w stalych kolumnach.
+//
+// ETAP 2 ZDJAL GO WYBIORCZO. Dla double elimination powod zniknal przy
+// migracji 0018: typ lezy w kolumnie `picks` jako JSON pod kluczem slotu,
+// wiec slot o nowym kluczu MA gdzie trzymac typ. Dla pozostalych pieciu faz
+// niezmiennik stoi dokladnie tak, jak stal.
 
-test("deklaracja z nieznanym kluczem jest odrzucana W CALOSCI", () => {
+test("FAZA PO KLUCZU przyjmuje slot o nowym kluczu", () => {
   // Tabelka z planu (ub_winner / ub_final_loser / lb_advancing) wlasnie tu
-  // sie zatrzymuje. Zadnej z tych kolumn nie ma w bazie.
+  // przestaje sie zatrzymywac.
   const sloty = slotyFazy("doubleelim", {
     slots: [
-      { klucz: "upperFinalA", limit: 1 },
       { klucz: "ub_winner", limit: 1 },
+      { klucz: "lb_advancing", limit: 4 },
     ],
   });
 
   assert.deepEqual(
     sloty.map((s) => s.klucz),
-    ["upperFinalA", "lowerFinalA", "upperFinalB", "lowerFinalB"],
-    "nieznany klucz nie cofnal deklaracji do slotow domyslnych",
+    ["ub_winner", "lb_advancing"],
+    "nowy klucz zostal odrzucony mimo zapisu po kluczu",
+  );
+  assert.ok(sloty.every((s) => s.zadeklarowany));
+});
+
+test("FAZA NA KOLUMNACH nadal odrzuca nowy klucz, W CALOSCI", () => {
+  for (const faza of FAZY) {
+    if (FAZY_PO_KLUCZU.includes(faza)) continue;
+
+    const sloty = slotyFazy(faza, {
+      slots: [
+        { klucz: Object.keys(DOMYSLNE[faza])[0], limit: 1 },
+        { klucz: "ub_winner", limit: 1 },
+      ],
+    });
+
+    assert.deepEqual(
+      sloty.map((s) => s.klucz),
+      Object.keys(DOMYSLNE[faza]),
+      `${faza}: nieznany klucz nie cofnal deklaracji do slotow domyslnych`,
+    );
+  }
+});
+
+test("LISTA FAZ PO KLUCZU zgadza sie z ksztaltem zapisu", async () => {
+  // To jest cala podstawa zwolnienia: faza moze przyjac nowy klucz WTEDY
+  // I TYLKO WTEDY, gdy jej zapis idzie po kluczu slotu, a nie po wypisanych
+  // kolumnach. O ksztalcie zapisu decyduje `kolumnaJson` w FAZY_TYPOW, wiec
+  // rozjazd miedzy tamtym polem a ta lista przywrocilby dokladnie ten blad,
+  // przed ktorym straznik chroni - i to po cichu.
+  const { FAZY_TYPOW } = await import(
+    "../server/lib/phasePredictionStore.js"
+  );
+
+  const zJsonem = FAZY.filter((faza) => FAZY_TYPOW[faza]?.kolumnaJson);
+
+  assert.deepEqual(
+    [...FAZY_PO_KLUCZU].sort(),
+    zJsonem.sort(),
+    "FAZY_PO_KLUCZU rozjechalo sie z kolumnaJson w FAZY_TYPOW",
   );
 });
 
-test("nieznany klucz nie przeciska sie przez limity", async () => {
+test("nowy klucz WCHODZI w limity fazy po kluczu", async () => {
   const pula = atrapaPuli([
     { config: { slots: [{ klucz: "lb_advancing", limit: 4 }] } },
   ]);
 
   const limity = await getPhaseLimits(pula, "1", 1, "doubleelim");
 
-  assert.equal(limity.lb_advancing, undefined, "nieznana grupa weszla w limity");
-  assert.deepEqual(Object.keys(limity).sort(), [
-    "lowerFinalA",
-    "lowerFinalB",
-    "upperFinalA",
-    "upperFinalB",
+  assert.equal(limity.lb_advancing, 4, "nowa grupa nie weszla w limity");
+  assert.deepEqual(Object.keys(limity), ["lb_advancing"]);
+});
+
+test("nieznany klucz nie przeciska sie przez limity fazy na kolumnach", async () => {
+  const pula = atrapaPuli([
+    { config: { slots: [{ klucz: "lb_advancing", limit: 4 }] } },
   ]);
+
+  const limity = await getPhaseLimits(pula, "1", 1, "playoffs");
+
+  assert.equal(limity.lb_advancing, undefined, "nieznana grupa weszla w limity");
+  assert.deepEqual(
+    Object.keys(limity).sort(),
+    Object.keys(DOMYSLNE.playoffs).sort(),
+  );
+});
+
+test("zrodlo moze wskazywac NOWY klucz", () => {
+  // Bez tego etap 2 nie dawalby nic nowego: caly przeplyw z pytania
+  // (zwyciezca finalu UB -> polfinal) stoi na slotach, ktorych dzis nie ma.
+  const sloty = slotyFazy("doubleelim", {
+    slots: [
+      { klucz: "upperFinal", limit: 2 },
+      {
+        klucz: "semifinalA",
+        limit: 2,
+        zrodla: [{ z: "upperFinal", bierze: "zwyciezca" }],
+      },
+    ],
+  });
+
+  assert.equal(sloty.length, 2, "deklaracja nowego przeplywu zostala odrzucona");
+  assert.deepEqual(sloty[1].zrodla, [{ z: "upperFinal", bierze: "zwyciezca" }]);
+});
+
+test("nowy klucz NIE omija pozostalych sprawdzen", () => {
+  // Zwolnienie dotyczy wylacznie tego, czy kod zna klucz. Reszta walidacji
+  // ma dzialac tak samo, inaczej "nowy klucz" bylby furtka na wszystko.
+  const zle = [
+    ["klucz ze spacja", [{ klucz: "ub winner", limit: 1 }]],
+    ["klucz o nazwie slots", [{ klucz: "slots", limit: 1 }]],
+    ["brak limitu", [{ klucz: "ub_winner" }]],
+    ["limit ponad 64", [{ klucz: "ub_winner", limit: 65 }]],
+    ["punkty ujemne", [{ klucz: "ub_winner", limit: 1, punkty: -5 }]],
+    [
+      "zrodlo do nieistniejacego slotu",
+      [{ klucz: "ub_winner", limit: 1, zrodla: [{ z: "ub_loser", bierze: "zwyciezca" }] }],
+    ],
+    [
+      "cykl na nowych kluczach",
+      [
+        { klucz: "ub_winner", limit: 1, zrodla: [{ z: "lb_winner", bierze: "zwyciezca" }] },
+        { klucz: "lb_winner", limit: 1, zrodla: [{ z: "ub_winner", bierze: "zwyciezca" }] },
+      ],
+    ],
+  ];
+
+  for (const [opis, slots] of zle) {
+    assert.deepEqual(
+      slotyFazy("doubleelim", { slots }).map((s) => s.klucz),
+      Object.keys(DOMYSLNE.doubleelim),
+      `${opis}: deklaracja zostala przyjeta, a nie powinna`,
+    );
+  }
 });
 
 test("kazdy klucz domyslny ma kolumne w bazie, i odwrotnie", async () => {

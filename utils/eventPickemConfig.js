@@ -64,6 +64,22 @@ const OPCJONALNE = { playoffs: ["third"] };
 // Poniższa tabela to już tylko DOMYŚLNA nazwa grupy dla fazy bez własnej
 // deklaracji i odwzorowuje dokładnie dawne booleany: jedna wspólna grupa
 // tam, gdzie było `true`, brak grupy tam, gdzie było `false`.
+// FAZY, KTORE TRZYMAJA TYPY PO KLUCZU SLOTU, A NIE W STALEJ KOLUMNIE.
+//
+// Tylko one moga zadeklarowac slot o kluczu, ktorego kod nie zna. Dla reszty
+// klucz spoza DOMYSLNE nie ma gdzie trzymac typu i konczy sie to utrata typu
+// bez bledu - patrz strażnik w slotyZKonfiguracji.
+//
+// Double elimination wyszlo z tej grupy migracja 0018: typy fazy leza
+// w kolumnie `picks` jako JSON z kluczem slotu, a zapis, odczyt i liczenie
+// punktow chodza po slotach, nie po czterech wypisanych nazwach.
+//
+// LISTY PILNUJE TEST. Pole `kolumnaJson` w FAZY_TYPOW (server/lib/
+// phasePredictionStore.js) jest tym, co naprawde decyduje o ksztalcie zapisu,
+// wiec rozjazd miedzy nim a ta stala przywrocilby dokladnie ten blad, przed
+// ktorym strażnik chroni.
+const FAZY_PO_KLUCZU = ["doubleelim"];
+
 const WSPOLNA = "wszystkie";
 
 const DOMYSLNA_UNIKALNOSC = {
@@ -119,6 +135,13 @@ function jestFaza(phase) {
 // format byłby gorszy od odrzuconego, bo wyglądałby na działający.
 const SLOT_KLUCZ = /^[a-zA-Z][A-Za-z0-9_]*$/;
 
+// Czesci wyniku slotu, z ktorych inny slot moze wziac druzyne.
+//
+// Domkniete na dwie, bo tylko te dwie da sie wskazac bez dodatkowej wiedzy:
+// slot wymienia uczestnikow, a mecz rozstrzyga miedzy nimi. "Trzeci",
+// "czwarty" i reszta wymagalaby kolejnosci, ktorej wynik fazy nie niesie.
+const BIERZE = ["zwyciezca", "przegrany"];
+
 function limitPoprawny(wartosc) {
   return Number.isInteger(wartosc) && wartosc >= 0 && wartosc <= 64;
 }
@@ -153,6 +176,11 @@ function slotyDomyslne(phase) {
     // drabinka rysuje dla nich jedna kolumne slotow. Pole istnieje, zeby
     // nie trzeba bylo sprawdzac jego obecnosci przy kazdym odczycie.
     wchodzi_do: null,
+
+    // Żaden slot domyślny nie bierze drużyny z innego slotu - przepływ
+    // drabinki opisuje się wyłącznie w deklaracji. Pole stoi tu po to, żeby
+    // kształt slotu nie zależał od tego, skąd slot pochodzi.
+    zrodla: [],
 
     // SLOT DOMYSLNY, NIE Z DEKLARACJI. Rozroznienie jest potrzebne na
     // ekranie: wiersz "format tej fazy" ma wlasna tablice nazw ("Upper
@@ -190,7 +218,7 @@ function slotyZKonfiguracji(zapisane, phase) {
     if (widziane.has(klucz)) return null;
     if (klucz === "slots") return null;
 
-    // KLUCZ MUSI BYC JEDNYM Z TYCH, KTORE FAZA ZNA.
+    // KLUCZ MUSI MIEC GDZIE TRZYMAC TYP.
     //
     // To niezmiennik, ktory stal tu przed etapem 1: `scalLimity` iterowalo po
     // `Object.keys(domyslne)` i nieznane klucze z bazy ignorowalo, "bo
@@ -211,8 +239,17 @@ function slotyZKonfiguracji(zapisane, phase) {
     // Odrzucenie przy odczycie konfiguracji jest najwczesniejszym miejscem,
     // w ktorym da sie to zlapac - i jedynym, w ktorym nikt jeszcze nie stracil
     // typu. Reszta deklaracji (etykieta, limit, punkty, unikalnosc,
-    // wchodzi_do) zostaje w pelni dowolna.
-    if (!Object.prototype.hasOwnProperty.call(DOMYSLNE[phase] || {}, klucz)) {
+    // wchodzi_do, zrodla) zostaje w pelni dowolna.
+    //
+    // ETAP 2 ZWOLNIL Z TEGO FAZY Z FAZY_PO_KLUCZU. Powyzsze opisuje zapis
+    // w stalych kolumnach i dla double elimination przestalo byc prawda przy
+    // migracji 0018: typ siedzi tam w JSON-ie pod kluczem slotu, wiec slot
+    // o nowym kluczu MA gdzie trzymac typ. Dla pozostalych pieciu faz nic sie
+    // nie zmienia, bo nic sie nie zmienilo w tym, jak zapisuja.
+    if (
+      !FAZY_PO_KLUCZU.includes(phase) &&
+      !Object.prototype.hasOwnProperty.call(DOMYSLNE[phase] || {}, klucz)
+    ) {
       return null;
     }
 
@@ -259,6 +296,63 @@ function slotyZKonfiguracji(zapisane, phase) {
       return null;
     }
 
+    // ŹRÓDŁA: SKĄD SLOT BIERZE DRUŻYNY, KTÓRYCH NIKT NIE TYPUJE.
+    //
+    // Lista wymienia WYŁĄCZNIE wpisy pochodne, a resztę do `limit` typuje
+    // gracz. Dopisywanie `{typuje: true}` za każdy wolny wpis byłoby drugim
+    // sposobem powiedzenia tego, co `limit` mówi już raz.
+    //
+    // `zrodla.length === limit` znaczy slot w całości wyliczony - czyli ten
+    // przypadek, o który chodziło przy zwycięzcy Upper Bracketu: pokazany
+    // jako wybrany i nie do ruszenia, bo nie ma w nim nic do wybrania.
+    //
+    // ETAP 1 NICZEGO NIE WYLICZA. To jest sama deklaracja: pole przechodzi
+    // walidację i jedzie dalej w slocie, a kto je przeczyta i co z nim zrobi,
+    // rozstrzygają kolejne etapy.
+    //
+    // PUSTA TABLICA JEST POPRAWNA i znaczy dokładnie "bez źródeł". Inaczej
+    // niż `unikalnosc: ""`, która wygląda na ustawioną, a działa jak brak -
+    // `[]` mówi prawdę. Co ważniejsze, to WŁASNY WYNIK tej funkcji: slot bez
+    // źródeł wychodzi stąd z `zrodla: []`, a zapis z panelu przepuszcza
+    // gotowe sloty przez tę walidację drugi raz (`scalLimity`). Odrzucanie
+    // pustej tablicy kasowałoby format turnieju przy pierwszym "zapisz" -
+    // bez błędu, bo deklaracja po prostu wracałaby do slotów domyślnych.
+    if (!niePodano(surowy.zrodla)) {
+      if (!Array.isArray(surowy.zrodla)) return null;
+
+      // WIĘCEJ ŹRÓDEŁ NIŻ MIEJSC. Przepuszczone, dałoby slot, w którym
+      // ostatnia drużyna nie ma się gdzie zmieścić - i nie da się powiedzieć,
+      // która ma wypaść, bo źródła nie mają pierwszeństwa.
+      if (surowy.zrodla.length > limit) return null;
+
+      const pary = new Set();
+
+      for (const zrodlo of surowy.zrodla) {
+        // JEDYNY STRAŻNIK KSZTAŁTU, KTÓRY COKOLWIEK ZMIENIA - zmierzone,
+        // nie założone. Bez niego `null` w liście nie jest odrzucany, tylko
+        // WYWRACA odczyt konfiguracji na TypeError przy `zrodlo.z`.
+        //
+        // Stały tu obok dwa dalsze: "wpis nie jest tablicą" i "`z` jest
+        // napisem pasującym do SLOT_KLUCZ". Oba były martwe - każdy taki wpis
+        // odpada tak czy owak, bo `bierze` nie jest wtedy jedną ze znanych
+        // części albo `z` nie nazywa żadnego slotu tej fazy. Wyłączenie ich
+        // po kolei nie zmieniało ani jednej odpowiedzi.
+        if (!zrodlo || typeof zrodlo !== "object") return null;
+
+        // Tego nie ma GDZIE INDZIEJ: sprawdzenie grafu patrzy wyłącznie na
+        // `z`, więc bez tej linii `bierze: "trzeci"` wchodzi do slotu i czeka,
+        // aż polegnie na nim dopiero ten etap, który zacznie źródła wyliczać.
+        if (!BIERZE.includes(zrodlo.bierze)) return null;
+
+        // To samo źródło dwa razy wpisałoby tę samą drużynę dwa razy.
+        const para = `${zrodlo.z}/${zrodlo.bierze}`;
+
+        if (pary.has(para)) return null;
+
+        pary.add(para);
+      }
+    }
+
     // Pusty napis odrzucamy razem ze złym typem. `unikalnosc: ""` wyglądałoby
     // na ustawione, a działało jak brak grupy - czyli cicho zdejmowałoby
     // kontrolę rozłączności. Brak grupy trzeba napisać wprost jako null.
@@ -287,6 +381,13 @@ function slotyZKonfiguracji(zapisane, phase) {
     };
 
     if (!niePodano(surowy.punkty)) slot.punkty = surowy.punkty;
+
+    // Zawsze obecne, tak samo jak `wchodzi_do` - czytający nie ma pytać, czy
+    // pole istnieje. Przepisane pole po polu, żeby literówka obok `z` albo
+    // `bierze` nie pojechała dalej jako cicho ignorowane ustawienie.
+    slot.zrodla = niePodano(surowy.zrodla)
+      ? []
+      : surowy.zrodla.map((z) => ({ z: z.z, bierze: z.bierze }));
     // Zawsze obecne, zeby drabinka nie musiala pytac, czy klucz istnieje.
     slot.wchodzi_do = niePodano(surowy.wchodzi_do) ? null : surowy.wchodzi_do;
 
@@ -296,7 +397,56 @@ function slotyZKonfiguracji(zapisane, phase) {
     wynik.push(slot);
   }
 
+  // GRAF ŹRÓDEŁ SPRAWDZANY DOPIERO TERAZ, NA KOMPLECIE SLOTÓW. W pętli wyżej
+  // się nie da: slot wolno wymienić przed tym, z którego bierze, więc
+  // w połowie przebiegu "nie znam takiego klucza" nie odróżnia literówki od
+  // zwykłego odwołania w przód.
+  if (!grafZrodelPoprawny(wynik)) return null;
+
   return wynik;
+}
+
+/**
+ * Czy graf źródeł trzyma się kupy: każde źródło wskazuje slot TEJ fazy
+ * i nigdzie nie ma cyklu (wzięcie z samego siebie jest cyklem długości 1).
+ *
+ * CYKL ODRZUCAMY TUTAJ, A NIE PRZY WYLICZANIU. Wyliczanie musi zacząć od
+ * slotu bez źródeł i iść w górę - a w cyklu takiego slotu nie ma. Skończyłoby
+ * się albo zapętleniem, albo czymś gorszym: slot zostałby pusty i wyglądał
+ * na nieobstawiony, choć nikt niczego nie pominął. Deklaracja jest jedynym
+ * miejscem, w którym widać cały graf naraz.
+ */
+function grafZrodelPoprawny(sloty) {
+  const poKluczu = new Map(sloty.map((s) => [s.klucz, s]));
+
+  for (const slot of sloty) {
+    for (const zrodlo of slot.zrodla) {
+      if (!poKluczu.has(zrodlo.z)) return false;
+    }
+  }
+
+  // Obchód w głąb z trzema stanami: nietknięty, na stosie, domknięty.
+  // Ponowne wejście na slot STOJĄCY NA STOSIE to cykl.
+  const stan = new Map();
+
+  function zejdz(klucz) {
+    const biezacy = stan.get(klucz);
+
+    if (biezacy === "domkniety") return true;
+    if (biezacy === "na_stosie") return false;
+
+    stan.set(klucz, "na_stosie");
+
+    for (const zrodlo of poKluczu.get(klucz).zrodla) {
+      if (!zejdz(zrodlo.z)) return false;
+    }
+
+    stan.set(klucz, "domkniety");
+
+    return true;
+  }
+
+  return sloty.every((slot) => zejdz(slot.klucz));
 }
 
 /**
@@ -731,6 +881,7 @@ function sprawdzWynik(phase, limity, wybory, sloty) {
 
 module.exports = {
   FAZY,
+  FAZY_PO_KLUCZU,
   DOMYSLNE,
   getEventPickemConfig,
   getPhaseLimits,
