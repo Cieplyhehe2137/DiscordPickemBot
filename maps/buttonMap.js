@@ -26,7 +26,6 @@ module.exports = {
   start_swiss_: "openSwissDropdown",
   confirm_official_swiss_results: "submitSwissResultsDropdown",
   confirm_swiss: "submitSwissDropdown",
-  "confirm_swiss_results:": "submitSwissResultsDropdown",
   set_results_swiss_stage1: "openSwissResultsDropdown",
   set_results_swiss_stage2: "openSwissResultsDropdown",
   set_results_swiss_stage3: "openSwissResultsDropdown",
@@ -51,7 +50,6 @@ module.exports = {
   "panel:open:matches": "panelOpenMenu",
   "panel:open:db": "panelOpenMenu",
   "panel:open:danger": "panelOpenMenu",
-  "panel:danger:cancel": "panelDangerCancel",
   "panel:open:teams": "openTeamsManager",
   "panel:open:audit": "eventAudit",
   "panel:audit:refresh": "eventAudit",
@@ -79,8 +77,6 @@ module.exports = {
   match_admin_exact_open: "matchAdminExactOpen",
   match_user_exact_open: "matchUserExactOpen",
   match_booster_activate: "matchBoosterActivate",
-  match_admin_exact_open_next: "matchAdminExactOpenNext",
-  match_user_exact_open_next: "matchUserExactOpenNext",
   match_exact_open: "matchUserExactOpen",
   match_add_cancel: "matchAddCancel",
   match_add_again: "matchAddAgain",
@@ -99,7 +95,6 @@ module.exports = {
   "panel:open:mvp": "openMvpAdminPanel",
   "mvp:admin:candidates": "openMvpCandidatesModalEntry",
   "mvp:admin:result": "openAdminMvpResultEntry",
-  "mvp:set_result": "openMvpAdminPanel",
 
   // ===== COFANIE WYNIKU MECZU =====
 
