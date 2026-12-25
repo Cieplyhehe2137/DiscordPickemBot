@@ -1,18 +1,9 @@
 // maps/dropdownMap.js
 module.exports = {
-  // Swiss stage prediction
-  swiss_3_0_stage1: "submitSwissDropdown",
-  swiss_0_3_stage1: "submitSwissDropdown",
-  swiss_advancing_stage1: "submitSwissDropdown",
-  swiss_3_0_stage2: "submitSwissDropdown",
-  swiss_0_3_stage2: "submitSwissDropdown",
-  swiss_advancing_stage2: "submitSwissDropdown",
-  swiss_3_0_stage3: "submitSwissDropdown",
-  swiss_0_3_stage3: "submitSwissDropdown",
-  swiss_advancing_stage3: "submitSwissDropdown",
-  confirm_stage1: "submitSwissDropdown",
-  confirm_stage2: "submitSwissDropdown",
-  confirm_stage3: "submitSwissDropdown",
+  // Swissa tu nie ma celowo. Jego formularze doklejaja etap po dwukropku
+  // (`swiss_3_0:stage2`, `confirm_swiss:stage2`), wiec lapia je klucze bez
+  // etapu w selectMap i buttonMap. Wczesniejsze klucze z etapem w nazwie
+  // (`swiss_3_0_stage1`) nie mialy jak sie wykonac i zostaly usuniete.
 
   // Playoffs prediction
   playoffs_semifinalists: "submitPlayoffsDropdown",
@@ -20,19 +11,6 @@ module.exports = {
   playoffs_winner: "submitPlayoffsDropdown",
   playoffs_third_place: "submitPlayoffsDropdown",
   confirm_playoffs: "submitPlayoffsDropdown", // ← DODAJ TO!
-
-  official_swiss_3_0_stage1: "submitSwissResultsDropdown",
-  official_swiss_0_3_stage1: "submitSwissResultsDropdown",
-  official_swiss_advancing_stage1: "submitSwissResultsDropdown",
-  official_swiss_3_0_stage2: "submitSwissResultsDropdown",
-  official_swiss_0_3_stage2: "submitSwissResultsDropdown",
-  official_swiss_advancing_stage2: "submitSwissResultsDropdown",
-  official_swiss_3_0_stage3: "submitSwissResultsDropdown",
-  official_swiss_0_3_stage3: "submitSwissResultsDropdown",
-  official_swiss_advancing_stage3: "submitSwissResultsDropdown",
-  confirm_swiss_results_stage1: "submitSwissResultsDropdown",
-  confirm_swiss_results_stage2: "submitSwissResultsDropdown",
-  confirm_swiss_results_stage3: "submitSwissResultsDropdown",
 
   results_playoffs_semifinalists: "submitPlayoffsResultsDropdown",
   results_playoffs_finalists: "submitPlayoffsResultsDropdown",
@@ -54,11 +32,9 @@ module.exports = {
   open_doubleelim_results: "openDoubleElimResultsDropdown",
 
   // Play-In
-  playin_qualified: "submitPlayinDropdown",
   confirm_playin: "submitPlayinDropdown",
   official_playin_teams: "submitPlayinResultsDropdown",
   confirm_playin_results: "submitPlayinResultsDropdown",
-  archive_file_select: "submitArchiveDropdown",
 
   // MATCHES
   match_admin_phase_select: "matchAdminPhaseSelect",

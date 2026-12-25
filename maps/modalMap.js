@@ -6,7 +6,6 @@ module.exports = {
   "edit_match_modal:": "editMatchModal",
 
   // ===== TEAMS MANAGER =====
-  "teams:add_modal": "teamsAddSubmit",
   "teams:rename_modal": "teamsRenameSubmit",
   "teams:import_modal": "teamsImportSubmit",
   "teams:add:submit": "teamsAddSubmit",
