@@ -756,7 +756,13 @@ registerMatchOpsRoutes(app, {
 
 // Przeniesione do server/routes/playerProfile.js. Wywolanie stoi tam, gdzie byly trasy -
 // kolejnosc rejestracji jest zachowaniem, bo Express bierze pierwsza.
-registerPlayerProfileRoutes(app, { findNameFromPicks, pool, scoring: SCORING });
+registerPlayerProfileRoutes(app, {
+  checkPickemGate,
+  findNameFromPicks,
+  isMatchLocked,
+  pool,
+  scoring: SCORING,
+});
 
 // Wyszukiwarka graczy i audyt jednego gracza (server/routes/adminUsers.js).
 // Obie trasy maja WIECEJ segmentow niz /api/events/:slug/leaderboard,
@@ -801,7 +807,7 @@ registerAdminUserPhasePickRoutes(app, {
 // Pojedynek dwoch graczy (server/routes/headToHead.js). Dostaje sama pule,
 // bo liczy wylacznie czesc wspolna typow - nazwy, awatary i statystyki obu
 // stron strona porownania bierze z dwoch profili.
-registerHeadToHeadRoutes(app, { pool });
+registerHeadToHeadRoutes(app, { isMatchLocked, pool });
 
 // Rywale gracza w turnieju (server/routes/rivals.js). Stoi obok pojedynku,
 // bo odpowiada na pytanie, ktore przed nim pada: z KIM sie wlasciwie scigam.

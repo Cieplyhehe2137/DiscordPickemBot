@@ -1,5 +1,6 @@
 import { buildDuel } from "../lib/headToHead.js";
 import { brakTurnieju } from "../lib/eventResponses.js";
+import { areMatchPicksRevealed } from "../lib/pickVisibility.js";
 
 // Pojedynek dwóch graczy: wyłącznie mecze, które obaj obstawili.
 //
@@ -8,7 +9,7 @@ import { brakTurnieju } from "../lib/eventResponses.js";
 // profile - powtórzenie tamtej logiki tutaj znaczyłoby drugi zestaw zapytań
 // liczących to samo, który z czasem rozjedzie się z pierwszym.
 
-export function registerHeadToHeadRoutes(app, { pool }) {
+export function registerHeadToHeadRoutes(app, { isMatchLocked, pool }) {
   app.get(
     "/api/public/events/:slug/head-to-head/:userA/:userB",
     async (req, res) => {
@@ -50,6 +51,9 @@ export function registerHeadToHeadRoutes(app, { pool }) {
           m.team_a,
           m.team_b,
           m.best_of,
+          m.start_time_utc,
+          m.is_locked,
+          m.lock_override,
 
           mr.res_a,
           mr.res_b,
@@ -109,7 +113,11 @@ export function registerHeadToHeadRoutes(app, { pool }) {
           ],
         );
 
-        const { matches, summary } = buildDuel(rows);
+        // Pojedynek zawsze pokazuje czyjes CUDZE typy, takze gdy oglada go
+        // jeden z tej dwojki - wiec otwartych meczow nie ma tu dla nikogo.
+        const { matches, summary } = buildDuel(
+          rows.filter((row) => areMatchPicksRevealed(row, isMatchLocked)),
+        );
 
         return res.json({
           event: {

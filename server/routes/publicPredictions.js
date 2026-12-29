@@ -15,6 +15,7 @@
 
 import { parseMatchPredictionBody } from "../lib/matchPredictionInput.js";
 import { saveMatchPrediction } from "../lib/matchPredictionStore.js";
+import { areMatchPicksRevealed, isOwnPicks } from "../lib/pickVisibility.js";
 
 export function registerPublicPredictionRoutes(
   app,
@@ -369,10 +370,18 @@ export function registerPublicPredictionRoutes(
                   mp.pred_b,
                   mp.pred_exact_a,
                   mp.pred_exact_b,
-                  m.best_of
+                  m.best_of,
+                  m.start_time_utc,
+                  m.is_locked,
+                  m.lock_override,
+                  mr.res_a,
+                  mr.res_b
               FROM match_predictions mp
               JOIN matches m
                 ON m.id = mp.match_id
+              LEFT JOIN match_results mr
+                ON mr.event_id = mp.event_id
+               AND mr.match_id = mp.match_id
               WHERE mp.event_id = ?
                 AND mp.user_id = ?
               `,
@@ -410,8 +419,12 @@ export function registerPublicPredictionRoutes(
         });
       }
 
+      const visible = isOwnPicks(req, userId)
+        ? rows
+        : rows.filter((row) => areMatchPicksRevealed(row, isMatchLocked));
+
       res.json({
-        predictions: rows.map((row) => {
+        predictions: visible.map((row) => {
           const bestOf = Number(row.best_of || 1);
 
           const maps =
