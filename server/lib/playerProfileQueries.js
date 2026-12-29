@@ -82,7 +82,10 @@ export async function loadPlayerProfileRows({ pool, slug, userId }) {
         id,
         guild_id,
         name,
-        slug
+        slug,
+        status,
+        is_open,
+        is_active
       FROM events
       WHERE slug = ?
       LIMIT 1
@@ -349,6 +352,9 @@ SELECT
 
     m.team_a,
     m.team_b,
+    m.start_time_utc,
+    m.is_locked,
+    m.lock_override,
 
     COALESCE(SUM(pts.points), 0) AS points
 
@@ -377,10 +383,14 @@ GROUP BY
     mr.res_a,
     mr.res_b,
     m.team_a,
-    m.team_b
+    m.team_b,
+    m.start_time_utc,
+    m.is_locked,
+    m.lock_override
 
+/* Bez LIMIT: trasa najpierw odsiewa mecze, na ktore da sie jeszcze typowac.
+   Ucieta tutaj dziesiatka bylaby w trakcie turnieju prawie pusta. */
 ORDER BY mp.match_id DESC
-LIMIT 10
 `,
       [slug, userId],
     ),

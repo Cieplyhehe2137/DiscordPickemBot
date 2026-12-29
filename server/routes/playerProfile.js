@@ -10,6 +10,14 @@ import { loadPlayerProfileRows } from "../lib/playerProfileQueries.js";
 import { buildPhasePoints } from "../lib/phasePoints.js";
 import { topPercent } from "../lib/topPercent.js";
 import { brakTurnieju } from "../lib/eventResponses.js";
+import {
+  areMatchPicksRevealed,
+  hideOpenPhasePicks,
+  isOwnPicks,
+} from "../lib/pickVisibility.js";
+
+// Tyle ostatnich typow pokazuje profil.
+const RECENT_PICKS = 10;
 
 // Profil gracza w evencie: punkty, skutecznosc, serie, rekordy, porownanie
 // z reszta stawki i historia typow.
@@ -25,7 +33,7 @@ import { brakTurnieju } from "../lib/eventResponses.js";
 
 export function registerPlayerProfileRoutes(
   app,
-  { findNameFromPicks, pool, scoring },
+  { checkPickemGate, findNameFromPicks, isMatchLocked, pool, scoring },
 ) {
   app.get("/api/public/events/:slug/players/:userId", async (req, res) => {
     try {
@@ -42,7 +50,7 @@ export function registerPlayerProfileRoutes(
         predictionStats,
         mapStats,
         rankRow,
-        recentPredictions,
+        recentPredictions: allPredictions,
         recentMapPredictions,
         bestMatch,
         streakRows,
@@ -50,7 +58,7 @@ export function registerPlayerProfileRoutes(
         bestMapMatch,
         correctMatchPointsStats,
         eventComparisonRows,
-        teamPicks,
+        teamPicks: allTeamPicks,
         historyRows,
         phaseScoreRows,
         glosowanieRows,
@@ -60,6 +68,20 @@ export function registerPlayerProfileRoutes(
       if (!event) {
         return brakTurnieju(res);
       }
+
+      const own = isOwnPicks(req, userId);
+
+      const recentPredictions = (
+        own
+          ? allPredictions
+          : allPredictions.filter((row) =>
+            areMatchPicksRevealed(row, isMatchLocked),
+          )
+      ).slice(0, RECENT_PICKS);
+
+      const teamPicks = own
+        ? allTeamPicks
+        : await hideOpenPhasePicks(allTeamPicks, { event, checkPickemGate });
 
       // Dopiero gdy profilu nie ma - nie ma po co odpytywac osmiu tabel faz
       // dla kogos, kto logowal sie na stronie i ma tam swoja nazwe.
