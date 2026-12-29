@@ -11,6 +11,12 @@
 // skad biora sie pula i konfiguracja - dzieki temu da sie go kiedys wywolac
 // w tescie z atrapami.
 
+import {
+  isExpectedState,
+  newOAuthState,
+  safeReturnTo,
+} from "../lib/loginSecurity.js";
+
 export function registerAuthRoutes(
   app,
   {
@@ -71,7 +77,11 @@ export function registerAuthRoutes(
   app.get("/api/auth/discord", (req, res) => {
     console.log("[AUTH] Discord login start");
 
-    req.session.returnTo = req.query.returnTo || "/public";
+    req.session.returnTo = safeReturnTo(req.query.returnTo);
+
+    // Zaczete juz logowanie zachowuje swoj state - inaczej druga karta
+    // uniewaznialaby pierwsza.
+    req.session.oauthState = req.session.oauthState || newOAuthState();
 
     req.session.save((err) => {
       if (err) {
@@ -84,12 +94,10 @@ export function registerAuthRoutes(
         redirect_uri: process.env.DISCORD_REDIRECT_URI,
         response_type: "code",
         scope: "identify guilds",
+        state: req.session.oauthState,
       });
 
       const url = `https://discord.com/oauth2/authorize?${params.toString()}`;
-
-      console.log("[AUTH] returnTo query:", req.query.returnTo);
-      console.log("[AUTH] returnTo saved:", req.session.returnTo);
 
       res.redirect(url);
     });
@@ -97,7 +105,26 @@ export function registerAuthRoutes(
 
   app.get("/api/auth/discord/callback", async (req, res) => {
     try {
-      const { code } = req.query;
+      const { code, state } = req.query;
+
+      // Bez tego obcy mogl podeslac link z WLASNYM kodem i zalogowac kogos
+      // na swoje konto.
+      if (!isExpectedState(req.session.oauthState, state)) {
+        // Odswiezenie albo "wstecz" po udanym logowaniu: sesja zostaje,
+        // jaka byla.
+        if (req.session.user) {
+          return res.redirect(`${webOrigin}/public`);
+        }
+
+        return res
+          .status(400)
+          .send(
+            "Logowanie wygasło albo zaczęło się w innej przeglądarce. " +
+              '<a href="/api/auth/discord">Zaloguj się ponownie</a>',
+          );
+      }
+
+      delete req.session.oauthState;
 
       if (!code) {
         return res.status(400).send("Missing code");
@@ -199,7 +226,8 @@ export function registerAuthRoutes(
           return res.status(500).send("Session save failed");
         }
 
-        const returnTo = req.session.returnTo || "/public";
+        // Sesje sprzed tej zmiany moga miec tu niesprawdzony adres.
+        const returnTo = safeReturnTo(req.session.returnTo);
         delete req.session.returnTo;
 
         res.redirect(`${webOrigin}${returnTo}`);

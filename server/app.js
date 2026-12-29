@@ -3,6 +3,7 @@ import cors from "cors";
 import { pool } from "./db.js";
 import { buildAllowedOrigins, createOriginCheck } from "./lib/origin.js";
 import { registerAuthRoutes } from "./routes/auth.js";
+import { resolveSessionSecret } from "./lib/loginSecurity.js";
 import { registerGuildRoutes } from "./routes/guilds.js";
 import { registerPublicPickemRoutes } from "./routes/publicPickem.js";
 import { registerPhaseResultRoutes } from "./routes/phaseResults.js";
@@ -368,7 +369,7 @@ const SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 app.use(
   session({
     store: sessionStore,
-    secret: process.env.SESSION_SECRET || "pickem-secret",
+    secret: resolveSessionSecret(),
     resave: false,
     saveUninitialized: false,
     rolling: true,

@@ -116,7 +116,7 @@ simply `undefined` under Plesk, with nothing to indicate why.
 | | |
 | --- | --- |
 | `PORT` | default 3301 |
-| `SESSION_SECRET` | signs session cookies — set it, there is an insecure fallback |
+| `SESSION_SECRET` | signs session cookies — set it, otherwise a random one is used and every restart logs everyone out |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `DISCORD_REDIRECT_URI` | OAuth login |
 | `WEB_ORIGIN` | comma-separated origins allowed in CORS |
 | `WEB_ORIGIN_SUFFIX` | wildcard suffix, for per-branch preview URLs |
