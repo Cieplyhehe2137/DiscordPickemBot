@@ -21,6 +21,13 @@ function buildMenu(customId) {
             value: "results:export",
             emoji: "📁",
           },
+          {
+            // Eksport przelicza punkty po drodze, ale nie da sie przeliczyc
+            // BEZ eksportowania - a to dwie rozne potrzeby.
+            label: "Przelicz punkty",
+            value: "results:recalc",
+            emoji: "🧮",
+          },
           { label: "Swiss — Stage 1", value: "results:swiss1", emoji: "📑" },
           { label: "Swiss — Stage 2", value: "results:swiss2", emoji: "📑" },
           { label: "Swiss — Stage 3", value: "results:swiss3", emoji: "📑" },

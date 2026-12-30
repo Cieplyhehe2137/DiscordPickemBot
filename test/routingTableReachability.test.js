@@ -56,10 +56,6 @@ const SKIP_DIRS = new Set(["node_modules", "dist", "coverage", ".git"]);
 // PRZYCISKU. Usuniecie uchwytu skasowaloby zdolnosc, a nie smiec; dorobienie
 // przycisku jest tu wlasciwa naprawa.
 const DOORLESS_KEYS = {
-  // Przelicza punkty turnieju wraz z blokada na turnieju zarchiwizowanym.
-  // Panel administratora nie ma dla niego pozycji w menu.
-  calculate_scores: "buttonMap.js",
-
   // Zasiew rostera z pliku teams.json. Inne od `teams:import` (tam wkleja sie
   // nazwy w oknie), wiec nie ma zamiennika.
   "teams:seed_from_file": "buttonMap.js",
