@@ -7,6 +7,7 @@ const {
 
 const VALUE_TO_TARGET_CUSTOM_ID = {
   "results:export": "export_ranking",
+  "results:recalc": "calculate_scores",
   "results:playin": "set_results_playin",
   "results:swiss1": "set_results_swiss_stage1",
   "results:swiss2": "set_results_swiss_stage2",
