@@ -105,9 +105,12 @@ test("USZKODZONY picks nie blokuje zapisu", async () => {
   assert.deepEqual(zapisanePicks(pula).upperFinalA, ["Spirit"]);
 });
 
-test("faza BEZ kolumny JSON nie dostaje dodatkowego odczytu", async () => {
-  // Scalanie kosztuje jedno zapytanie. Pozostale cztery fazy nie maja czego
-  // scalac, wiec nie maja za co placic.
+test("KAZDA faza scala przez jeden dodatkowy odczyt", async () => {
+  // Przedtem stal tu strażnik odwrotny: "faza BEZ kolumny JSON nie dostaje
+  // dodatkowego odczytu". Migracja 0019 dala kolumne `picks` pozostalym
+  // szesciu tabelom, wiec fazy bez niej juz nie ma i nie ma czego pilnowac
+  // od tamtej strony. Pilnujemy wiec ceny: scalanie to DOKLADNIE jedno
+  // zapytanie wiecej, nie jedno na slot.
   const pula = pulaNaSucho();
 
   await zapisz(
@@ -116,12 +119,33 @@ test("faza BEZ kolumny JSON nie dostaje dodatkowego odczytu", async () => {
     "playoffs",
   );
 
-  assert.equal(pula.zapytania.length, 1, "doszedl odczyt, ktorego nie potrzeba");
-  assert.equal(
+  assert.equal(pula.zapytania.length, 2, "scalanie kosztuje wiecej niz odczyt");
+  assert.ok(
     wstawienie(pula).sql.includes("picks"),
-    false,
-    "faza bez kolumny JSON zapisuje picks",
+    "faza z kolumna JSON nie zapisuje picks",
   );
+});
+
+test("kazda faza pisze swoje wlasne klucze slotow", async () => {
+  // SEDNO WYDZIELENIA utils/slotPicks.js. Opis zapisu bierze sie dla TEJ
+  // fazy, a nie jeden dla wszystkich: z mapa kolumn Double Elim odczyt
+  // poprzedniego `picks` Swissa oddawalby `upperFinalA` i spolke - puste, bo
+  // tych kolumn w swiss_predictions nie ma - a scalenie wpisaloby je do
+  // JSON-a jako obce sloty. Wygladaloby to na typ, ktorego gracz nie
+  // postawil, w kazdym wierszu Swissa.
+  const pula = pulaNaSucho();
+
+  await zapisz(
+    pula,
+    { x3_0: ["Spirit"], x0_3: ["G2"], advancing: ["FURIA"] },
+    "stage2",
+  );
+
+  assert.deepEqual(Object.keys(zapisanePicks(pula)).sort(), [
+    "advancing",
+    "x0_3",
+    "x3_0",
+  ]);
 });
 
 test("odczyt przed zapisem pyta o TEN SAM wiersz, co zapis", async () => {

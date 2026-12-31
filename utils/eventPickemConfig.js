@@ -74,10 +74,16 @@ const OPCJONALNE = { playoffs: ["third"] };
 // w kolumnie `picks` jako JSON z kluczem slotu, a zapis, odczyt i liczenie
 // punktow chodza po slotach, nie po czterech wypisanych nazwach.
 //
-// LISTY PILNUJE TEST. Pole `kolumnaJson` w FAZY_TYPOW (server/lib/
-// phasePredictionStore.js) jest tym, co naprawde decyduje o ksztalcie zapisu,
-// wiec rozjazd miedzy nim a ta stala przywrocilby dokladnie ten blad, przed
-// ktorym strażnik chroni.
+// LISTY PILNUJE TEST: kazda faza z tej listy MUSI miec `kolumnaJson`
+// w FAZY_TYPOW (server/lib/phasePredictionStore.js), bo inaczej typ pod nowym
+// kluczem nie ma gdzie wyladowac i przepada po cichu.
+//
+// MIGRACJA 0019 dala kolumne `picks` wszystkim szesciu fazom, wiec sama
+// kolumna nie jest juz tym, co decyduje. Brakuje drugiej polowy: trasy gracza
+// przyjmuja trzy stale pola, a formularz bota sklada sie z tych samych
+// kluczy, wiec slot o nowym kluczu nie ma jak dojechac do zapisu. Dopisanie
+// tu kolejnej fazy to zmiana kontraktu zadania i formularzy - juz bez
+// migracji.
 const FAZY_PO_KLUCZU = ["doubleelim"];
 
 const WSPOLNA = "wszystkie";

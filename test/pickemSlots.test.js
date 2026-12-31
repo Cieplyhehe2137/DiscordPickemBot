@@ -752,22 +752,31 @@ test("FAZA NA KOLUMNACH nadal odrzuca nowy klucz, W CALOSCI", () => {
   }
 });
 
-test("LISTA FAZ PO KLUCZU zgadza sie z ksztaltem zapisu", async () => {
-  // To jest cala podstawa zwolnienia: faza moze przyjac nowy klucz WTEDY
-  // I TYLKO WTEDY, gdy jej zapis idzie po kluczu slotu, a nie po wypisanych
-  // kolumnach. O ksztalcie zapisu decyduje `kolumnaJson` w FAZY_TYPOW, wiec
-  // rozjazd miedzy tamtym polem a ta lista przywrocilby dokladnie ten blad,
-  // przed ktorym straznik chroni - i to po cichu.
+test("KAZDA FAZA PO KLUCZU ma gdzie ten klucz trzymac", async () => {
+  // To jest podstawa zwolnienia: faza moze przyjac nowy klucz tylko wtedy,
+  // gdy jej zapis ma kolumne `picks`. Faza dopisana do FAZY_PO_KLUCZU bez
+  // takiej kolumny traci typ PO CICHU - dokladnie ten blad, przed ktorym
+  // straznik chroni.
+  //
+  // DO MIGRACJI 0019 STALA TU ROWNOSC, bo `picks` miala jedna faza i obie
+  // listy znaczyly to samo. Teraz kolumne ma kazda z szesciu, a to warunek
+  // KONIECZNY, nie wystarczajacy: trasy gracza przyjmuja nadal trzy stale
+  // pola (`three_zero`, `zero_three`, `advancing` i odpowiedniki), a bot
+  // sklada formularz z tych samych kluczy, wiec slot o NOWYM kluczu nie ma
+  // jak do zapisu dojechac. Zwolnienie kolejnej fazy to zmiana kontraktu
+  // zadania i formularzy - juz bez migracji.
   const { FAZY_TYPOW } = await import(
     "../server/lib/phasePredictionStore.js"
   );
 
-  const zJsonem = FAZY.filter((faza) => FAZY_TYPOW[faza]?.kolumnaJson);
+  const bezJsona = FAZY_PO_KLUCZU.filter(
+    (faza) => !FAZY_TYPOW[faza]?.kolumnaJson,
+  );
 
   assert.deepEqual(
-    [...FAZY_PO_KLUCZU].sort(),
-    zJsonem.sort(),
-    "FAZY_PO_KLUCZU rozjechalo sie z kolumnaJson w FAZY_TYPOW",
+    bezJsona,
+    [],
+    "faza przyjmuje nowy klucz, a nie ma kolumny picks",
   );
 });
 

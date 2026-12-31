@@ -27,7 +27,7 @@
  * o wartości "stage1" / "stage2" / "stage3" (sprawdzone na produkcji:
  * dokładnie te trzy wartości, 1674 wiersze).
  */
-import { czytajTypy, wartosciZapisu } from "./doubleElimPicks.js";
+import { pickStoreFor } from "./slotPicks.js";
 
 export const FAZY_TYPOW = {
   stage1: {
@@ -35,23 +35,27 @@ export const FAZY_TYPOW = {
     stage: "stage1",
     tabelaWynikow: "swiss_results",
     kolumny: { x3_0: "pick_3_0", x0_3: "pick_0_3", advancing: "advancing" },
+    kolumnaJson: "picks",
   },
   stage2: {
     tabela: "swiss_predictions",
     stage: "stage2",
     tabelaWynikow: "swiss_results",
     kolumny: { x3_0: "pick_3_0", x0_3: "pick_0_3", advancing: "advancing" },
+    kolumnaJson: "picks",
   },
   stage3: {
     tabela: "swiss_predictions",
     stage: "stage3",
     tabelaWynikow: "swiss_results",
     kolumny: { x3_0: "pick_3_0", x0_3: "pick_0_3", advancing: "advancing" },
+    kolumnaJson: "picks",
   },
   playin: {
     tabela: "playin_predictions",
     tabelaWynikow: "playin_results",
     kolumny: { teams: "teams" },
+    kolumnaJson: "picks",
   },
   playoffs: {
     tabela: "playoffs_predictions",
@@ -63,6 +67,7 @@ export const FAZY_TYPOW = {
       third: "third_place_winner",
     },
     pojedyncze: ["winner", "third"],
+    kolumnaJson: "picks",
   },
   doubleelim: {
     tabela: "doubleelim_predictions",
@@ -159,6 +164,12 @@ export async function savePhasePrediction({
   const opis = FAZY_TYPOW[faza];
 
   if (!opis) throw new Error(`savePhasePrediction: nieznana faza ${faza}`);
+
+  // OPIS ZAPISU BIERZEMY DLA TEJ FAZY, nie jeden dla wszystkich. Z mapa
+  // kolumn Double Elim odczyt poprzedniego `picks` Swissa oddawalby klucze
+  // `upperFinalA` i spolke (puste, bo tych kolumn w tabeli nie ma), a scalenie
+  // nizej wpisaloby je do JSON-a jako obce sloty.
+  const { czytajTypy, wartosciZapisu } = pickStoreFor(faza);
 
   const pojedyncze = opis.pojedyncze || [];
 
