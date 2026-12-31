@@ -9,6 +9,9 @@
 // utils/doubleelimRepository.js.
 
 const toArr = require("./splitCsvList");
+const { pickStoreForFamily } = require("./slotPicks");
+
+const { parametryZapisu } = pickStoreForFamily("playin", "results");
 
 async function getCurrentPlayinResults(pool, guildId, eventId) {
   const [rows] = await pool.query(
@@ -54,15 +57,19 @@ async function getCurrentPlayinResults(pool, guildId, eventId) {
 // (splitCsvList) traktują oba tak samo, ale w bazie leżały dotąd oba
 // naraz, zależnie od tego, która ścieżka zapisywała. Jedna reprezentacja
 // braku jest tańsza w czytaniu niż dwie.
+// Wynik idzie do `picks` pod kluczem slotu, a stare kolumny sa dalej
+// wypelniane dla zgodnosci - patrz naglowek utils/slotPicks.js. Pusta lista
+// zapisuje sie w kolumnie jako NULL i tym zajmuje sie `parametryZapisu`.
 async function savePlayinResults(pool, { guildId, eventId, teams }) {
   await pool.query(
     `INSERT INTO playin_results
-       (guild_id, event_id, correct_teams, active)
-     VALUES (?, ?, ?, 1)
+       (guild_id, event_id, picks, correct_teams, active)
+     VALUES (?, ?, ?, ?, 1)
      ON DUPLICATE KEY UPDATE
+       picks = VALUES(picks),
        correct_teams = VALUES(correct_teams),
        active = 1`,
-    [guildId, eventId, teams.join(", ") || null],
+    [guildId, eventId, ...parametryZapisu({ teams })],
   );
 }
 

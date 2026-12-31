@@ -148,7 +148,25 @@ function fakeDb({ playinKlucz = KLUCZE.playin_results } = {}) {
     if (tabela && /^\s*UPDATE/.test(tekst)) {
       // Jedyne UPDATE w tych trasach to zapis Play-In po parze
       // (guild_id, event_id): korekta wyniku tego samego turnieju.
-      const [teams, guildId, eventId] = params;
+      //
+      // KOLUMNY CZYTAMY Z `SET`, NIE Z POZYCJI PARAMETRU. Stalo tu
+      // `const [teams, guildId, eventId] = params` i migracja 0019, ktora
+      // dolozyla przed `correct_teams` kolumne `picks`, przesunela te
+      // trojke o jedno pole: atrapa brala JSON za liste druzyn, a liste
+      // druzyn za guild_id, nie trafiala w zaden wiersz i poprawka wyniku
+      // wygladala na blad bazy.
+      // Wycinek konczy sie na WHERE: `guild_id = ?` tez pasuje do wzorca
+      // nizej i bez tego wszedlby na liste nadpisywanych kolumn.
+      const odSet = tekst.slice(
+        tekst.search(/SET/i),
+        tekst.search(/WHERE/i),
+      );
+
+      const kolumnySet = [...odSet.matchAll(/(\w+)\s*=\s*\?/g)].map(
+        (m) => m[1],
+      );
+
+      const [guildId, eventId] = params.slice(kolumnySet.length);
 
       const pasujace = tabele[tabela].filter(
         (w) => String(w.guild_id) === String(guildId) &&
@@ -156,7 +174,10 @@ function fakeDb({ playinKlucz = KLUCZE.playin_results } = {}) {
       );
 
       for (const w of pasujace) {
-        w.correct_teams = teams;
+        kolumnySet.forEach((kolumna, i) => {
+          w[kolumna] = params[i];
+        });
+
         w.active = 1;
       }
 

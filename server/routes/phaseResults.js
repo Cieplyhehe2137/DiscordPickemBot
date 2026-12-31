@@ -11,6 +11,15 @@
 // poza wcieciem.
 
 import { brakTurnieju } from "../lib/eventResponses.js";
+import { pickStoreForFamily } from "../lib/slotPicks.js";
+
+// Wynik fazy idzie do `picks` pod kluczem slotu, a kolumny `correct_*` sa
+// dalej wypelniane dla zgodnosci - tak samo jak typ gracza i z tego samego
+// powodu, co opisuje naglowek utils/slotPicks.js. Double Elim zapisuje swoj
+// wynik przez utils/doubleelimRepository.js i tych opisow nie potrzebuje.
+const WYNIKI_SWISS = pickStoreForFamily("swiss", "results");
+const WYNIKI_PLAYOFFS = pickStoreForFamily("playoffs", "results");
+const WYNIKI_PLAYIN = pickStoreForFamily("playin", "results");
 
 export function registerPhaseResultRoutes(
   app,
@@ -216,10 +225,11 @@ export function registerPhaseResultRoutes(
         await pool.query(
           `
               INSERT INTO swiss_results
-                (guild_id, event_id, stage, correct_3_0, correct_0_3, correct_advancing, active)
-              VALUES (?, ?, ?, ?, ?, ?, 1)
+                (guild_id, event_id, stage, picks, correct_3_0, correct_0_3, correct_advancing, active)
+              VALUES (?, ?, ?, ?, ?, ?, ?, 1)
               ON DUPLICATE KEY UPDATE
                 event_id = VALUES(event_id),
+                picks = VALUES(picks),
                 correct_3_0 = VALUES(correct_3_0),
                 correct_0_3 = VALUES(correct_0_3),
                 correct_advancing = VALUES(correct_advancing),
@@ -229,9 +239,7 @@ export function registerPhaseResultRoutes(
             guildId,
             event.id,
             stage,
-            x3_0.join(", "),
-            x0_3.join(", "),
-            advancing.join(", "),
+            ...WYNIKI_SWISS.parametryZapisu({ x3_0, x0_3, advancing }),
           ],
         );
 
@@ -391,9 +399,10 @@ export function registerPhaseResultRoutes(
         await pool.query(
           `
               INSERT INTO playoffs_results
-                (guild_id, event_id, correct_semifinalists, correct_finalists, correct_winner, correct_third_place_winner, active)
-              VALUES (?, ?, ?, ?, ?, ?, 1)
+                (guild_id, event_id, picks, correct_semifinalists, correct_finalists, correct_winner, correct_third_place_winner, active)
+              VALUES (?, ?, ?, ?, ?, ?, ?, 1)
               ON DUPLICATE KEY UPDATE
+                picks = VALUES(picks),
                 correct_semifinalists = VALUES(correct_semifinalists),
                 correct_finalists = VALUES(correct_finalists),
                 correct_winner = VALUES(correct_winner),
@@ -403,10 +412,15 @@ export function registerPhaseResultRoutes(
           [
             guildId,
             event.id,
-            semifinalists.join(", "),
-            finalists.join(", "),
-            winner || null,
-            third || null,
+            ...WYNIKI_PLAYOFFS.parametryZapisu({
+              semifinalists,
+              finalists,
+
+              // Pojedyncze opakowane w liste tutaj, zeby nazwa z przecinkiem
+              // nie rozpadla sie na dwie druzyny.
+              winner: winner ? [winner] : [],
+              third: third ? [third] : [],
+            }),
           ],
         );
 
@@ -673,16 +687,16 @@ export function registerPhaseResultRoutes(
         await runInTransaction(pool, async (conn) => {
           const [wynik] = await conn.query(
             `UPDATE playin_results
-                SET correct_teams = ?, active = 1
+                SET picks = ?, correct_teams = ?, active = 1
               WHERE guild_id = ? AND event_id = ?`,
-            [teams.join(", "), guildId, event.id],
+            [...WYNIKI_PLAYIN.parametryZapisu({ teams }), guildId, event.id],
           );
 
           if (wynik.affectedRows === 0) {
             await conn.query(
-              `INSERT INTO playin_results (guild_id, event_id, correct_teams, active)
-                   VALUES (?, ?, ?, 1)`,
-              [guildId, event.id, teams.join(", ")],
+              `INSERT INTO playin_results (guild_id, event_id, picks, correct_teams, active)
+                   VALUES (?, ?, ?, ?, 1)`,
+              [guildId, event.id, ...WYNIKI_PLAYIN.parametryZapisu({ teams })],
             );
           }
         });

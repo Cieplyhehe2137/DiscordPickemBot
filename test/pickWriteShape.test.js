@@ -61,6 +61,55 @@ const MIEJSCA = [
     tabela: "playin_predictions",
     rodzina: "playin",
   },
+
+  // Wyniki. Double Elim zapisuje swoj przez utils/doubleelimRepository.js,
+  // nie wlasnym INSERT-em, wiec tutaj go nie ma.
+  {
+    plik: "server/routes/phaseResults.js",
+    tabela: "swiss_results",
+    rodzina: "swiss",
+    rodzaj: "results",
+  },
+  {
+    plik: "server/routes/phaseResults.js",
+    tabela: "playoffs_results",
+    rodzina: "playoffs",
+    rodzaj: "results",
+  },
+  {
+    plik: "server/routes/phaseResults.js",
+    tabela: "playin_results",
+    rodzina: "playin",
+    rodzaj: "results",
+  },
+
+  // Te same wyniki zapisuje bot - repozytoriami, a Swiss wlasnym INSERT-em
+  // w uchwycie. Obie kopie musza isc rowno: pilnuje tego takze
+  // "bot i API nadpisuja DOKLADNIE te same kolumny" w phaseResultsWrite.
+  {
+    plik: "utils/playinRepository.js",
+    tabela: "playin_results",
+    rodzina: "playin",
+    rodzaj: "results",
+  },
+  {
+    plik: "utils/playoffsRepository.js",
+    tabela: "playoffs_results",
+    rodzina: "playoffs",
+    rodzaj: "results",
+  },
+  {
+    plik: "utils/doubleelimRepository.js",
+    tabela: "doubleelim_results",
+    rodzina: "doubleelim",
+    rodzaj: "results",
+  },
+  {
+    plik: "handlers/swiss/submitSwissResultsDropdown.js",
+    tabela: "swiss_results",
+    rodzina: "swiss",
+    rodzaj: "results",
+  },
 ];
 
 /** Pierwsza grupa w nawiasach od podanego miejsca, rozbita po przecinkach. */
@@ -97,15 +146,15 @@ function wstawienie(plik, tabela) {
   return { tresc, kolumny, wartosci: grupa(tresc, j) };
 }
 
-for (const { plik, tabela, rodzina } of MIEJSCA) {
-  test(`${plik}: picks stoi przed kolumnami zgodnosci`, () => {
+for (const { plik, tabela, rodzina, rodzaj = "predictions" } of MIEJSCA) {
+  test(`${plik} / ${tabela}: picks stoi przed kolumnami zgodnosci`, () => {
     const { kolumny } = wstawienie(plik, tabela);
 
     const i = kolumny.indexOf("picks");
 
     assert.notEqual(i, -1, "INSERT nie zapisuje kolumny picks");
 
-    const zgodnosci = Object.values(COMPAT_COLUMNS[rodzina].predictions);
+    const zgodnosci = Object.values(COMPAT_COLUMNS[rodzina][rodzaj]);
 
     assert.deepEqual(
       kolumny.slice(i + 1, i + 1 + zgodnosci.length),
@@ -114,7 +163,7 @@ for (const { plik, tabela, rodzina } of MIEJSCA) {
     );
   });
 
-  test(`${plik}: tyle wartosci, ile kolumn`, () => {
+  test(`${plik} / ${tabela}: tyle wartosci, ile kolumn`, () => {
     const { kolumny, wartosci } = wstawienie(plik, tabela);
 
     assert.equal(
@@ -124,11 +173,12 @@ for (const { plik, tabela, rodzina } of MIEJSCA) {
     );
   });
 
-  test(`${plik}: wartosci typu z jednego opisu zapisu`, () => {
+  test(`${plik} / ${tabela}: wartosci z jednego opisu zapisu`, () => {
     const { tresc } = wstawienie(plik, tabela);
 
-    assert.ok(
-      tresc.includes("...parametryZapisu("),
+    assert.match(
+      tresc,
+      /\.\.\.[\w$.]*parametryZapisu\(/,
       "typ nie idzie przez parametryZapisu - kolejnosc kolumn przestala byc pilnowana",
     );
   });
