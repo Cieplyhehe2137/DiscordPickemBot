@@ -16,6 +16,9 @@ const {
 
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
+const { pickStoreForFamily } = require("../../utils/slotPicks");
+
+const { parametryZapisu } = pickStoreForFamily("playoffs");
 
 const {
   getPhaseLimits,
@@ -318,16 +321,18 @@ module.exports = async (interaction) => {
         user_id,
         username,
         displayname,
+        picks,
         semifinalists,
         finalists,
         winner,
         third_place_winner,
         active
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
 
       ON DUPLICATE KEY UPDATE
         event_id            = VALUES(event_id),
+        picks               = VALUES(picks),
         semifinalists      = VALUES(semifinalists),
         finalists          = VALUES(finalists),
         winner              = VALUES(winner),
@@ -342,10 +347,18 @@ module.exports = async (interaction) => {
         userId,
         username,
         displayName,
-        picks.semifinalists.join(", "),
-        picks.finalists.join(", "),
-        winner,
-        thirdPick[0] || null,
+        // Typ idzie do kolumny `picks` pod kluczem slotu, a cztery stare
+        // kolumny sa dalej wypelniane - patrz naglowek utils/slotPicks.js.
+        // `picks` nizej to lokalna zmienna tego uchwytu, nie ta kolumna.
+        ...parametryZapisu({
+          semifinalists: picks.semifinalists,
+          finalists: picks.finalists,
+
+          // Pojedyncze opakowujemy w liste SAMI, zeby nazwa z przecinkiem
+          // nie rozpadla sie po drodze na dwie druzyny.
+          winner: winner ? [winner] : [],
+          third: thirdPick[0] ? [thirdPick[0]] : [],
+        }),
       ],
     );
 

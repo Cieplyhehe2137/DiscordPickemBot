@@ -292,6 +292,42 @@ function createPickStore(kolumnyZgodnosci) {
   };
 }
 
+// Opisy budowane RAZ, nie przy kazdym zapisie: to czyste funkcje domkniete
+// nad mapa kolumn, wiec jedna instancja na rodzine tabel wystarczy.
+const PICK_STORES = Object.fromEntries(
+  Object.entries(COMPAT_COLUMNS).map(([rodzina, rodzaje]) => [
+    rodzina,
+    Object.fromEntries(
+      Object.entries(rodzaje).map(([rodzaj, kolumny]) => [
+        rodzaj,
+        createPickStore(kolumny),
+      ]),
+    ),
+  ]),
+);
+
+/**
+ * Opis zapisu dla rodziny tabel.
+ *
+ * Trasa, ktora zna swoja faze z adresu, bierze opis WLASNIE TAK, a nie przez
+ * `pickStoreFor(req.params.stage)`: nazwy kolumn maja pochodzic z kodu, nigdy
+ * z zadania.
+ *
+ * @param {"swiss"|"playin"|"playoffs"|"doubleelim"} rodzina
+ * @param {"predictions"|"results"} rodzaj ktora tabela
+ */
+function pickStoreForFamily(rodzina, rodzaj = "predictions") {
+  const opisy = PICK_STORES[rodzina];
+
+  if (!opisy) throw new Error(`slotPicks: nieznana rodzina ${rodzina}`);
+
+  const opis = opisy[rodzaj];
+
+  if (!opis) throw new Error(`slotPicks: nieznany rodzaj tabeli ${rodzaj}`);
+
+  return opis;
+}
+
 /**
  * Opis zapisu dla fazy, po nazwie.
  *
@@ -301,17 +337,9 @@ function createPickStore(kolumnyZgodnosci) {
 function pickStoreFor(faza, rodzaj = "predictions") {
   const rodzina = PHASE_FAMILY[faza];
 
-  if (!rodzina) {
-    throw new Error(`slotPicks: nieznana faza ${faza}`);
-  }
+  if (!rodzina) throw new Error(`slotPicks: nieznana faza ${faza}`);
 
-  const kolumny = COMPAT_COLUMNS[rodzina][rodzaj];
-
-  if (!kolumny) {
-    throw new Error(`slotPicks: nieznany rodzaj tabeli ${rodzaj}`);
-  }
-
-  return createPickStore(kolumny);
+  return pickStoreForFamily(rodzina, rodzaj);
 }
 
 module.exports = {
@@ -319,4 +347,5 @@ module.exports = {
   PHASE_FAMILY,
   createPickStore,
   pickStoreFor,
+  pickStoreForFamily,
 };

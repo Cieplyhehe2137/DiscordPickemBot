@@ -19,6 +19,13 @@ const {
   PHASE_FAMILY,
   createPickStore,
   pickStoreFor,
+  pickStoreForFamily,
 } = require("../../utils/slotPicks");
 
-export { COMPAT_COLUMNS, PHASE_FAMILY, createPickStore, pickStoreFor };
+export {
+  COMPAT_COLUMNS,
+  PHASE_FAMILY,
+  createPickStore,
+  pickStoreFor,
+  pickStoreForFamily,
+};
