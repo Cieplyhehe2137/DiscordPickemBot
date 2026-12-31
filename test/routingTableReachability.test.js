@@ -60,10 +60,11 @@ const DOORLESS_KEYS = {
   // nazwy w oknie), wiec nie ma zamiennika.
   "teams:seed_from_file": "buttonMap.js",
 
-  // Godzina startu meczu: uchwyt otwiera okno `match_admin_start_submit`,
-  // ktore ma trase i ktorego pilnuje test/poolTimezone.test.js. Strona ani
-  // API nie maja odpowiednika - to jedyna droga do zapisu tej godziny.
-  "match_admin_start_open:": "buttonMap.js",
+  // Przelaczanie blokady meczu. Wyglada na wyparte: panel blokady prowadzi
+  // przez `match_lock_manager` -> `match_lock_select` -> `match_lock_set:`,
+  // a ten uchwyt robi to samo spod identyfikatora, ktorego nic nie wystawia.
+  // Zostaje, bo wymieniaja go matchLockConsistency.test.js i
+  // permissionChecks.test.js jako czesc rodziny blokady.
   "match_admin_lock_toggle:": "buttonMap.js",
 
   // Wybor etapu przed formularzem wyniku Swissa. Uchwyt wystawia

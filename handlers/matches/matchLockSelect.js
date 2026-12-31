@@ -102,7 +102,13 @@ module.exports = async function matchLockSelect(interaction) {
             inline: true,
           },
         )
-        .setDescription("Wybierz sposób działania blokady.");
+        .setDescription(
+          start === "brak"
+            ? "Wybierz sposób działania blokady.\n" +
+              "⚠️ Ten mecz **nie ma godziny startu**, więc tryb AUTO nie ma " +
+              "się na czym oprzeć — ustaw ją przyciskiem poniżej."
+            : "Wybierz sposób działania blokady.",
+        );
 
       const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder()
@@ -124,10 +130,22 @@ module.exports = async function matchLockSelect(interaction) {
           .setStyle(ButtonStyle.Success),
       );
 
+      // Godzina startu stoi w osobnym rzędzie, bo to nie jest czwarty tryb
+      // blokady, tylko dana, z której tryb AUTO liczy. Identyfikator niesie
+      // numer meczu, bo uchwyt czyta go wprost z customId - panel blokady nie
+      // zapisuje kontekstu admina.
+      const rzadStartu = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setCustomId(`match_admin_start_open:${match.id}`)
+          .setLabel(start === "brak" ? "Ustaw start" : "Zmień start")
+          .setEmoji("🕐")
+          .setStyle(ButtonStyle.Primary),
+      );
+
       return interaction.update({
         content: "",
         embeds: [embed],
-        components: [row],
+        components: [row, rzadStartu],
       });
     });
   } catch (err) {
