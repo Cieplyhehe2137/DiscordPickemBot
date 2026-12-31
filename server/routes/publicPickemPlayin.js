@@ -11,6 +11,11 @@ import {
   readPhaseForm,
   sendRejection,
 } from "../lib/phaseForms.js";
+import { pickStoreForFamily } from "../lib/slotPicks.js";
+
+// Typ idzie do `picks` pod kluczem slotu, a stara kolumna `teams` jest dalej
+// wypelniana dla zgodnosci - dlaczego, mowi naglowek utils/slotPicks.js.
+const { parametryZapisu } = pickStoreForFamily("playin");
 
 export function registerPublicPickemPlayinRoutes(
   app,
@@ -164,16 +169,18 @@ export function registerPublicPickemPlayinRoutes(
           user_id,
           username,
           displayname,
+          picks,
           teams,
           active,
           submitted_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
 
         ON DUPLICATE KEY UPDATE
           event_id = VALUES(event_id),
           username = VALUES(username),
           displayname = VALUES(displayname),
+          picks = VALUES(picks),
           teams = VALUES(teams),
           active = 1,
           submitted_at = CURRENT_TIMESTAMP
@@ -184,7 +191,7 @@ export function registerPublicPickemPlayinRoutes(
           userId,
           req.session.user?.username || userId,
           req.session.user?.global_name || req.session.user?.username || userId,
-          selectedTeams.join(", "),
+          ...parametryZapisu({ teams: selectedTeams }),
         ],
       );
 

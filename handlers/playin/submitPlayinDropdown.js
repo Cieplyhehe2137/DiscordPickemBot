@@ -15,6 +15,9 @@ const {
 
 const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
+const { pickStoreForFamily } = require("../../utils/slotPicks");
+
+const { parametryZapisu } = pickStoreForFamily("playin");
 
 const {
   getPhaseLimits,
@@ -276,20 +279,32 @@ module.exports = async (interaction) => {
         user_id,
         username,
         displayname,
+        picks,
         teams,
         active,
         submitted_at
       )
-      VALUES (?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
 
       ON DUPLICATE KEY UPDATE
         event_id     = VALUES(event_id),
+        picks        = VALUES(picks),
         teams        = VALUES(teams),
         displayname  = VALUES(displayname),
         active       = 1,
         submitted_at = CURRENT_TIMESTAMP
       `,
-      [guildId, currentEventId, userId, username, displayName, teamsString],
+      [
+        guildId,
+        currentEventId,
+        userId,
+        username,
+        displayName,
+
+        // Typ idzie do `picks` pod kluczem slotu, a stara kolumna `teams`
+        // jest dalej wypelniana - patrz naglowek utils/slotPicks.js.
+        ...parametryZapisu({ teams: picked }),
+      ],
     );
 
     clearDraft(NAMESPACE, cacheKey);

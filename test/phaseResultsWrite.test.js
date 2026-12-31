@@ -66,6 +66,10 @@ function bezKomentarzy(kod) {
     .join("\n");
 }
 
+// `kolumnaJson` znaczy: pierwszy parametr po guild_id / event_id to kolumna
+// `picks` z wynikiem pod kluczem slotu. Nie jest lista nazw i nie podlega
+// regule "pusta lista idzie NULL-em" - sprawdzana jest osobno. Mial ja tylko
+// Double Elim (migracja 0018), od 0019 maja wszystkie trzy.
 const ZAPISY = [
   {
     nazwa: "Play-In",
@@ -75,6 +79,7 @@ const ZAPISY = [
     puste: { guildId: GILDIA, eventId: 2, teams: [] },
     handler: "handlers/playin/submitPlayinResultsDropdown.js",
     repozytorium: "utils/playinRepository.js",
+    kolumnaJson: true,
   },
   {
     nazwa: "Playoffs",
@@ -98,6 +103,7 @@ const ZAPISY = [
     },
     handler: "handlers/playoffs/submitPlayoffsResultsDropdown.js",
     repozytorium: "utils/playoffsRepository.js",
+    kolumnaJson: true,
   },
   {
     nazwa: "Double Elim",
@@ -121,10 +127,6 @@ const ZAPISY = [
     },
     handler: "handlers/doubleelim/submitDoubleElimResultsDropdown.js",
     repozytorium: "utils/doubleelimRepository.js",
-
-    // Od migracji 0018 pierwszy parametr po guild_id / event_id to kolumna
-    // JSON z typem pod kluczem slotu. Nie jest lista nazw i nie podlega
-    // regule "pusta lista idzie NULL-em" - sprawdzana jest osobno.
     kolumnaJson: true,
   },
 ];
@@ -195,7 +197,14 @@ for (const z of ZAPISY) {
       // tekstowe i pusty typ czytalby sie jak brak zapisu.
       const dane = JSON.parse(wszystkie[0]);
 
-      assert.deepEqual(Object.values(dane), [[], [], [], []]);
+      const klucze = Object.keys(dane);
+
+      assert.ok(klucze.length, "kolumna JSON bez ani jednego klucza slotu");
+      assert.deepEqual(
+        Object.values(dane),
+        klucze.map(() => []),
+        "pusty wynik nie zapisal sie jako komplet pustych list",
+      );
     }
 
     const listy = z.kolumnaJson ? wszystkie.slice(1) : wszystkie;
@@ -278,9 +287,27 @@ test("Playoffs: brak zwyciezcy i 3. miejsca to NULL, nie pusty napis", async () 
     third: undefined,
   });
 
-  const params = pula.zapytania[0].params;
-  assert.equal(params[4], null, "zwyciezca poszedl jako pusty napis");
-  assert.equal(params[5], null, "3. miejsce poszlo jako pusty napis");
+  // Po kolumnie z SQL-a, nie po numerze parametru: od migracji 0019 przed
+  // kolumnami `correct_*` stoi jeszcze `picks`, a numer przesunalby sie
+  // przy kazdej nastepnej kolumnie tak samo cicho.
+  const { sql, params } = pula.zapytania[0];
+
+  const kolumny = sql
+    .slice(sql.indexOf("(") + 1, sql.indexOf(")"))
+    .split(",")
+    .map((k) => k.trim().replace(/`/g, ""))
+    .filter(Boolean);
+
+  const wartosc = (kolumna) => {
+    const i = kolumny.indexOf(kolumna);
+
+    assert.notEqual(i, -1, `INSERT nie zapisuje kolumny ${kolumna}`);
+
+    return params[i];
+  };
+
+  assert.equal(wartosc("correct_winner"), null, "zwyciezca poszedl jako pusty napis");
+  assert.equal(wartosc("correct_third_place_winner"), null, "3. miejsce poszlo jako pusty napis");
 });
 
 // --- czy handlery faktycznie z tego korzystaja ----------------------------

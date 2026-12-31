@@ -7,6 +7,9 @@
 // (utils/swissRepository.js).
 
 const toArr = require("./splitCsvList");
+const { pickStoreForFamily } = require("./slotPicks");
+
+const { parametryZapisu } = pickStoreForFamily("playoffs", "results");
 
 async function getCurrentPlayoffs(pool, guildId, eventId) {
   const [rows] = await pool.query(
@@ -54,18 +57,21 @@ async function getCurrentPlayoffs(pool, guildId, eventId) {
 // sama wartość w dwóch postaciach. Ma znaczenie, bo
 // handlers/matches/calculateScores.js porównuje te dwie kolumny WPROST
 // (p.winner === correct.correct_winner), a nie przez splitCsvList.
+// Wynik idzie do `picks` pod kluczem slotu, a stare kolumny sa dalej
+// wypelniane dla zgodnosci - patrz naglowek utils/slotPicks.js.
 async function savePlayoffsResults(
   pool,
   { guildId, eventId, semifinalists, finalists, winner, third },
 ) {
   await pool.query(
     `INSERT INTO playoffs_results
-       (guild_id, event_id,
+       (guild_id, event_id, picks,
         correct_semifinalists, correct_finalists,
         correct_winner, correct_third_place_winner,
         active)
-     VALUES (?, ?, ?, ?, ?, ?, 1)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1)
      ON DUPLICATE KEY UPDATE
+       picks = VALUES(picks),
        correct_semifinalists = VALUES(correct_semifinalists),
        correct_finalists = VALUES(correct_finalists),
        correct_winner = VALUES(correct_winner),
@@ -74,10 +80,15 @@ async function savePlayoffsResults(
     [
       guildId,
       eventId,
-      semifinalists.join(", ") || null,
-      finalists.join(", ") || null,
-      winner || null,
-      third || null,
+      ...parametryZapisu({
+        semifinalists,
+        finalists,
+
+        // Pojedyncze opakowane w liste, zeby nazwa z przecinkiem nie
+        // rozpadla sie na dwie druzyny.
+        winner: winner ? [winner] : [],
+        third: third ? [third] : [],
+      }),
     ],
   );
 }

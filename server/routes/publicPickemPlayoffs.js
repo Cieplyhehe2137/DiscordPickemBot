@@ -12,6 +12,11 @@ import {
   readPhaseForm,
   sendRejection,
 } from "../lib/phaseForms.js";
+import { pickStoreForFamily } from "../lib/slotPicks.js";
+
+// Typ idzie do `picks` pod kluczem slotu, a cztery stare kolumny sa dalej
+// wypelniane dla zgodnosci - dlaczego, mowi naglowek utils/slotPicks.js.
+const { parametryZapisu } = pickStoreForFamily("playoffs");
 
 export function registerPublicPickemPlayoffsRoutes(
   app,
@@ -243,6 +248,7 @@ export function registerPublicPickemPlayoffsRoutes(
           user_id,
           username,
           displayname,
+          picks,
           semifinalists,
           finalists,
           winner,
@@ -250,12 +256,13 @@ export function registerPublicPickemPlayoffsRoutes(
           active,
           submitted_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
 
         ON DUPLICATE KEY UPDATE
           event_id = VALUES(event_id),
           username = VALUES(username),
           displayname = VALUES(displayname),
+          picks = VALUES(picks),
           semifinalists = VALUES(semifinalists),
           finalists = VALUES(finalists),
           winner = VALUES(winner),
@@ -269,10 +276,15 @@ export function registerPublicPickemPlayoffsRoutes(
           userId,
           req.session.user?.username || userId,
           req.session.user?.global_name || req.session.user?.username || userId,
-          semifinalistsPick.join(", "),
-          finalistsPick.join(", "),
-          winnerPick,
-          thirdPick,
+          ...parametryZapisu({
+            semifinalists: semifinalistsPick,
+            finalists: finalistsPick,
+
+            // Te dwa sa pojedyncze. Opakowujemy je w liste SAMI, zeby nazwa
+            // z przecinkiem nie rozpadla sie na dwie druzyny po drodze.
+            winner: winnerPick ? [winnerPick] : [],
+            third: thirdPick ? [thirdPick] : [],
+          }),
         ],
       );
 

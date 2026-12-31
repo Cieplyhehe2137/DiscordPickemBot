@@ -18,6 +18,11 @@ import { phaseLockNotice } from "../lib/phaseLock.js";
 import { preparePhaseSave, sendRejection } from "../lib/phaseForms.js";
 import { buildSwissPicks } from "../lib/swissPicks.js";
 import { brakTurnieju } from "../lib/eventResponses.js";
+import { pickStoreForFamily } from "../lib/slotPicks.js";
+
+// Typ idzie do `picks` pod kluczem slotu, a trzy stare kolumny sa dalej
+// wypelniane dla zgodnosci - dlaczego, mowi naglowek utils/slotPicks.js.
+const { parametryZapisu } = pickStoreForFamily("swiss");
 
 export function registerPublicPickemSwissRoutes(
   app,
@@ -142,18 +147,20 @@ export function registerPublicPickemSwissRoutes(
           username,
           displayname,
           stage,
+          picks,
           pick_3_0,
           pick_0_3,
           advancing,
           active,
           submitted_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, CURRENT_TIMESTAMP)
 
         ON DUPLICATE KEY UPDATE
           event_id = VALUES(event_id),
           username = VALUES(username),
           displayname = VALUES(displayname),
+          picks = VALUES(picks),
           pick_3_0 = VALUES(pick_3_0),
           pick_0_3 = VALUES(pick_0_3),
           advancing = VALUES(advancing),
@@ -167,9 +174,11 @@ export function registerPublicPickemSwissRoutes(
           req.session.user?.username || userId,
           req.session.user?.global_name || req.session.user?.username || userId,
           stage,
-          threeZero.join(", "),
-          zeroThree.join(", "),
-          advancingTeams.join(", "),
+          ...parametryZapisu({
+            x3_0: threeZero,
+            x0_3: zeroThree,
+            advancing: advancingTeams,
+          }),
         ],
       );
 

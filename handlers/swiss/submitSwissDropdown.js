@@ -24,6 +24,9 @@ const {
 const { druzyny } = require("../../utils/odmiana");
 
 const { logError } = require("../../utils/logger");
+const { pickStoreForFamily } = require("../../utils/slotPicks");
+
+const { parametryZapisu } = pickStoreForFamily("swiss");
 
 // CONSTANTS
 
@@ -385,16 +388,18 @@ module.exports = async (interaction) => {
             username,
             displayname,
             stage,
+            picks,
             pick_3_0,
             pick_0_3,
             advancing,
             active
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
 
           ON DUPLICATE KEY UPDATE
             event_id = VALUES(event_id),
             username = VALUES(username),
+            picks = VALUES(picks),
             pick_3_0 = VALUES(pick_3_0),
             pick_0_3 = VALUES(pick_0_3),
             advancing = VALUES(advancing),
@@ -409,9 +414,13 @@ module.exports = async (interaction) => {
           username,
           displayName,
           stage,
-          data["3"].join(", "),
-          data["0"].join(", "),
-          data["advancing"].join(", "),
+          // Typ idzie do `picks` pod kluczem slotu, a trzy stare kolumny sa
+          // dalej wypelniane - dlaczego, mowi naglowek utils/slotPicks.js.
+          ...parametryZapisu({
+            x3_0: data["3"],
+            x0_3: data["0"],
+            advancing: data["advancing"],
+          }),
         ],
       );
 

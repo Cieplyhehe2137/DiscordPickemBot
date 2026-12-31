@@ -10,6 +10,11 @@ const { loadEventTeamNames } = require("../../utils/loadEventTeams");
 const { getOpenEventId } = require("../../utils/getOpenEventId");
 const { getPhaseSlots } = require("../../utils/eventPickemConfig");
 const { getCurrentSwissResults } = require("../../utils/swissRepository");
+const { pickStoreForFamily } = require("../../utils/slotPicks");
+
+// Wynik idzie do `picks` pod kluczem slotu, a stare kolumny sa dalej
+// wypelniane dla zgodnosci - patrz naglowek utils/slotPicks.js.
+const { parametryZapisu } = pickStoreForFamily("swiss", "results");
 
 const NAMESPACE = "swiss-results";
 const getCache = (key) => getDraft(NAMESPACE, key);
@@ -169,10 +174,11 @@ module.exports = async function submitSwissResultsDropdown(interaction) {
       await pool.query(
         `
         INSERT INTO swiss_results
-          (guild_id, event_id, stage, correct_3_0, correct_0_3, correct_advancing, active)
-        VALUES (?, ?, ?, ?, ?, ?, 1)
+          (guild_id, event_id, stage, picks, correct_3_0, correct_0_3, correct_advancing, active)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 1)
         ON DUPLICATE KEY UPDATE
           event_id = VALUES(event_id),
+          picks = VALUES(picks),
           correct_3_0 = VALUES(correct_3_0),
           correct_0_3 = VALUES(correct_0_3),
           correct_advancing = VALUES(correct_advancing),
@@ -182,9 +188,11 @@ module.exports = async function submitSwissResultsDropdown(interaction) {
           guildId,
           eventId,
           stage,
-          m3.merged.join(", "),
-          m0.merged.join(", "),
-          mA.merged.join(", "),
+          ...parametryZapisu({
+            x3_0: m3.merged,
+            x0_3: m0.merged,
+            advancing: mA.merged,
+          }),
         ],
       );
 
